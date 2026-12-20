@@ -1,0 +1,27 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 72b51279..8450df34 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -885,7 +885,7 @@ endif()
+ # Generate system map using the compiler toolchain. Conventionally, the tool
+ # which dump symbols are called nm, though, some compiler toolchain may have a
+ # different name.
+-if(NOT WIN32)
++if(NOT CMAKE_HOST_WIN32)
+   # Note that if we performed the nuttx_multiple_link target, the address
+   # assigned by the linker might change during each linking stage. We should use
+   # the final_nuttx as the target for generating the memory map
+diff --git a/drivers/drivers_initialize.c b/drivers/drivers_initialize.c
+index 6882417e..22119f21 100644
+--- a/drivers/drivers_initialize.c
++++ b/drivers/drivers_initialize.c
+@@ -61,7 +61,9 @@
+ #include <nuttx/timers/ptp_clock_dummy.h>
+ #include <nuttx/t32.h>
+ #include <nuttx/trace.h>
++#ifdef CONFIG_NET_USRSOCK_RPMSG_SERVER
+ #include <nuttx/usrsock/usrsock_rpmsg.h>
++#endif
+ #include <nuttx/vhost/vhost.h>
+ #include <nuttx/virtio/virtio.h>
+ #include <nuttx/drivers/optee.h>
