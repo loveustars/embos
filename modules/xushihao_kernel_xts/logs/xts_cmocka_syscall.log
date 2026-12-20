@@ -1,0 +1,177 @@
+nsh> cmocka_syscall_test
+[==========] nuttx_syscall_test_suites: Running 74 test(s).
+[ RUN      ] test_nuttx_syscall_chdir01
+[       OK ] test_nuttx_syscall_chdir01
+[ RUN      ] test_nuttx_syscall_chdir02
+[       OK ] test_nuttx_syscall_chdir02
+[ RUN      ] test_nuttx_syscall_getitimer01
+[       OK ] test_nuttx_syscall_getitimer01
+[ RUN      ] test_nuttx_syscall_clockgettime01
+[       OK ] test_nuttx_syscall_clockgettime01
+[ RUN      ] test_nuttx_syscall_clocknanosleep01
+[       OK ] test_nuttx_syscall_clocknanosleep01
+[ RUN      ] test_nuttx_syscall_clocksettime01
+[       OK ] test_nuttx_syscall_clocksettime01
+[ RUN      ] test_nuttx_syscall_close01
+[       OK ] test_nuttx_syscall_close01
+[ RUN      ] test_nuttx_syscall_close02
+[       OK ] test_nuttx_syscall_close02
+[ RUN      ] test_nuttx_syscall_close03
+[  ERROR   ] --- ERROR: open test file fail !
+
+[   LINE   ] --- /testing/testsuites/kernel/syscall/cases/close_test.c:146: error: Failure!
+[  FAILED  ] test_nuttx_syscall_close03
+[ RUN      ] test_nuttx_syscall_creat01
+[       OK ] test_nuttx_syscall_creat01
+[ RUN      ] test_nuttx_syscall_creat02
+[       OK ] test_nuttx_syscall_creat02
+[ RUN      ] test_nuttx_syscall_fcntl02
+[       OK ] test_nuttx_syscall_fcntl02
+[ RUN      ] test_nuttx_syscall_fcntl03
+[       OK ] test_nuttx_syscall_fcntl03
+[ RUN      ] test_nuttx_syscall_fcntl04
+[       OK ] test_nuttx_syscall_fcntl04
+[ RUN      ] test_nuttx_syscall_fcntl06
+[       OK ] test_nuttx_syscall_fcntl06
+[ RUN      ] test_nuttx_syscall_fstatfs01
+[       OK ] test_nuttx_syscall_fstatfs01
+[ RUN      ] test_nuttx_syscall_fsync01
+[       OK ] test_nuttx_syscall_fsync01
+[ RUN      ] test_nuttx_syscall_ftruncate01
+[       OK ] test_nuttx_syscall_ftruncate01
+[ RUN      ] test_nuttx_syscall_getcwd01
+[       OK ] test_nuttx_syscall_getcwd01
+[ RUN      ] test_nuttx_syscall_getcwd02
+[       OK ] test_nuttx_syscall_getcwd02
+[ RUN      ] test_nuttx_syscall_getpid01
+[       OK ] test_nuttx_syscall_getpid01
+[ RUN      ] test_nuttx_syscall_getppid01
+[       OK ] test_nuttx_syscall_getppid01
+[ RUN      ] test_nuttx_syscall_gethostname01
+[       OK ] test_nuttx_syscall_gethostname01
+[ RUN      ] test_nuttx_syscall_gettimeofday01
+[       OK ] test_nuttx_syscall_gettimeofday01
+[ RUN      ] test_nuttx_syscall_lseek01
+[       OK ] test_nuttx_syscall_lseek01
+[ RUN      ] test_nuttx_syscall_lseek07
+[       OK ] test_nuttx_syscall_lseek07
+[ RUN      ] test_nuttx_syscall_lstat01
+[       OK ] test_nuttx_syscall_lstat01
+[ RUN      ] test_nuttx_syscall_dup01
+[       OK ] test_nuttx_syscall_dup01
+[ RUN      ] test_nuttx_syscall_dup02
+[       OK ] test_nuttx_syscall_dup02
+[ RUN      ] test_nuttx_syscall_dup03
+[       OK ] test_nuttx_syscall_dup03
+[ RUN      ] test_nuttx_syscall_dup04
+[       OK ] test_nuttx_syscall_dup04
+[ RUN      ] test_nuttx_syscall_dup05
+[       OK ] test_nuttx_syscall_dup05
+[ RUN      ] test_nuttx_syscall_dup201
+[       OK ] test_nuttx_syscall_dup201
+[ RUN      ] test_nuttx_syscall_dup202
+[       OK ] test_nuttx_syscall_dup202
+[ RUN      ] test_nuttx_syscall_fpathconf01
+[  ERROR   ] --- fd > 0
+[   LINE   ] --- /testing/testsuites/kernel/syscall/cases/fpathconf_test.c:89: error: Failure!
+[  FAILED  ] test_nuttx_syscall_fpathconf01
+[ RUN      ] test_nuttx_syscall_getegid01
+[       OK ] test_nuttx_syscall_getegid01
+[ RUN      ] test_nuttx_syscall_getegid02
+[       OK ] test_nuttx_syscall_getegid02
+[ RUN      ] test_nuttx_syscall_geteuid01
+[       OK ] test_nuttx_syscall_geteuid01
+[ RUN      ] test_nuttx_syscall_getgid01
+[       OK ] test_nuttx_syscall_getgid01
+[ RUN      ] test_nuttx_syscall_getgid02
+[       OK ] test_nuttx_syscall_getgid02
+[ RUN      ] test_nuttx_syscall_getuid01
+[       OK ] test_nuttx_syscall_getuid01
+[ RUN      ] test_nuttx_syscall_pathconf01
+[       OK ] test_nuttx_syscall_pathconf01
+[ RUN      ] test_nuttx_syscall_pipe01
+[       OK ] test_nuttx_syscall_pipe01
+[ RUN      ] test_nuttx_syscall_pipe02
+[       OK ] test_nuttx_syscall_pipe02
+[ RUN      ] test_nuttx_syscall_pread01
+[       OK ] test_nuttx_syscall_pread01
+[ RUN      ] test_nuttx_syscall_pwrite01
+[       OK ] test_nuttx_syscall_pwrite01
+[ RUN      ] test_nuttx_syscall_pwrite02
+[       OK ] test_nuttx_syscall_pwrite02
+[ RUN      ] test_nuttx_syscall_rmdir01
+[       OK ] test_nuttx_syscall_rmdir01
+[ RUN      ] test_nuttx_syscall_rmdir02
+[       OK ] test_nuttx_syscall_rmdir02
+[ RUN      ] test_nuttx_syscall_truncate01
+open test file fail !
+[  ERROR   ] --- ERROR: test fail !
+[   LINE   ] --- /testing/testsuites/kernel/syscall/cases/truncate_test.c:84: error: Failure!
+[  FAILED  ] test_nuttx_syscall_truncate01
+[ RUN      ] test_nuttx_syscall_unlink01
+[       OK ] test_nuttx_syscall_unlink01
+[ RUN      ] test_nuttx_syscall_nansleep01
+[       OK ] test_nuttx_syscall_nansleep01
+[ RUN      ] test_nuttx_syscall_nansleep02
+[       OK ] test_nuttx_syscall_nansleep02
+[ RUN      ] test_nuttx_syscall_time01
+[       OK ] test_nuttx_syscall_time01
+[ RUN      ] test_nuttx_syscall_time02
+[       OK ] test_nuttx_syscall_time02
+[ RUN      ] test_nuttx_syscall_timercreate01
+[       OK ] test_nuttx_syscall_timercreate01
+[ RUN      ] test_nuttx_syscall_timerdelete01
+[       OK ] test_nuttx_syscall_timerdelete01
+[ RUN      ] test_nuttx_syscall_timergettime01
+[       OK ] test_nuttx_syscall_timergettime01
+[ RUN      ] test_nuttx_syscall_mkdir01
+[       OK ] test_nuttx_syscall_mkdir01
+[ RUN      ] test_nuttx_syscall_mkdir02
+[       OK ] test_nuttx_syscall_mkdir02
+[ RUN      ] test_nuttx_syscall_mkdir03
+[       OK ] test_nuttx_syscall_mkdir03
+[ RUN      ] test_nuttx_syscall_sched01
+[       OK ] test_nuttx_syscall_sched01
+[ RUN      ] test_nuttx_syscall_sched02
+[       OK ] test_nuttx_syscall_sched02
+[ RUN      ] test_nuttx_syscall_sched03
+[       OK ] test_nuttx_syscall_sched03
+[ RUN      ] test_nuttx_syscall_sched04
+[       OK ] test_nuttx_syscall_sched04
+[ RUN      ] test_nuttx_syscall_write01
+[       OK ] test_nuttx_syscall_write01
+[ RUN      ] test_nuttx_syscall_write02
+[       OK ] test_nuttx_syscall_write02
+[ RUN      ] test_nuttx_syscall_write03
+[  ERROR   ] --- fd > 0
+[   LINE   ] --- /testing/testsuites/kernel/syscall/cases/write_test.c:140: error: Failure!
+[  FAILED  ] test_nuttx_syscall_write03
+[ RUN      ] test_nuttx_syscall_read01
+[       OK ] test_nuttx_syscall_read01
+[ RUN      ] test_nuttx_syscall_read02
+[       OK ] test_nuttx_syscall_read02
+[ RUN      ] test_nuttx_syscall_read03
+[       OK ] test_nuttx_syscall_read03
+[ RUN      ] test_nuttx_syscall_read04
+[       OK ] test_nuttx_syscall_read04
+[ RUN      ] test_nuttx_syscall_symlink01
+[  ERROR   ] --- fd > 0
+[   LINE   ] --- /testing/testsuites/kernel/syscall/cases/symlink_test.c:58: error: Failure!
+[  FAILED  ] test_nuttx_syscall_symlink01
+[ RUN      ] test_nuttx_syscall_symlink02
+open test file fail !
+[  ERROR   ] --- ERROR: test fail !
+[   LINE   ] --- /testing/testsuites/kernel/syscall/cases/symlink_test.c:92: error: Failure!
+[  FAILED  ] test_nuttx_syscall_symlink02
+[==========] nuttx_syscall_test_suites: 74 test(s) run.
+[  PASSED  ] 68 test(s).
+[  FAILED  ] nuttx_syscall_test_suites: 6 test(s), listed below:
+[  FAILED  ] test_nuttx_syscall_close03
+[  FAILED  ] test_nuttx_syscall_fpathconf01
+[  FAILED  ] test_nuttx_syscall_truncate01
+[  FAILED  ] test_nuttx_syscall_write03
+[  FAILED  ] test_nuttx_syscall_symlink01
+[  FAILED  ] test_nuttx_syscall_symlink02
+
+ 6 FAILED TEST(S)
+nsh>
