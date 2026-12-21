@@ -1,0 +1,51 @@
+=== 1. Compile & run portable host test (gc2145.c + bk7258_i2c_bitbang.c + bk7258_camera.c) ===
+$ clang -std=gnu11 -O2 -Wall -Wextra -Werror ... host_verify.c gc2145.c bk7258_i2c_bitbang.c bk7258_camera.c && ./host_verify
+PASS board pinmux/power/rollback + bitbang I2C + /dev/video0 register
+PASS gc2145 full init/readback/UYVY validation/get_frame_interval/uninit
+PASS real-board UYVY sample Y min=59 max=75 mean=68.812
+ALL PORTABLE HOST CHECKS PASSED
+[rc=0]
+
+=== 2. Verify git am of P0 patches + P2 vendor/beken patch ===
+$ git am patches/0001-*.patch patches/0002-*.patch modules/lihongbo_camera/patches/0001-bk7258_dvp-P2-YUV_BUF-I2C.patch && git log --oneline
+Applying: 添加基于厂商 .map 的 P0 最小启动骨架（A/B/C 早期串口）
+Applying: 补齐 .data/.bss 初始化与 Kconfig/CMake/defconfig 骨架
+Applying: 添加 P2 摄像头 YUV_BUF 接收、软件 I2C 与板级注册驱动
+cf351bb 添加 P2 摄像头 YUV_BUF 接收、软件 I2C 与板级注册驱动
+3b788bf 补齐 .data/.bss 初始化与 Kconfig/CMake/defconfig 骨架
+648e2e8 添加基于厂商 .map 的 P0 最小启动骨架（A/B/C 早期串口）
+applying to an empty history
+[rc=0]
+
+=== 3. Regression: existing preview_test & check_serial_log.py ===
+$ clang -O2 -Wall -Werror preview_test/preview_test.c && ./preview_test && python3 skills/bk7258-boot-debug/scripts/check_serial_log.py records/logs/factory_boot_20261219.log
+PREVIEW_TEST start: src=320x240 RGB565 -> dst=160x160 RGB565(BE-swapped), pool=3, frames=10
+frame=0 t1_cap_us=215 t2t3_conv_us=22 t4_mock_lcd_us=63 crc=0xfd8b0fa0 qbuf_ret=1
+frame=1 t1_cap_us=234 t2t3_conv_us=28 t4_mock_lcd_us=37 crc=0x728defa0 qbuf_ret=1
+frame=2 t1_cap_us=222 t2t3_conv_us=23 t4_mock_lcd_us=37 crc=0x7c0a2fa0 qbuf_ret=1
+frame=3 t1_cap_us=198 t2t3_conv_us=23 t4_mock_lcd_us=38 crc=0x7d810fa0 qbuf_ret=1
+frame=4 t1_cap_us=199 t2t3_conv_us=23 t4_mock_lcd_us=37 crc=0x5c43efa0 qbuf_ret=1
+frame=5 t1_cap_us=286 t2t3_conv_us=27 t4_mock_lcd_us=93 crc=0x56402fa0 qbuf_ret=1
+frame=6 t1_cap_us=269 t2t3_conv_us=27 t4_mock_lcd_us=93 crc=0x21b761c0 qbuf_ret=1
+frame=7 t1_cap_us=268 t2t3_conv_us=26 t4_mock_lcd_us=93 crc=0xce58bca0 qbuf_ret=1
+frame=8 t1_cap_us=269 t2t3_conv_us=26 t4_mock_lcd_us=93 crc=0x69fabca0 qbuf_ret=1
+frame=9 t1_cap_us=300 t2t3_conv_us=27 t4_mock_lcd_us=92 crc=0x88d1bca0 qbuf_ret=1
+SUMMARY: avg_cap_us=246.0 avg_conv_us=25.2 avg_mock_lcd_us=67.6 changed=9/9 returned=10/10 leaked=0
+LOG_FILE: factory_boot_20261219.log
+BYTES: 5655
+LINES: 134
+CHECK early_a: 0
+CHECK early_b: 0
+CHECK early_c: 0
+CHECK nsh_banner: 0
+CHECK nsh_prompt: 0
+CHECK fault_keywords: 0
+CHECK beken_boot: 42
+VERDICT: FACTORY_OR_SDK_LOG_DETECTED
+[rc=0]
+
+=== 4. Hygiene & static consistency audit ===
+PASS zero host absolute paths or temp directories
+PASS gc2145.c UYVY + get_frame_interval verified
+PASS bk7258_dvp.c MCLK_DIV6 (0x00080601) + CLKG_BYPASS (GLOBAL=3) + UYVY verified
+[rc=0]
