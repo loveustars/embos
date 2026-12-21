@@ -1,0 +1,23 @@
+# // AI-assisted: P2 最小 V4L2 采集自测程序构建配置，已人工校验
+config EXAMPLES_BK_CAMTEST
+	tristate "BK7258 V4L2 capture self-test"
+	depends on VIDEO_STREAM
+	default n
+	---help---
+		Test FIFO streaming, buffer ownership and invalid capture requests.
+
+if EXAMPLES_BK_CAMTEST
+
+config EXAMPLES_BK_CAMTEST_PROGNAME
+	string "Program name"
+	default "bk_camtest"
+
+config EXAMPLES_BK_CAMTEST_PRIORITY
+	int "Task priority"
+	default 100
+
+config EXAMPLES_BK_CAMTEST_STACKSIZE
+	int "Stack size"
+	default 8192
+
+endif
