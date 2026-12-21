@@ -1,0 +1,51 @@
+# // AI-assisted: P2 传感器、接收端和板级开关，已人工校验
+# Place sensor entries under drivers/video. Keep BK entries in vendor.
+config VIDEO_GC2145
+	bool "GC2145 fixed VGA UYVY"
+	depends on VIDEO_STREAM && I2C
+	default n
+
+if VIDEO_GC2145
+choice
+	prompt "GC2145 VGA frame rate"
+	default VIDEO_GC2145_20
+
+config VIDEO_GC2145_20
+	bool "20 fps"
+config VIDEO_GC2145_15
+	bool "15 fps (experimental)"
+config VIDEO_GC2145_25
+	bool "25 fps (experimental)"
+config VIDEO_GC2145_30
+	bool "30 fps (experimental)"
+endchoice
+
+config VIDEO_GC2145_FPS
+	int
+	default 15 if VIDEO_GC2145_15
+	default 25 if VIDEO_GC2145_25
+	default 30 if VIDEO_GC2145_30
+	default 20
+
+config VIDEO_GC2145_COLORBAR
+	bool "Require separately verified GC2145 color bar tables"
+	default n
+	help
+	  The pinned SDK supplies neither sequence. Enabling without board
+	  tables causes open to fail. Never guess sensor registers.
+endif
+
+config BK7258_DVP
+	bool "BK7258 AP YUV_BUF (P0 platform hooks required)"
+	depends on VIDEO_GC2145 && ARCH_ARMV8M && !SMP
+	default n
+
+config BK7258_CAMERA_MMAP
+	bool "Use isolated PSRAM allocator for MMAP"
+	depends on BK7258_DVP
+	default y
+
+config BK7258_CAMERA
+	bool "Register DevKit camera on /dev/video0"
+	depends on BK7258_DVP && I2C_BITBANG && !I2C_BITBANG_NO_DELAY
+	default n
