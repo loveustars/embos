@@ -1,0 +1,24 @@
+
+[2Knsh> [?25l[K[?25h
+[2K
+=== lcd_demo checker /dev/lcd0 ===
+nsh> [?25l[K[?25hl[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hc[?25l[10D[Klcd_demo c[?25hh[?25l[11D[Klcd_demo ch[?25he[?25l[12D[Klcd_demo che[?25hc[?25l[13D[Klcd_demo chec[?25hk[?25l[14D[Klcd_demo check[?25he[?25l[15D[Klcd_demo checke[?25hr[?25l[16D[Klcd_demo checker[?25h [?25l[17D[Klcd_demo checker [?25h/[?25l[18D[Klcd_demo checker /[?25hd[?25l[19D[Klcd_demo checker /d[?25he[?25l[20D[Klcd_demo checker /de[?25hv[?25l[21D[Klcd_demo checker /dev[?25h/[?25l[22D[Klcd_demo checker /dev/[?25hl[?25l[23D[Klcd_demo checker /dev/l[?25hc[?25l[24D[Klcd_demo checker /dev/lc[?25hd[?25l[25D[Klcd_demo checker /dev/lcd[?25h0[?25l[26D[Klcd_demo checker /dev/lcd0[?25h
+lcd_demo [3:100]
+[2Knsh> [?25l[K[?25hchecker transport=dma frames=1 frame_buffer_B=51200 min_us=20000 avg_us=20000 max_us=20000
+
+[
+=== lcd_demo checker /dev/lcd1 ===
+2Knsh> [?25l[K[?25hl[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hc[?25l[10D[Klcd_demo c[?25hh[?25l[11D[Klcd_demo ch[?25he[?25l[12D[Klcd_demo che[?25hc[?25l[13D[Klcd_demo chec[?25hk[?25l[14D[Klcd_demo check[?25he[?25l[15D[Klcd_demo checke[?25hr[?25l[16D[Klcd_demo checker[?25h [?25l[17D[Klcd_demo checker [?25h/[?25l[18D[Klcd_demo checker /[?25hd[?25l[19D[Klcd_demo checker /d[?25he[?25l[20D[Klcd_demo checker /de[?25hv[?25l[21D[Klcd_demo checker /dev[?25h/[?25l[22D[Klcd_demo checker /dev/[?25hl[?25l[23D[Klcd_demo checker /dev/l[?25hc[?25l[24D[Klcd_demo checker /dev/lc[?25hd[?25l[25D[Klcd_demo checker /dev/lcd[?25h1[?25l[26D[Klcd_demo checker /dev/lcd1[?25h
+lcd_demo [4:100]
+[2Knsh> [?25l[K[?25hchecker transport=dma frames=1 frame_buffer_B=51200 min_us=20000 avg_us=20000 max_us=20000
+
+[
+=== preview_e2e 3 ===
+2Knsh> [?25l[K[?25hp[?25l[1D[Kp[?25hr[?25l[2D[Kpr[?25he[?25l[3D[Kpre[?25hv[?25l[4D[Kprev[?25hi[?25l[5D[Kprevi[?25he[?25l[6D[Kprevie[?25hw[?25l[7D[Kpreview[?25h_[?25l[8D[Kpreview_[?25he[?25l[9D[Kpreview_e[?25h2[?25l[10D[Kpreview_e2[?25he[?25l[11D[Kpreview_e2e[?25h [?25l[12D[Kpreview_e2e [?25h3[?25l[13D[Kpreview_e2e 3[?25h
+preview_e2e [5:100]
+[2Knsh> [?25l[K[?25hpreview_e2e: frames=3 (0=continuous)
+ERR open /dev/video0 errno=19
+
+[2Knsh> [?25l[K[?25hl[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hm[?25l[10D[Klcd_demo m[?25ho[?25l[11D[Klcd_demo mo[?25ht[?25l[12D[Klcd_demo mot[?25hi[?25l[13D[Klcd_demo moti[?25ho[?25l[14D[Klcd_demo motio[?25hn[?25l[15D[Klcd_demo motion[?25h [?25l[16D[Klcd_demo motion [?25h/[?25l[17D[Klcd_demo motion /[?25hd[?25l[18D[Klcd_demo motion /d[?25he[?25l[19D[Klcd_demo motion /de[?25hv[?25l[20D[Klcd_demo motion /dev[?25h/[?25l[21D[Klcd_demo motion /dev/[?25hl[?25l[22D[Klcd_demo motion /dev/l[?25hc[?25l[23D[Klcd_demo motion /dev/lc[?25hd[?25l[24D[Klcd_demo motion /dev/lcd[?25h0[?25l[25D[Klcd_demo motion /dev/lcd0[?25h
+lcd_demo [6:100]
+[2Knsh> [?25l[K[?25hmotion transport=dma frames=48 frame_buffer_B=51200 min_us=20000 avg_us=20208 max_us=30000
