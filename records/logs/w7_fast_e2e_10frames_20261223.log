@@ -1,0 +1,42 @@
+
+=== preview_e2e 10 ===
+
+NuttShell (NSH)
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hp[?25l[1D[Kp[?25hr[?25l[2D[Kpr[?25he[?25l[3D[Kpre[?25hv[?25l[4D[Kprev[?25hi[?25l[5D[Kprevi[?25he[?25l[6D[Kprevie[?25hw[?25l[7D[Kpreview[?25h_[?25l[8D[Kpreview_[?25he[?25l[9D[Kpreview_e[?25h2[?25l[10D[Kpreview_e2[?25he[?25l[11D[Kpreview_e2e[?25h [?25l[12D[Kpreview_e2e [?25h1[?25l[13D[Kpreview_e2e 1[?25h0[?25l[14D[Kpreview_e2e 10[?25h
+preview_e2e [3:100]
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hpreview_e2e: frames=10 (0=continuous)
+preview_e2e: opened video0+lcd0, lcd_buf=0x28078cc0
+preview_e2e: S_PARM rc=0 errno=0
+preview_e2e: S_FMT rc=0 errno=0
+preview_e2e: REQBUFS ok count=2
+preview_e2e: STREAMON ok
+f=0 bytes=614400 t1_t2=10000us conv=3100000us lcd=810000us e2e=3920000us Y=20/129/254 px0=0x9556
+f=1 bytes=614400 t1_t2=4100000us conv=3080000us lcd=820000us e2e=8000000us Y=20/129/254 px0=0x9d57
+f=2 bytes=614400 t1_t2=4310000us 

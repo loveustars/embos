@@ -77,3 +77,8 @@
 - **根因**：`QSPI1` 属于 `AHBP` 电源域（`sys_struct.h`：`pwd_ahbp=0x10[5]`、`qspi1_sd=0x0e[7]`、`qspi1_ds=0x0f[7]`、`qspi1_cken=0x0c[21]`），且需改为延迟初始化避免阻塞早期启动。
 - **修复**：在 `bk7258_lcdspi1_initialize()` 中先唤醒 `AHBP`/`QSPI1` 内存与时钟，并在 `bk7258_gc9d01.c` 中将 `gc9d01_init_panel(true)` 改为首次打开/写入 `/dev/lcd1` 时延迟执行。
 - **验证**：`ls /dev` 同时出现 `/dev/lcd0`、`/dev/lcd1`、`/dev/video0`；真机同时点亮并目视确认：`lcd0` 显示棋盘格（DMA `820 ms`），`lcd1` 显示蓝色（`QSPI1` 轮询）。
+
+## E014：`preview_e2e` 实时数据正常（`Y=22/133/254`）但屏幕目视全黑
+- **现象**：`preview_e2e 10` 返回 `Y=20/129/254`、`px0=0x9556 → 0x9d57`、`lcd=810 ms`，但实板 `lcd0` 用灯照仍全黑。
+- **根因**：`board_lcd_initialize()` 默认将 `lcd0` 置为 `DISPLAY_OFF` 且 `GPIO25` 背光关闭；`preview_e2e_main.c` 漏调 `ioctl(lfd, LCDDEVIO_SETPOWER, 1ul)`。
+- **验证**：先执行 `lcd_demo checker /dev/lcd0`（拉起 `DISPLAY_ON` + 背光）再跑 `preview_e2e 10`，**用户目视确认 `lcd0` 成功显示实时摄像头画面**；源码已补 `ioctl(lfd, LCDDEVIO_SETPOWER, 1ul)` 并去除慢速 960 B 整行拷贝。

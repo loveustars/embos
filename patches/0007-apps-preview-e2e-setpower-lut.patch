@@ -1,0 +1,165 @@
+From 8b696c4c8cab4283ab8fc3b5dcf434693e3abbd9 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Wed, 23 Dec 2026 23:48:51 +0900
+Subject: [PATCH] fix(preview_e2e): enable LCDDEVIO_SETPOWER(1) and switch to
+ direct 32-bit sampled LUT
+
+---
+ examples/preview_e2e/preview_e2e_main.c | 101 ++++++++++++++++++------
+ 1 file changed, 76 insertions(+), 25 deletions(-)
+
+diff --git a/examples/preview_e2e/preview_e2e_main.c b/examples/preview_e2e/preview_e2e_main.c
+index 153a62888..1d405e4d3 100644
+--- a/examples/preview_e2e/preview_e2e_main.c
++++ b/examples/preview_e2e/preview_e2e_main.c
+@@ -38,43 +38,86 @@ static uint64_t now_us(void)
+   return (uint64_t)ts.tv_sec * 1000000ull + (uint64_t)(ts.tv_nsec / 1000ull);
+ }
+ 
+-static inline uint8_t clamp_u8(int v)
++static int32_t g_lut_c[256];
++static int32_t g_lut_rv[256];
++static int32_t g_lut_gu[256];
++static int32_t g_lut_gv[256];
++static int32_t g_lut_bu[256];
++static bool g_lut_ready;
++
++static void init_yuv_lut(void)
+ {
+-  if (v < 0) return 0;
+-  if (v > 255) return 255;
+-  return (uint8_t)v;
++  if (g_lut_ready)
++    {
++      return;
++    }
++
++  for (int i = 0; i < 256; i++)
++    {
++      g_lut_c[i]  = 298 * (i - 16) + 128;
++      g_lut_rv[i] = 409 * (i - 128);
++      g_lut_gu[i] = -100 * (i - 128);
++      g_lut_gv[i] = -208 * (i - 128);
++      g_lut_bu[i] = 516 * (i - 128);
++    }
++
++  g_lut_ready = true;
+ }
+ 
+-/* BT.601 limited-range integer YUV -> little-endian RGB565 (PR #1 driver swaps per row) */
+-static inline uint16_t yuv_to_rgb565_le(int y, int u, int v)
++static inline uint8_t clamp_u8(int v)
+ {
+-  int c = y - 16;
+-  int d = u - 128;
+-  int e = v - 128;
+-  int r = clamp_u8((298 * c + 409 * e + 128) >> 8);
+-  int g = clamp_u8((298 * c - 100 * d - 208 * e + 128) >> 8);
+-  int b = clamp_u8((298 * c + 516 * d + 128) >> 8);
+-  return (uint16_t)(((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3));
++  if ((unsigned)v <= 255u)
++    {
++      return (uint8_t)v;
++    }
++
++  return v < 0 ? 0 : 255;
+ }
+ 
+-static void convert_uyvy_crop_scale_le(const uint8_t *src, uint16_t *dst)
++/* Optimized crop (480x480 from 640x480 UYVY) + scale (160x160 RGB565 LE).
++ * Reads only the 160 sampled 32-bit UYVY pairs directly (avoiding wasted
++ * uncached PSRAM traffic on skipped pixels) + BT.601 int32 LUTs.
++ */
++static void convert_uyvy_crop_scale_le(const uint8_t *src, uint16_t *dst,
++                                       uint8_t *y_min, uint8_t *y_max,
++                                       uint32_t *y_mean)
+ {
+-  const int crop_x0 = (SRC_W - SRC_H) / 2; /* 80 */
++  const int crop_x0_bytes = ((SRC_W - SRC_H) / 2) * 2; /* 80 * 2 = 160 B */
++  uint32_t sum = 0;
++  uint8_t mn = 255, mx = 0;
++
++  init_yuv_lut();
++
+   for (int dy = 0; dy < DST_H; dy++)
+     {
+-      int sy = (dy * SRC_H) / DST_H;
+-      const uint8_t *row = src + (size_t)sy * SRC_W * 2;
++      int sy = dy * 3;
++      const uint8_t *row = src + (size_t)sy * SRC_W * 2 + crop_x0_bytes;
+       uint16_t *out = dst + (size_t)dy * DST_W;
++
+       for (int dx = 0; dx < DST_W; dx++)
+         {
+-          int sx = crop_x0 + (dx * SRC_H) / DST_W;
+-          int pair = (sx & ~1) * 2;
+-          int u = row[pair + 0];
+-          int y = row[pair + ((sx & 1) ? 3 : 1)];
+-          int v = row[pair + 2];
+-          out[dx] = yuv_to_rgb565_le(y, u, v);
++          int sx = dx * 3;
++          /* Single 32-bit read loads [U, Y0, V, Y1] */
++          uint32_t uyvy = *(const uint32_t *)(row + ((sx & ~1) << 1));
++          int u = (int)(uyvy & 0xffu);
++          int y = (int)((uyvy >> ((sx & 1) ? 24 : 8)) & 0xffu);
++          int v = (int)((uyvy >> 16) & 0xffu);
++
++          if (y < mn) mn = (uint8_t)y;
++          if (y > mx) mx = (uint8_t)y;
++          sum += (uint32_t)y;
++
++          int c = g_lut_c[y];
++          int r = clamp_u8((c + g_lut_rv[v]) >> 8);
++          int g = clamp_u8((c + g_lut_gu[u] + g_lut_gv[v]) >> 8);
++          int b = clamp_u8((c + g_lut_bu[u]) >> 8);
++          out[dx] = (uint16_t)(((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3));
+         }
+     }
++
++  *y_min = mn;
++  *y_max = mx;
++  *y_mean = sum / (DST_W * DST_H);
+ }
+ 
+ int main(int argc, char *argv[])
+@@ -107,6 +150,11 @@ int main(int argc, char *argv[])
+       return 1;
+     }
+ 
++  if (ioctl(lfd, LCDDEVIO_SETPOWER, 1ul) < 0)
++    {
++      printf("WARN SETPOWER(1) errno=%d\n", errno);
++    }
++
+   uint16_t *lcd_buf = memalign(32, DST_BYTES);
+   if (!lcd_buf)
+     {
+@@ -230,7 +278,9 @@ int main(int argc, char *argv[])
+           continue;
+         }
+ 
+-      convert_uyvy_crop_scale_le(maps[b.index], lcd_buf);
++      uint8_t y_min = 0, y_max = 0;
++      uint32_t y_mean = 0;
++      convert_uyvy_crop_scale_le(maps[b.index], lcd_buf, &y_min, &y_max, &y_mean);
+       uint64_t t3 = now_us();
+ 
+       if (ioctl(lfd, LCDDEVIO_PUTAREA, (uintptr_t)&area) < 0)
+@@ -261,12 +311,13 @@ int main(int argc, char *argv[])
+ 
+       if (f < 3 || (frames > 0 && f == frames - 1))
+         {
+-          printf("f=%d bytes=%u t1_t2=%lluus conv=%lluus lcd=%lluus e2e=%lluus px0=0x%04x\n",
++          printf("f=%d bytes=%u t1_t2=%lluus conv=%lluus lcd=%lluus e2e=%lluus Y=%u/%u/%u px0=0x%04x\n",
+                  f, (unsigned)b.bytesused,
+                  (unsigned long long)dt_t12,
+                  (unsigned long long)dt_conv,
+                  (unsigned long long)dt_lcd,
+                  (unsigned long long)dt_e2e,
++                 (unsigned)y_min, (unsigned)y_mean, (unsigned)y_max,
+                  lcd_buf[DST_W * (DST_H / 2) + (DST_W / 2)]);
+         }
+     }
+-- 
+2.34.1
+
