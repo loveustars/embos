@@ -1,0 +1,50 @@
+# cmocka xTS build (CONFIG_NAME_MAX=64) - captured build tail
+# date: 2026-12-20
+# host: Windows / PowerShell 7
+# command:
+#   cmake -S work\nuttx -B work\build_bk7258_cmocka      (after moving old build/.config aside)
+#   cmake --build work\build_bk7258_cmocka -j 8
+# exit code: 0
+
+-- Configuring done (18.5s)
+-- Generating done (10.4s)
+-- Build files have been written to: .../work/build_bk7258_cmocka
+
+[1242/1263] Linking C static library boards\libboard.a
+[1243/1263] Linking C static library binfmt\libbinfmt.a
+[1244/1263] Linking C static library drivers\libdrivers.a
+[1245/1263] Linking C static library apps\system\nsh\libapps_nsh.a
+[1246/1263] Linking C static library apps\system\nsh\libapps_sh.a
+[1247/1263] Linking C static library apps\testing\cmocka\libapps_cmocka.a
+[1248/1263] Linking C static library mm\libmm.a
+[1249/1263] Linking C static library arch\libarch.a
+[1250/1263] Linking C static library apps\libapps.a
+[1251/1263] Linking C static library apps\testing\testsuites\libapps_mem_batch_opt_perf_test.a
+[1252/1263] Linking C static library apps\testing\testsuites\libapps_cmocka_mm_test.a
+[1253/1263] Linking C static library apps\testing\testsuites\libapps_cmocka_sched_test.a
+[1254/1263] Linking C static library apps\testing\ostest\libapps_ostest.a
+[1255/1263] Linking C static library fs\libfs.a
+[1256/1263] Linking C static library apps\testing\testsuites\libapps_mem_cycle_opt_perf_test.a
+[1257/1263] Linking C static library apps\builtin\libapps_builtin.a
+[1258/1263] Building C object arch/arm/src/common/CMakeFiles/STARTUP_OBJS.dir/crt0.c.o
+[1259/1263] Linking C static library apps\testing\testsuites\libapps_cmocka_syscall_test.a
+[1260/1263] Linking C static library sched\libsched.a
+[1261/1263] Linking C static library libs\libc\libc.a
+[1262/1263] Linking C executable nuttx
+Memory region         Used Size  Region Size  %age Used
+           FLASH:      438520 B      1344 KB     31.86%
+             RAM:       10696 B     199424 B      5.36%
+[1263/1263] Generating nuttx.bin
+
+# config check:
+# work/build_bk7258_cmocka/.config              -> CONFIG_NAME_MAX=64
+# work/build_bk7258_cmocka/include/nuttx/config.h -> #define CONFIG_NAME_MAX 64
+
+# artifacts:
+# work/build_bk7258_cmocka/nuttx.bin
+#   size   438520 (0x6B0F8)
+#   sha256 63d8e942d5f9dd1603eb4e47c59389ed76b1eccc0d7aa40125bf300f69bed835
+# work/package_cp_cmocka_v2/bk7258_cp_app_crc.bin
+#   size   465936 (0x71C10)
+#   sha256 5e65ac31a8b9f33e4ba31720e517bd6163021a4b5094c6ee4313a2aeb33d6f1d
+#   flash offset 0x00011000

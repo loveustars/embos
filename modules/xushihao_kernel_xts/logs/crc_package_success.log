@@ -1,0 +1,3 @@
+work\package_cp_final\bk7258_cp_app_crc.bin: ok
+write at flash offset 0x00011000 (179486 bytes)
+sha256 1ee6efe994dd82f23973e02ec328b41261c8ccf2726d166ea63a196f733cae3a

@@ -1,0 +1,23 @@
+nsh> cmocka_mm_test
+[==========] nuttx_mm_test_suites: Running 8 test(s).
+[ RUN      ] test_nuttx_mm01
+[       OK ] test_nuttx_mm01
+[ RUN      ] test_nuttx_mm02
+[       OK ] test_nuttx_mm02
+[ RUN      ] test_nuttx_mm03
+[       OK ] test_nuttx_mm03
+[ RUN      ] test_nuttx_mm04
+[       OK ] test_nuttx_mm04
+[ RUN      ] test_nuttx_mm05
+[       OK ] test_nuttx_mm05
+[ RUN      ] test_nuttx_mm06
+[       OK ] test_nuttx_mm06
+[ RUN      ] test_nuttx_mm07
+SET memsize to:904
+TEST END because of the mem_info.mxordblk is:120
+[       OK ] test_nuttx_mm07
+[ RUN      ] test_nuttx_mm08
+[       OK ] test_nuttx_mm08
+[==========] nuttx_mm_test_suites: 8 test(s) run.
+[  PASSED  ] 8 test(s).
+nsh>

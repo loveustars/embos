@@ -1,0 +1,1553 @@
+diff --git a/boards/bk7258/bk7258-devkit/CMakeLists.txt b/boards/bk7258/bk7258-devkit/CMakeLists.txt
+new file mode 100644
+index 0000000..7aee847
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/CMakeLists.txt
+@@ -0,0 +1,4 @@
++# AI-assisted: BK7258 DevKit 板级 CMake 入口，待实板复核
++add_subdirectory(src)
++set_property(GLOBAL PROPERTY LD_SCRIPT
++             ${CMAKE_CURRENT_LIST_DIR}/scripts/ld.script)
+diff --git a/boards/bk7258/bk7258-devkit/Kconfig b/boards/bk7258/bk7258-devkit/Kconfig
+new file mode 100644
+index 0000000..e644f58
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/Kconfig
+@@ -0,0 +1,6 @@
++# AI-assisted: BK7258 DevKit 板级 Kconfig，待实板复核
++config BOARD_BK7258_DEVKIT
++	bool "BK7258 DevKit"
++	default y
++	---help---
++		Beken BK7258 DevKit minimal CP (CPU0) board.
+diff --git a/boards/bk7258/bk7258-devkit/configs/nsh/defconfig b/boards/bk7258/bk7258-devkit/configs/nsh/defconfig
+index 82a5ddf..5f30f10 100644
+--- a/boards/bk7258/bk7258-devkit/configs/nsh/defconfig
++++ b/boards/bk7258/bk7258-devkit/configs/nsh/defconfig
+@@ -1,13 +1,50 @@
+-# AI-assisted: BK7258 DevKit P0 最小 NSH defconfig 骨架（待许世浩补齐 IRQ/Tick/Heap 后联调）
++# AI-assisted: BK7258 DevKit P0 最小 NSH 配置，待真机验证
+ CONFIG_ARCH="arm"
+ CONFIG_ARCH_ARM=y
+ CONFIG_ARCH_ARMV8M=y
+-CONFIG_ARCH_CHIP="bk7258"
+-CONFIG_ARCH_CHIP_BK7258=y
+ CONFIG_ARCH_CORTEXM33=y
+-CONFIG_BOARD_CUSTOM=y
+-CONFIG_BK7258_EARLY_SERIAL=y
++CONFIG_ARCH_FPU=y
++# CONFIG_ARM_FPU_ABI_SOFT is not set
++
++CONFIG_ARCH_BOARD_CUSTOM=y
++CONFIG_ARCH_BOARD_CUSTOM_NAME="bk7258-devkit"
++CONFIG_ARCH_BOARD_CUSTOM_DIR="../vendor_beken/boards/bk7258/bk7258-devkit"
++CONFIG_ARCH_BOARD_CUSTOM_DIR_RELPATH=y
++CONFIG_BOARD_BK7258_DEVKIT=y
++
++CONFIG_ARCH_CHIP_CUSTOM=y
++CONFIG_ARCH_CHIP_ARM_CUSTOM=y
++CONFIG_ARCH_CHIP_CUSTOM_NAME="bk7258"
++CONFIG_ARCH_CHIP_CUSTOM_DIR="../vendor_beken/chips/bk7258"
++CONFIG_ARCH_CHIP_CUSTOM_DIR_RELPATH=y
++CONFIG_ARCH_CHIP_BK7258=y
++
++CONFIG_ARCH_RAMVECTORS=y
++CONFIG_ARCH_INTERRUPTSTACK=2048
++CONFIG_USEC_PER_TICK=10000
+ CONFIG_IDLETHREAD_STACKSIZE=2048
++CONFIG_DEFAULT_TASK_STACKSIZE=4096
++CONFIG_INIT_ENTRYPOINT="nsh_main"
++
++CONFIG_BK7258_UART0=y
++# CONFIG_BK7258_UART1 is not set
++CONFIG_UART0_SERIALDRIVER=y
++CONFIG_UART0_SERIAL_CONSOLE=y
++CONFIG_UART0_BAUD=115200
++CONFIG_UART0_BITS=8
++CONFIG_UART0_PARITY=0
++CONFIG_UART0_2STOP=0
++CONFIG_UART0_RXBUFSIZE=256
++CONFIG_UART0_TXBUFSIZE=256
++CONFIG_STANDARD_SERIAL=y
++
+ CONFIG_SYSTEM_NSH=y
+ CONFIG_NSH_CONSOLE=y
+ CONFIG_NSH_BUILTIN_APPS=y
++CONFIG_NSH_ARCHINIT=y
++CONFIG_BOARD_LATE_INITIALIZE=y
++CONFIG_RAW_BINARY=y
++CONFIG_DEBUG_SYMBOLS=y
++CONFIG_DEBUG_ASSERTIONS=y
++CONFIG_DEBUG_FEATURES=y
++CONFIG_BOARD_LOOPSPERMSEC=20000
+diff --git a/boards/bk7258/bk7258-devkit/include/board.h b/boards/bk7258/bk7258-devkit/include/board.h
+index b12760b..cd07702 100644
+--- a/boards/bk7258/bk7258-devkit/include/board.h
++++ b/boards/bk7258/bk7258-devkit/include/board.h
+@@ -1,15 +1,15 @@
+-/* AI-assisted: BK7258 DevKit board.h 骨架（引脚与时钟待对照原理图实板核验） */
++/* AI-assisted: BK7258 DevKit board definitions，待实板复核 */
+ #ifndef __VENDOR_BEKEN_BOARDS_BK7258_DEVKIT_INCLUDE_BOARD_H
+ #define __VENDOR_BEKEN_BOARDS_BK7258_DEVKIT_INCLUDE_BOARD_H
+ 
+-/* Console UART0 verified from factory boot log & bk7258.defconfig */
+ #define BOARD_CONSOLE_UART       0
+ #define BOARD_CONSOLE_BAUD       115200
+ #define BOARD_CONSOLE_BITS       8
+ #define BOARD_CONSOLE_PARITY     0
+ #define BOARD_CONSOLE_STOPBITS   1
+ 
+-/* Display target (P1 - owner: 姜博然; to be verified against schematic) */
++#define BOARD_XTAL_FREQUENCY     26000000
++#define BOARD_SYSTICK_FREQUENCY  32768
+ #define BOARD_LCD_WIDTH          160
+ #define BOARD_LCD_HEIGHT         160
+ 
+diff --git a/boards/bk7258/bk7258-devkit/scripts/Make.defs b/boards/bk7258/bk7258-devkit/scripts/Make.defs
+new file mode 100644
+index 0000000..6cf58a7
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/scripts/Make.defs
+@@ -0,0 +1,12 @@
++# AI-assisted: BK7258 DevKit Make 构建入口（与 CMake 构建保持等价），待实板复核
++include $(TOPDIR)/.config
++include $(TOPDIR)/tools/Config.mk
++include $(TOPDIR)/arch/arm/src/armv8-m/Toolchain.defs
++
++ARCHSCRIPT += $(BOARD_DIR)$(DELIM)scripts$(DELIM)ld.script
++CFLAGS := $(ARCHCFLAGS) $(ARCHOPTIMIZATION) $(ARCHCPUFLAGS) $(ARCHINCLUDES) $(ARCHDEFINES)
++CXXFLAGS := $(ARCHCXXFLAGS) $(ARCHOPTIMIZATION) $(ARCHCPUFLAGS) $(ARCHXXINCLUDES) $(ARCHDEFINES)
++CPPFLAGS := $(ARCHINCLUDES) $(ARCHDEFINES)
++CFLAGS += $(EXTRAFLAGS)
++CPPFLAGS += $(EXTRAFLAGS)
++AFLAGS := $(CFLAGS) -D__ASSEMBLY__
+diff --git a/boards/bk7258/bk7258-devkit/scripts/ld.script b/boards/bk7258/bk7258-devkit/scripts/ld.script
+index ccae528..18667cc 100644
+--- a/boards/bk7258/bk7258-devkit/scripts/ld.script
++++ b/boards/bk7258/bk7258-devkit/scripts/ld.script
+@@ -1,72 +1,104 @@
+ /****************************************************************************
+- * vendor/beken/boards/bk7258/bk7258-devkit/scripts/ld.script
+- * AI-assisted: 基于 beken_genie bk7258/app.map 实提地址编写（保护 Bootloader/RF/PWR_MNG/SWAP）
++ * vendor_beken/boards/bk7258/bk7258-devkit/scripts/ld.script
++ * AI-assisted: BK7258 DevKit CP(CPU0) 链接脚本，待真机验证
+  ****************************************************************************/
+ 
+ OUTPUT_FORMAT("elf32-littlearm", "elf32-bigarm", "elf32-littlearm")
+-ENTRY(Reset_Handler)
+-
+-/* Verified from beken_genie/build/bk7258/beken_genie/bk7258/app.map
+- * Protected Flash areas (NOT mapped here):
+- *   primary_bootloader : 0x00000000 (68K)
+- *   easyflash          : 0x007fa000 (8K)
+- *   easyflash_ap       : 0x007fc000 (8K)
+- *   sys_rf             : 0x007fe000 (4K)  <-- verified in factory boot log
+- *   sys_net            : 0x007ff000 (4K)
+- * Protected SRAM areas (NOT mapped here):
+- *   PWR_MNG            : 0x2809f700 (256B)
+- *   SWAP               : 0x2809f800 (2K)
++OUTPUT_ARCH(arm)
++EXTERN(_vectors)
++ENTRY(__start)
++
++/* Physical CP application partition and CP SRAM.  PWR_MNG starts at
++ * 0x2809f700 and must never be crossed by NuttX static data or heap.
+  */
+ 
+ MEMORY
+ {
+   FLASH (rx)  : ORIGIN = 0x02010000, LENGTH = 0x00150000
+-  IRAM  (rx)  : ORIGIN = 0x0806ec00, LENGTH = 0x00030b00
+   RAM   (rwx) : ORIGIN = 0x2806ec00, LENGTH = 0x00030b00
+ }
+ 
+-__StackTop = ORIGIN(RAM) + LENGTH(RAM); /* 0x2809f700 */
+-
+ SECTIONS
+ {
+-  .vectors :
++  .vectors : ALIGN(512)
+   {
+-    . = ALIGN(512);
+-    __vector_table = .;
+     KEEP(*(.vectors))
+-    . = ALIGN(512);
+   } > FLASH
+ 
+-  .text :
++  ASSERT(SIZEOF(.vectors) == 0x140, "BK7258 requires 80 vectors")
++
++  .text : ALIGN(4)
+   {
+-    . = ALIGN(4);
+-    _stext = .;
+-    *(.text .text.*)
+-    *(.rodata .rodata.*)
+-    . = ALIGN(4);
+-    _etext = .;
++    _stext = ABSOLUTE(.);
++    *(.text .text.* .gnu.linkonce.t.*)
++    *(.fixup .gnu.warning .rodata .rodata.* .gnu.linkonce.r.*)
++    *(.glue_7 .glue_7t .got .gcc_except_table*)
++    _etext = ABSOLUTE(.);
+   } > FLASH
+ 
+-  .data :
++  .init_section : ALIGN(4)
+   {
++    _sinit = ABSOLUTE(.);
++    KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*)
++           SORT_BY_INIT_PRIORITY(.ctors.*)))
++    KEEP(*(.init_array .ctors))
++    _einit = ABSOLUTE(.);
++  } > FLASH
++
++  .ARM.extab : ALIGN(4)
++  {
++    *(.ARM.extab*)
++  } > FLASH
++
++  .ARM.exidx : ALIGN(4)
++  {
++    __exidx_start = ABSOLUTE(.);
++    *(.ARM.exidx*)
++    __exidx_end = ABSOLUTE(.);
++  } > FLASH
++
++  .tdata : ALIGN(4)
++  {
++    _stdata = ABSOLUTE(.);
++    *(.tdata .tdata.*)
++    _etdata = ABSOLUTE(.);
++  } > FLASH
++
++  .tbss : ALIGN(4)
++  {
++    _stbss = ABSOLUTE(.);
++    *(.tbss .tbss.* .tcommon)
++    _etbss = ABSOLUTE(.);
++  } > FLASH
++
++  .ram_vectors (NOLOAD) : ALIGN(512)
++  {
++    *(.ram_vectors)
++  } > RAM
++
++  .data : ALIGN(4)
++  {
++    _sdata = ABSOLUTE(.);
++    *(.data .data.* .gnu.linkonce.d.*)
+     . = ALIGN(4);
+-    _sdata = .;
+-    *(.data .data.*)
+-    . = ALIGN(4);
+-    _edata = .;
++    _edata = ABSOLUTE(.);
+   } > RAM AT > FLASH
+ 
+   _eronly = LOADADDR(.data);
+ 
+-  .bss :
++  .bss (NOLOAD) : ALIGN(8)
+   {
+-    . = ALIGN(4);
+-    _sbss = .;
+-    *(.bss .bss.*)
++    _sbss = ABSOLUTE(.);
++    *(.bss .bss.* .gnu.linkonce.b.*)
+     *(COMMON)
+-    . = ALIGN(4);
+-    _ebss = .;
++    . = ALIGN(8);
++    _ebss = ABSOLUTE(.);
+   } > RAM
+ 
+-  ASSERT(_ebss < __StackTop, "ERROR: BSS overflows CP_RAM before PWR_MNG!")
++  _eheap = ORIGIN(RAM) + LENGTH(RAM);
++
++  ASSERT(_ebss < _eheap, "BK7258 CP SRAM overflow")
++  ASSERT(_eheap <= 0x2809f700, "BK7258 image crosses PWR_MNG")
++
++  /DISCARD/ : { *(.note.GNU-stack) }
+ }
+diff --git a/boards/bk7258/bk7258-devkit/src/CMakeLists.txt b/boards/bk7258/bk7258-devkit/src/CMakeLists.txt
+new file mode 100644
+index 0000000..0c3393b
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/src/CMakeLists.txt
+@@ -0,0 +1,2 @@
++# AI-assisted: BK7258 DevKit 板级源文件列表，待实板复核
++target_sources(board PRIVATE beken_ap.c)
+diff --git a/boards/bk7258/bk7258-devkit/src/beken_ap.c b/boards/bk7258/bk7258-devkit/src/beken_ap.c
+new file mode 100644
+index 0000000..635383a
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/src/beken_ap.c
+@@ -0,0 +1,20 @@
++/****************************************************************************
++ * vendor_beken/boards/bk7258/bk7258-devkit/src/beken_ap.c
++ * AI-assisted: BK7258 DevKit CP 板级最小应用初始化，待真机验证
++ ****************************************************************************/
++
++#include <nuttx/config.h>
++#include <nuttx/board.h>
++#include <stdint.h>
++
++int board_app_initialize(uintptr_t arg)
++{
++  (void)arg;
++  return 0;
++}
++
++#ifdef CONFIG_BOARD_LATE_INITIALIZE
++void board_late_initialize(void)
++{
++}
++#endif
+diff --git a/chips/bk7258/CMakeLists.txt b/chips/bk7258/CMakeLists.txt
+index 66a9fb1..7f09130 100644
+--- a/chips/bk7258/CMakeLists.txt
++++ b/chips/bk7258/CMakeLists.txt
+@@ -1,9 +1,14 @@
+-# AI-assisted: BK7258 CMakeLists.txt 骨架（P0 最小启动文件）
++# AI-assisted: BK7258 CP(CPU0) 最小启动/IRQ/Tick/Heap/UART 源文件列表，待实板复核
+ if(CONFIG_ARCH_CHIP_BK7258)
+   set(SRCS
+-      beken_head.S
++      beken_reset.S
++      beken_vectors.c
++      beken_start.c
++      beken_irq.c
++      beken_timerisr.c
+       beken_lowputc.c
+-      beken_start.c)
++      beken_serial.c
++      beken_allocateheap.c)
+ 
+   target_sources(arch PRIVATE ${SRCS})
+-endif()
++endif()
+\ No newline at end of file
+diff --git a/chips/bk7258/Kconfig b/chips/bk7258/Kconfig
+index 543bff5..7d4644b 100644
+--- a/chips/bk7258/Kconfig
++++ b/chips/bk7258/Kconfig
+@@ -1,23 +1,30 @@
+-# AI-assisted: BK7258 Kconfig 骨架（待接入 nuttx/arch/arm/Kconfig）
++# AI-assisted: BK7258 CP(CPU0) 芯片 Kconfig，待实板复核
+ config ARCH_CHIP_BK7258
+-	bool "Beken BK7258"
++	bool "Beken BK7258 (CP/CPU0)"
+ 	select ARCH_CORTEXM33
+-	select ARCH_HAVE_MPU
+ 	select ARCH_HAVE_FPU
+-	select ARCH_HAVE_LOWVECTORS
++	select ARCH_HAVE_CUSTOM_VECTORS
++	select ARCH_HAVE_RAMVECTORS
++	select ARCH_HAVE_IRQPRIO
+ 	---help---
+-		Beken BK7258 dual-core/SMP Armv8-M (Cortex-M33) SoC.
++		Beken BK7258 Armv8-M (Cortex-M33 / STAR-MC1) SoC.
++		This minimal port targets the CP (CPU0) core only: NVIC/ICU IRQ,
++		32 kHz SysTick timebase, CP SRAM heap and NSH console.
+ 
+ if ARCH_CHIP_BK7258
+ 
+-config BK7258_SECURE
+-	bool "Run in Secure state (SOC_ADDR_OFFSET = 0)"
++config BK7258_UART0
++	bool "UART0 serial driver"
+ 	default y
++	select UART0_SERIALDRIVER
+ 	---help---
+-		When enabled, peripheral/RAM base offset is 0x0; otherwise 0x10000000.
++		CP console UART0 (TX=GPIO11, RX=GPIO10).
+ 
+-config BK7258_EARLY_SERIAL
+-	bool "Enable early UART0 A/B/C boot markers"
+-	default y
++config BK7258_UART1
++	bool "UART1 serial driver"
++	default n
++	select UART1_SERIALDRIVER
++	---help---
++		UART1 (TX=GPIO0, RX=GPIO1).
+ 
+-endif # ARCH_CHIP_BK7258
++endif # ARCH_CHIP_BK7258
+\ No newline at end of file
+diff --git a/chips/bk7258/Make.defs b/chips/bk7258/Make.defs
+new file mode 100644
+index 0000000..f40c45b
+--- /dev/null
++++ b/chips/bk7258/Make.defs
+@@ -0,0 +1,7 @@
++# AI-assisted: BK7258 CP(CPU0) Make.defs（与 CMake 源列表保持一致），待实板复核
++include armv8-m/Make.defs
++
++CHIP_ASRCS += beken_reset.S
++CHIP_CSRCS += beken_vectors.c beken_start.c beken_irq.c
++CHIP_CSRCS += beken_timerisr.c beken_lowputc.c beken_serial.c
++CHIP_CSRCS += beken_allocateheap.c
+\ No newline at end of file
+diff --git a/chips/bk7258/beken_allocateheap.c b/chips/bk7258/beken_allocateheap.c
+new file mode 100644
+index 0000000..782a61e
+--- /dev/null
++++ b/chips/bk7258/beken_allocateheap.c
+@@ -0,0 +1,36 @@
++/****************************************************************************
++ * vendor_beken/chips/bk7258/beken_allocateheap.c
++ * AI-assisted: BK7258 CP(CPU0) 内部 SRAM 堆初始化（idle 栈顶 -> _eheap），待真机验证
++ ****************************************************************************/
++
++/****************************************************************************
++ * Included Files
++ ****************************************************************************/
++
++#include <nuttx/config.h>
++#include <stdint.h>
++#include <stddef.h>
++#include <assert.h>
++#include "arm_internal.h"
++
++extern uint8_t _eheap[];
++
++#if CONFIG_MM_REGIONS > 1
++void arm_addregion(void)
++{
++  /* P0 仅使用 CP 内部 SRAM；PSRAM/多区域不在本人负责范围内。 */
++}
++#endif
++
++/****************************************************************************
++ * Public Functions
++ ****************************************************************************/
++
++void up_allocate_heap(void **heap_start, size_t *heap_size)
++{
++  uintptr_t start = (g_idle_topstack + 7) & ~(uintptr_t)7;
++
++  DEBUGASSERT(start < (uintptr_t)_eheap);
++  *heap_start = (void *)start;
++  *heap_size = (uintptr_t)_eheap - start;
++}
+\ No newline at end of file
+diff --git a/chips/bk7258/beken_irq.c b/chips/bk7258/beken_irq.c
+new file mode 100644
+index 0000000..f8c1034
+--- /dev/null
++++ b/chips/bk7258/beken_irq.c
+@@ -0,0 +1,176 @@
++/****************************************************************************
++ * vendor_beken/chips/bk7258/beken_irq.c
++ * AI-assisted: BK7258 CP(CPU0) NVIC/ICU IRQ 适配（路由/使能/优先级/向量修复），待真机验证
++ ****************************************************************************/
++
++/****************************************************************************
++ * Included Files
++ ****************************************************************************/
++
++#include <nuttx/config.h>
++#include <stdint.h>
++#include <errno.h>
++#include <assert.h>
++#include <nuttx/irq.h>
++#include <arch/irq.h>
++#include <arch/barriers.h>
++#include "arm_internal.h"
++#include "nvic.h"
++#include "ram_vectors.h"
++#include "chip.h"
++
++#ifndef CONFIG_ARCH_RAMVECTORS
++#  error BK7258 requires CONFIG_ARCH_RAMVECTORS to repair CPU0 boot magic
++#endif
++
++extern void exception_direct(void);
++
++/* CP(CPU0) ICU 路由寄存器与全局中断屏蔽位（bk7258 icu 寄存器 ABI）。 */
++
++#define BK7258_ICU_CP_ROUTE0   0x44010080
++#define BK7258_ICU_CP_ROUTE1   0x44010084
++#define BK7258_ICU_CP_MASK     0x44010010
++#define BK7258_ICU_CP_MASK_BIT (1u << 2)
++
++/****************************************************************************
++ * Public Functions
++ ****************************************************************************/
++
++int up_prioritize_irq(int irq, int priority)
++{
++  uintptr_t addr;
++  unsigned int shift;
++
++  if (irq < 4 || irq >= NR_IRQS || priority < 0 ||
++      priority > NVIC_SYSH_PRIORITY_MIN || (priority & 0x1f) != 0)
++    {
++      return -EINVAL;
++    }
++
++  if (irq < 16)
++    {
++      addr = NVIC_SYSH_PRIORITY(irq);
++      irq -= 4;
++    }
++  else
++    {
++      irq -= 16;
++      addr = NVIC_IRQ_PRIORITY(irq);
++    }
++
++  shift = (irq & 3) * 8;
++  modifyreg32(addr, 0xffu << shift, (uint32_t)priority << shift);
++  return OK;
++}
++
++void up_irqinitialize(void)
++{
++  int i;
++
++  /* 清空 64 个外部中断在 NVIC 中的 enable/pending 位。 */
++
++  for (i = 0; i < BK7258_EXTERNAL_IRQS; i += 32)
++    {
++      putreg32(UINT32_MAX, NVIC_IRQ_CLEAR(i));
++      putreg32(UINT32_MAX, NVIC_IRQ_CLRPEND(i));
++    }
++
++  /* 只清除本物理 CPU 的 ICU 路由组与全局屏蔽位（CP = 0x44010080/84）。 */
++
++  putreg32(0, BK7258_ICU_CP_ROUTE0);
++  putreg32(0, BK7258_ICU_CP_ROUTE1);
++  modifyreg32(BK7258_ICU_CP_MASK, BK7258_ICU_CP_MASK_BIT, 0);
++
++  /* 把 Flash 向量表复制到 RAM，并修复被 BootROM 魔数占用的 64/65 项。 */
++
++  arm_ramvec_initialize();
++  {
++    int ret0 = arm_ramvec_attach(BK7258_IRQ_ETHERNET, exception_direct);
++    int ret1 = arm_ramvec_attach(BK7258_IRQ_SCALE0, exception_direct);
++
++    if (ret0 < 0 || ret1 < 0)
++      {
++        PANIC();
++      }
++  }
++  UP_DSB();
++  UP_ISB();
++
++  for (i = 4; i < NR_IRQS; i++)
++    {
++      up_prioritize_irq(i, NVIC_SYSH_PRIORITY_DEFAULT);
++    }
++
++  up_prioritize_irq(NVIC_IRQ_SVCALL, NVIC_SYSH_SVCALL_PRIORITY);
++  up_prioritize_irq(NVIC_IRQ_PENDSV, NVIC_SYSH_PRIORITY_MIN);
++  irq_attach(NVIC_IRQ_SVCALL, arm_svcall, NULL);
++  irq_attach(NVIC_IRQ_HARDFAULT, arm_hardfault, NULL);
++#ifdef CONFIG_ARM_MPU
++  irq_attach(NVIC_IRQ_MEMFAULT, arm_memfault, NULL);
++  up_enable_irq(NVIC_IRQ_MEMFAULT);
++#endif
++#ifndef CONFIG_SUPPRESS_INTERRUPTS
++  arm_color_intstack();
++  up_irq_enable();
++#endif
++}
++
++static void beken_irq_enable(int irq, bool enable)
++{
++  uintptr_t addr;
++  uint32_t bit;
++
++  if (irq >= BK7258_IRQ_FIRST && irq < NR_IRQS)
++    {
++      /* 外部中断：同时操作 CP ICU 路由位与 NVIC 使能位。
++       * NVIC_IRQ_* 宏的参数是“外部 IRQ 编号”（irq - 16）。
++       */
++
++      irq -= BK7258_IRQ_FIRST;
++      addr = BK7258_ICU_CP_ROUTE0 + (irq / 32) * 4;
++      bit = 1u << (irq & 31);
++      modifyreg32(addr, enable ? 0 : bit, enable ? bit : 0);
++      putreg32(bit,
++               enable ? NVIC_IRQ_ENABLE(irq) : NVIC_IRQ_CLEAR(irq));
++      return;
++    }
++
++  addr = NVIC_SYSHCON;
++  switch (irq)
++    {
++      case NVIC_IRQ_MEMFAULT:
++        bit = NVIC_SYSHCON_MEMFAULTENA;
++        break;
++      case NVIC_IRQ_BUSFAULT:
++        bit = NVIC_SYSHCON_BUSFAULTENA;
++        break;
++      case NVIC_IRQ_USAGEFAULT:
++        bit = NVIC_SYSHCON_USGFAULTENA;
++        break;
++      case NVIC_IRQ_SYSTICK:
++        addr = NVIC_SYSTICK_CTRL;
++        bit = NVIC_SYSTICK_CTRL_ENABLE;
++        break;
++      default:
++        return;
++    }
++
++  modifyreg32(addr, enable ? 0 : bit, enable ? bit : 0);
++}
++
++void up_enable_irq(int irq)
++{
++  beken_irq_enable(irq, true);
++}
++
++void up_disable_irq(int irq)
++{
++  beken_irq_enable(irq, false);
++}
++
++void arm_ack_irq(int irq)
++{
++  /* NVIC 在异常进入时自动应答；外设需自行清中断源。 */
++
++  (void)irq;
++}
+\ No newline at end of file
+diff --git a/chips/bk7258/beken_lowputc.c b/chips/bk7258/beken_lowputc.c
+index bf696d0..f0607ad 100644
+--- a/chips/bk7258/beken_lowputc.c
++++ b/chips/bk7258/beken_lowputc.c
+@@ -1,43 +1,94 @@
+ /****************************************************************************
+- * vendor/beken/chips/bk7258/beken_lowputc.c
+- * AI-assisted: BK7258 UART0 早期轮询输出（A/B/C 打点用，不依赖堆/任务/中断），待真机验证
++ * vendor_beken/chips/bk7258/beken_lowputc.c
++ * AI-assisted: BK7258 UART 早期初始化与轮询输出（arm_lowputc/up_putc），待真机验证
+  ****************************************************************************/
+ 
++/****************************************************************************
++ * Included Files
++ ****************************************************************************/
++
++#include <nuttx/config.h>
++#include <stdbool.h>
+ #include <stdint.h>
+-#include "chip.h"
++#include <arch/irq.h>
++#include <nuttx/spinlock.h>
++#include "arm_internal.h"
++#include "beken_uart.h"
+ 
+-#define getreg32(a)     (*(volatile uint32_t *)(a))
+-#define putreg32(v, a)  (*(volatile uint32_t *)(a) = (v))
++void beken_uart_configure(unsigned int id, uint32_t baud,
++                          unsigned int bits, unsigned int parity,
++                          bool stop2)
++{
++  uintptr_t base = id == 0 ? BK7258_UART0_BASE : BK7258_UART1_BASE;
++  uintptr_t mux = id == 0 ? 0x440100c4 : 0x440100c0;
++  unsigned int tx = id == 0 ? 11 : 0;
++  unsigned int rx = id == 0 ? 10 : 1;
++  uint32_t config;
+ 
+-/* Assumes Bootloader has already configured UART0 clocks & pins (115200 8N1).
+- * TODO: add explicit clock/pin/baud setup if Bootloader leaves UART0 disabled.
+- */
++  /* 只配置选中的实例：CP 用 UART0（TX=GPIO11, RX=GPIO10），
++   * AP 用 UART1（TX=GPIO0, RX=GPIO1）。复用与 26 MHz 时钟源
++   * 与 SDK v3.1.1.9 一致。
++   */
+ 
+-void bk7258_early_putc(char ch)
+-{
+-  const uintptr_t status_reg = BK7258_UART0_REG_BASE +
+-                               BK7258_UART_FIFO_STATUS_OFF;
+-  const uintptr_t port_reg   = BK7258_UART0_REG_BASE +
+-                               BK7258_UART_FIFO_PORT_OFF;
+-  uint32_t guard = 100000;
+-
+-  while (((getreg32(status_reg) & BK7258_UART_FIFO_WR_READY) == 0) &&
+-         (guard-- > 0))
++  modifyreg32(mux, id == 0 ? 0xff00 : 0xff, 0);
++  modifyreg32(0x44000400 + tx * 4, 0x7c, 0x78);
++  modifyreg32(0x44000400 + rx * 4, 0x7c, 0x78);
++  modifyreg32(0x44010030, 0, 1u << (id == 0 ? 2 : 10));
++  modifyreg32(0x44010020, 7u << (id == 0 ? 8 : 11), 0);
++  config = 3 | ((bits - 5) << 3) | ((26000000u / baud - 1) << 8);
++  if (parity != 0)
+     {
++      config |= (1 << 5) | (parity == 1 ? 1 << 6 : 0);
+     }
+ 
+-  putreg32((uint32_t)(uint8_t)ch, port_reg);
++  if (stop2)
++    {
++      config |= 1 << 7;
++    }
++
++  putreg32(0, base + BK7258_UART_INT_ENABLE);
++  putreg32(1, base + BK7258_UART_GLOBAL);
++  putreg32(config, base + BK7258_UART_CONFIG);
++  putreg32(0x100, base + BK7258_UART_FIFO_CONFIG);
++  putreg32(0xff, base + BK7258_UART_INT_STATUS);
+ }
+ 
+-void bk7258_early_puts(const char *s)
++void beken_lowsetup(void)
+ {
+-  while (*s != '\0')
++#if defined(CONFIG_UART0_SERIAL_CONSOLE)
++  beken_uart_configure(0, CONFIG_UART0_BAUD, CONFIG_UART0_BITS,
++                       CONFIG_UART0_PARITY, CONFIG_UART0_2STOP);
++#elif defined(CONFIG_UART1_SERIAL_CONSOLE)
++  beken_uart_configure(1, CONFIG_UART1_BAUD, CONFIG_UART1_BITS,
++                       CONFIG_UART1_PARITY, CONFIG_UART1_2STOP);
++#endif
++}
++
++/****************************************************************************
++ * Public Functions
++ ****************************************************************************/
++
++void arm_lowputc(char ch)
++{
++#ifdef BK7258_CONSOLE_BASE
++  unsigned int timeout;
++
++  for (timeout = 0; timeout < 100000; timeout++)
+     {
+-      if (*s == '\n')
++      if (getreg32(BK7258_CONSOLE_BASE + BK7258_UART_STATUS) &
++          BK7258_UART_TX_READY)
+         {
+-          bk7258_early_putc('\r');
++          putreg32((uint8_t)ch, BK7258_CONSOLE_BASE + BK7258_UART_DATA);
++          break;
+         }
+-
+-      bk7258_early_putc(*s++);
+     }
++#endif
+ }
++
++void up_putc(int ch)
++{
++  irqstate_t flags = enter_critical_section();
++
++  arm_lowputc(ch);
++  leave_critical_section(flags);
++}
+\ No newline at end of file
+diff --git a/chips/bk7258/beken_reset.S b/chips/bk7258/beken_reset.S
+new file mode 100644
+index 0000000..5faecb5
+--- /dev/null
++++ b/chips/bk7258/beken_reset.S
+@@ -0,0 +1,89 @@
++/****************************************************************************
++ * vendor_beken/chips/bk7258/beken_reset.S
++ * AI-assisted: BK7258 CP(CPU0) 复位入口（栈/缓存/MPU 归零后切 PSP 跳 __start），待真机验证
++ ****************************************************************************/
++
++#include <nuttx/config.h>
++
++        .syntax unified
++        .thumb
++        .text
++        .global beken_reset
++        .type beken_reset, %function
++        .thumb_func
++beken_reset:
++        cpsid i
++        /* Boot ROM 设置的栈界限不能约束 NuttX 的两套栈 */
++        movs r0, #0
++        msr msplim, r0
++        msr psplim, r0
++        msr basepri, r0
++
++        /* 归零 Bootloader/仅 CPU 复位遗留的状态后再触碰任何栈。
++         * 丢弃旧 cache 行：本镜像会初始化自己的 RAM。
++         * 最小平坦内存模型下保持 cache 与 MPU 关闭。
++         */
++        dsb
++        ldr r1, =0xe000ed14         /* SCB CCR */
++        ldr r2, [r1]
++        bic r2, r2, #0x10000       /* DC */
++        bic r2, r2, #0x20000       /* IC */
++        str r2, [r1]
++        dsb
++        isb
++        ldr r1, =0xe000ed78         /* CLIDR */
++        ldr r2, [r1]
++        and r2, r2, #7
++        cmp r2, #2
++        blo 3f
++        cmp r2, #4
++        bhi 3f
++        ldr r1, =0xe000ed84         /* CSSELR: L1 data/unified */
++        str r0, [r1]
++        dsb
++        ldr r1, =0xe000ed80         /* CCSIDR */
++        ldr r2, [r1]
++        and r6, r2, #7
++        adds r6, r6, #4            /* log2(line bytes) */
++        ubfx r4, r2, #3, #10       /* ways minus one */
++        clz r5, r4                 /* way field shift */
++        ubfx r3, r2, #13, #15      /* sets minus one */
++        ldr r1, =0xe000ef60         /* DCISW */
++1:
++        mov r7, r4
++2:
++        lsl r8, r3, r6
++        lsl r9, r7, r5
++        orr r8, r8, r9
++        str r8, [r1]
++        subs r7, r7, #1
++        bpl 2b
++        subs r3, r3, #1
++        bpl 1b
++3:
++        dsb
++        ldr r1, =0xe000ef50         /* ICIALLU */
++        str r0, [r1]
++        dsb
++        isb
++        ldr r1, =0xe000ed94         /* MPU CTRL */
++        str r0, [r1]
++        dsb
++        isb
++        ldr r1, =_ebss + CONFIG_IDLETHREAD_STACKSIZE
++        msr psp, r1
++#if CONFIG_ARCH_INTERRUPTSTACK > 7
++        ldr r1, =g_intstacktop
++#endif
++        msr msp, r1
++        movs r0, #2
++        msr control, r0
++        isb
++        movs r0, #0
++        mov lr, r0
++        b __start
++        .size beken_reset, . - beken_reset
++
++/* g_intstackalloc/g_intstacktop 由 NuttX arch/arm/src/arm_m/arm_exception.S
++ * 在 CONFIG_ARCH_INTERRUPTSTACK > 7 时定义。
++ */
+\ No newline at end of file
+diff --git a/chips/bk7258/beken_serial.c b/chips/bk7258/beken_serial.c
+new file mode 100644
+index 0000000..2798270
+--- /dev/null
++++ b/chips/bk7258/beken_serial.c
+@@ -0,0 +1,288 @@
++/****************************************************************************
++ * vendor_beken/chips/bk7258/beken_serial.c
++ * AI-assisted: BK7258 UART0/UART1 中断驱动串口驱动（NuttX 14 uart_ops_s），待真机验证
++ ****************************************************************************/
++
++/****************************************************************************
++ * Included Files
++ ****************************************************************************/
++
++#include <nuttx/config.h>
++#include <sys/types.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <errno.h>
++#include <nuttx/irq.h>
++#include <nuttx/serial/serial.h>
++#include "arm_internal.h"
++#include "beken_uart.h"
++
++/* FIFO-needed 与 RX-stop 中断位，来自 BK7258 UART 寄存器 ABI。 */
++
++#define UART_INT_TX (1u << 0)
++#define UART_INT_RX ((1u << 1) | (1u << 6))
++
++struct beken_uart_s
++{
++  uintptr_t base;
++  unsigned int id;
++  int irq;
++  uint32_t baud;
++  uint8_t bits;
++  uint8_t parity;
++  bool stop2;
++};
++
++static int beken_setup(struct uart_dev_s *dev)
++{
++  struct beken_uart_s *priv = dev->priv;
++
++  beken_uart_configure(priv->id, priv->baud, priv->bits,
++                       priv->parity, priv->stop2);
++  return OK;
++}
++
++static void beken_shutdown(struct uart_dev_s *dev)
++{
++  struct beken_uart_s *priv = dev->priv;
++
++  putreg32(0, priv->base + BK7258_UART_INT_ENABLE);
++}
++
++static int beken_interrupt(int irq, void *context, void *arg)
++{
++  struct uart_dev_s *dev = arg;
++  struct beken_uart_s *priv = dev->priv;
++  uint32_t status = getreg32(priv->base + BK7258_UART_INT_STATUS);
++  uint32_t enabled = getreg32(priv->base + BK7258_UART_INT_ENABLE);
++
++  /* 先清 W1C 快照再排空 FIFO，使上层取数期间新到的字节能重新触发中断。 */
++
++  putreg32(status, priv->base + BK7258_UART_INT_STATUS);
++  if (enabled & UART_INT_RX)
++    {
++      uart_recvchars(dev);
++    }
++
++  if (enabled & UART_INT_TX)
++    {
++      uart_xmitchars(dev);
++    }
++
++  return OK;
++}
++
++static int beken_attach(struct uart_dev_s *dev)
++{
++  struct beken_uart_s *priv = dev->priv;
++  int ret = irq_attach(priv->irq, beken_interrupt, dev);
++
++  if (ret == OK)
++    {
++      up_enable_irq(priv->irq);
++    }
++
++  return ret;
++}
++
++static void beken_detach(struct uart_dev_s *dev)
++{
++  struct beken_uart_s *priv = dev->priv;
++
++  up_disable_irq(priv->irq);
++  irq_detach(priv->irq);
++}
++
++static int beken_ioctl(struct file *filep, int cmd, unsigned long arg)
++{
++  return -ENOTTY;
++}
++
++static int beken_receive(struct uart_dev_s *dev, unsigned int *status)
++{
++  struct beken_uart_s *priv = dev->priv;
++
++  *status = getreg32(priv->base + BK7258_UART_INT_STATUS);
++  return (getreg32(priv->base + BK7258_UART_DATA) >> 8) & 0xff;
++}
++
++static void beken_intmask(struct uart_dev_s *dev, uint32_t mask,
++                          bool enable)
++{
++  struct beken_uart_s *priv = dev->priv;
++  irqstate_t flags = enter_critical_section();
++
++  modifyreg32(priv->base + BK7258_UART_INT_ENABLE,
++              enable ? 0 : mask, enable ? mask : 0);
++  leave_critical_section(flags);
++}
++
++static void beken_rxint(struct uart_dev_s *dev, bool enable)
++{
++  beken_intmask(dev, UART_INT_RX, enable);
++}
++
++static bool beken_rxavailable(struct uart_dev_s *dev)
++{
++  struct beken_uart_s *priv = dev->priv;
++
++  return (getreg32(priv->base + BK7258_UART_STATUS) &
++          BK7258_UART_RX_READY) != 0;
++}
++
++static void beken_send(struct uart_dev_s *dev, int ch)
++{
++  struct beken_uart_s *priv = dev->priv;
++
++  putreg32((uint8_t)ch, priv->base + BK7258_UART_DATA);
++}
++
++static void beken_txint(struct uart_dev_s *dev, bool enable)
++{
++  irqstate_t flags = enter_critical_section();
++
++  beken_intmask(dev, UART_INT_TX, enable);
++  if (enable)
++    {
++      uart_xmitchars(dev);
++    }
++
++  leave_critical_section(flags);
++}
++
++static bool beken_txready(struct uart_dev_s *dev)
++{
++  struct beken_uart_s *priv = dev->priv;
++
++  return (getreg32(priv->base + BK7258_UART_STATUS) &
++          BK7258_UART_TX_READY) != 0;
++}
++
++static bool beken_txempty(struct uart_dev_s *dev)
++{
++  struct beken_uart_s *priv = dev->priv;
++
++  return (getreg32(priv->base + BK7258_UART_STATUS) &
++          BK7258_UART_TX_EMPTY) != 0;
++}
++
++static int beken_release(struct uart_dev_s *dev)
++{
++  (void)dev;
++  return OK;
++}
++
++static ssize_t beken_recvbuf(struct uart_dev_s *dev, void *buf, size_t len)
++{
++  uint8_t *p = (uint8_t *)buf;
++  size_t n = 0;
++
++  while (n < len && beken_rxavailable(dev))
++    {
++      unsigned int status;
++      p[n++] = (uint8_t)beken_receive(dev, &status);
++    }
++
++  return (ssize_t)n;
++}
++
++static ssize_t beken_sendbuf(struct uart_dev_s *dev, const void *buf,
++                             size_t len)
++{
++  const uint8_t *p = (const uint8_t *)buf;
++  size_t n = 0;
++
++  while (n < len && beken_txready(dev))
++    {
++      beken_send(dev, p[n++]);
++    }
++
++  return (ssize_t)n;
++}
++
++static const struct uart_ops_s g_uart_ops =
++{
++  .setup = beken_setup,
++  .shutdown = beken_shutdown,
++  .attach = beken_attach,
++  .detach = beken_detach,
++  .ioctl = beken_ioctl,
++  .receive = beken_receive,
++  .rxint = beken_rxint,
++  .rxavailable = beken_rxavailable,
++  .send = beken_send,
++  .txint = beken_txint,
++  .txready = beken_txready,
++  .txempty = beken_txempty,
++  .release = beken_release,
++  .recvbuf = beken_recvbuf,
++  .sendbuf = beken_sendbuf,
++};
++
++#define DECLARE_UART(n) \
++  static struct beken_uart_s g_uart##n##priv = \
++  { \
++    .base = BK7258_UART##n##_BASE, \
++    .id = n, \
++    .irq = BK7258_IRQ_UART##n, \
++    .baud = CONFIG_UART##n##_BAUD, \
++    .bits = CONFIG_UART##n##_BITS, \
++    .parity = CONFIG_UART##n##_PARITY, \
++    .stop2 = CONFIG_UART##n##_2STOP, \
++  }; \
++  static char g_uart##n##rx[CONFIG_UART##n##_RXBUFSIZE]; \
++  static char g_uart##n##tx[CONFIG_UART##n##_TXBUFSIZE]; \
++  static struct uart_dev_s g_uart##n##dev = \
++  { \
++    .ops = &g_uart_ops, \
++    .priv = &g_uart##n##priv, \
++    .recv = { .size = sizeof(g_uart##n##rx), .buffer = g_uart##n##rx }, \
++    .xmit = { .size = sizeof(g_uart##n##tx), .buffer = g_uart##n##tx }, \
++  }
++
++#ifdef CONFIG_BK7258_UART0
++DECLARE_UART(0);
++#endif
++#ifdef CONFIG_BK7258_UART1
++DECLARE_UART(1);
++#endif
++
++#if defined(CONFIG_UART0_SERIAL_CONSOLE)
++#  define CONSOLE_DEV g_uart0dev
++#elif defined(CONFIG_UART1_SERIAL_CONSOLE)
++#  define CONSOLE_DEV g_uart1dev
++#endif
++
++/****************************************************************************
++ * Public Functions
++ ****************************************************************************/
++
++void arm_earlyserialinit(void)
++{
++#ifdef BK7258_CONSOLE_BASE
++  CONSOLE_DEV.isconsole = true;
++  beken_setup(&CONSOLE_DEV);
++#endif
++}
++
++void arm_serialinit(void)
++{
++#ifdef BK7258_CONSOLE_BASE
++  uart_register("/dev/console", &CONSOLE_DEV);
++  uart_register("/dev/ttyS0", &CONSOLE_DEV);
++#endif
++#if defined(CONFIG_BK7258_UART0) && !defined(CONFIG_UART0_SERIAL_CONSOLE)
++#  ifdef BK7258_CONSOLE_BASE
++  uart_register("/dev/ttyS1", &g_uart0dev);
++#  else
++  uart_register("/dev/ttyS0", &g_uart0dev);
++#  endif
++#endif
++#if defined(CONFIG_BK7258_UART1) && !defined(CONFIG_UART1_SERIAL_CONSOLE)
++#  if defined(BK7258_CONSOLE_BASE) || defined(CONFIG_BK7258_UART0)
++  uart_register("/dev/ttyS1", &g_uart1dev);
++#  else
++  uart_register("/dev/ttyS0", &g_uart1dev);
++#  endif
++#endif
++}
+\ No newline at end of file
+diff --git a/chips/bk7258/beken_start.c b/chips/bk7258/beken_start.c
+index 227b2a6..0ee8759 100644
+--- a/chips/bk7258/beken_start.c
++++ b/chips/bk7258/beken_start.c
+@@ -1,31 +1,75 @@
+ /****************************************************************************
+- * vendor/beken/chips/bk7258/beken_start.c
+- * AI-assisted: BK7258 P0 最小启动入口（打点 B -> C -> nx_start），待真机验证
++ * vendor_beken/chips/bk7258/beken_start.c
++ * AI-assisted: BK7258 CP(CPU0) __start（VTOR/看门狗/FPU/data+bss/earlyserial/nx_start），待真机验证
+  ****************************************************************************/
+ 
++/****************************************************************************
++ * Included Files
++ ****************************************************************************/
++
++#include <nuttx/config.h>
+ #include <stdint.h>
++#include <nuttx/init.h>
++#include <arch/barriers.h>
++#include "arm_internal.h"
++#include "nvic.h"
++#include "beken_uart.h"
+ 
+-extern uintptr_t _ebss;
+-extern void bk7258_early_putc(char ch);
+-extern void bk7258_early_puts(const char *s);
+-extern void nx_start(void);
++extern const void * const _vectors[];
++const uintptr_t g_idle_topstack =
++  (uintptr_t)_ebss + CONFIG_IDLETHREAD_STACKSIZE;
+ 
+-#ifndef CONFIG_IDLETHREAD_STACKSIZE
+-#  define CONFIG_IDLETHREAD_STACKSIZE 2048
+-#endif
+-
+-const uintptr_t g_idle_topstack = (uintptr_t)&_ebss +
+-                                  CONFIG_IDLETHREAD_STACKSIZE;
++/****************************************************************************
++ * Public Functions
++ ****************************************************************************/
+ 
+-void vela_start(void)
++void __start(void)
+ {
+-  /* Early marker 'B': stack ready in C context */
+-  bk7258_early_putc('B');
++  const uint32_t *src;
++  uint32_t *dest;
+ 
+-  /* TODO: initialize clocks, NVIC/ICU IRQs, Timer0 SysTick, and heap */
++  putreg32((uintptr_t)_vectors, NVIC_VECTAB);
++  UP_DSB();
++  UP_ISB();
+ 
+-  /* Early marker 'C': right before nx_start() */
+-  bk7258_early_puts("C\n");
++  /* 在调用任何 SDK 服务前关闭 Bootloader 留下的两个看门狗。 */
+ 
++  putreg32(0x5a0000, 0x44000600);
++  putreg32(0xa50000, 0x44000600);
++  modifyreg32(0x44800008, 0, 1 << 1);
++  putreg32(0x5a0000, 0x44800010);
++  putreg32(0xa50000, 0x44800010);
++
++  /* 清除加载器遗留的 Secure/Non-Secure lazy-FP 状态；
++   * arm_fpuconfig 建立 arm_exception.S 所需的上下文 ABI。
++   */
++
++  modifyreg32(NVIC_CPACR, 15u << 20, 0);
++  UP_DSB();
++  UP_ISB();
++  modifyreg32(0xe000ef34, 0xe0000000, 0);
++#ifdef CONFIG_ARCH_FPU
++  arm_fpuconfig();
++#else
++  modifyreg32(NVIC_CPACR, (15 << 20), 0);
++#endif
++  UP_DSB();
++  UP_ISB();
++
++  for (src = (const uint32_t *)_eronly,
++       dest = (uint32_t *)_sdata; dest < (uint32_t *)_edata;)
++    {
++      *dest++ = *src++;
++    }
++
++  for (dest = (uint32_t *)_sbss; dest < (uint32_t *)_ebss; )
++    {
++      *dest++ = 0;
++    }
++
++  beken_lowsetup();
++#ifdef USE_EARLYSERIALINIT
++  arm_earlyserialinit();
++#endif
+   nx_start();
+-}
++}
+\ No newline at end of file
+diff --git a/chips/bk7258/beken_timerisr.c b/chips/bk7258/beken_timerisr.c
+new file mode 100644
+index 0000000..1cbd573
+--- /dev/null
++++ b/chips/bk7258/beken_timerisr.c
+@@ -0,0 +1,54 @@
++/****************************************************************************
++ * vendor_beken/chips/bk7258/beken_timerisr.c
++ * AI-assisted: BK7258 CP(CPU0) 32 kHz SysTick 系统时基（固定 32kHz 路由，CLKSOURCE=0），待真机验证
++ ****************************************************************************/
++
++/****************************************************************************
++ * Included Files
++ ****************************************************************************/
++
++#include <nuttx/config.h>
++#include <nuttx/arch.h>
++#include <nuttx/clock.h>
++#include <nuttx/irq.h>
++#include "arm_internal.h"
++#include "nvic.h"
++
++#ifdef CONFIG_SCHED_TICKLESS
++#  error This minimal BK7258 port provides periodic SysTick only
++#endif
++
++#ifdef CONFIG_ARM_SYSTICK
++#  error Disable CONFIG_ARM_SYSTICK; BK7258 provides its own 32 kHz tick
++#endif
++
++/* CP(CPU0) 的 SysTick 固定接 32 kHz 时钟源；CLKSOURCE 保持 0，
++ * 因此 CPU 调频不会改变调度时基。
++ */
++
++#define BK7258_SYSTICK_HZ  32000u
++#define BK7258_TICK_ROUTE  (1u << 29)   /* 0x44010040 bit29 -> CP */
++
++_Static_assert(BK7258_SYSTICK_HZ % CLK_TCK == 0,
++               "32 kHz must divide evenly into the scheduler tick rate");
++
++static int beken_timer_interrupt(int irq, void *context, void *arg)
++{
++  nxsched_process_timer();
++  return OK;
++}
++
++/****************************************************************************
++ * Public Functions
++ ****************************************************************************/
++
++void up_timer_initialize(void)
++{
++  putreg32(0, NVIC_SYSTICK_CTRL);
++  modifyreg32(0x44010040, 0, BK7258_TICK_ROUTE);
++  putreg32(BK7258_SYSTICK_HZ / CLK_TCK - 1, NVIC_SYSTICK_RELOAD);
++  putreg32(0, NVIC_SYSTICK_CURRENT);
++  irq_attach(NVIC_IRQ_SYSTICK, beken_timer_interrupt, NULL);
++  putreg32(NVIC_SYSTICK_CTRL_TICKINT | NVIC_SYSTICK_CTRL_ENABLE,
++           NVIC_SYSTICK_CTRL);
++}
+\ No newline at end of file
+diff --git a/chips/bk7258/beken_uart.h b/chips/bk7258/beken_uart.h
+new file mode 100644
+index 0000000..5712640
+--- /dev/null
++++ b/chips/bk7258/beken_uart.h
+@@ -0,0 +1,44 @@
++/****************************************************************************
++ * vendor_beken/chips/bk7258/beken_uart.h
++ * AI-assisted: BK7258 UART0/UART1 寄存器 ABI 与引脚复用定义，待真机验证
++ ****************************************************************************/
++
++#ifndef __VENDOR_BEKEN_CHIPS_BK7258_BEKEN_UART_H
++#define __VENDOR_BEKEN_CHIPS_BK7258_BEKEN_UART_H
++
++#include <nuttx/config.h>
++#include <stdint.h>
++#include <stdbool.h>
++
++#ifndef CONFIG_UART0_2STOP
++#  define CONFIG_UART0_2STOP 0
++#endif
++#ifndef CONFIG_UART1_2STOP
++#  define CONFIG_UART1_2STOP 0
++#endif
++
++#define BK7258_UART0_BASE        0x44820000u
++#define BK7258_UART1_BASE        0x45830000u
++#define BK7258_UART_GLOBAL       0x08
++#define BK7258_UART_CONFIG       0x10
++#define BK7258_UART_FIFO_CONFIG  0x14
++#define BK7258_UART_STATUS       0x18
++#define BK7258_UART_DATA         0x1c
++#define BK7258_UART_INT_ENABLE   0x20
++#define BK7258_UART_INT_STATUS   0x24
++#define BK7258_UART_TX_READY     (1u << 20)
++#define BK7258_UART_RX_READY     (1u << 21)
++#define BK7258_UART_TX_EMPTY     (1u << 17)
++
++#if defined(CONFIG_UART0_SERIAL_CONSOLE)
++#  define BK7258_CONSOLE_BASE BK7258_UART0_BASE
++#elif defined(CONFIG_UART1_SERIAL_CONSOLE)
++#  define BK7258_CONSOLE_BASE BK7258_UART1_BASE
++#endif
++
++void beken_uart_configure(unsigned int id, uint32_t baud,
++                          unsigned int bits, unsigned int parity,
++                          bool stop2);
++void beken_lowsetup(void);
++
++#endif /* __VENDOR_BEKEN_CHIPS_BK7258_BEKEN_UART_H */
+\ No newline at end of file
+diff --git a/chips/bk7258/beken_vectors.c b/chips/bk7258/beken_vectors.c
+new file mode 100644
+index 0000000..2e3e0a4
+--- /dev/null
++++ b/chips/bk7258/beken_vectors.c
+@@ -0,0 +1,34 @@
++/****************************************************************************
++ * vendor_beken/chips/bk7258/beken_vectors.c
++ * AI-assisted: BK7258 CP(CPU0) 80 项向量表（含 BootROM 魔数占位 64/65），待真机验证
++ ****************************************************************************/
++
++/****************************************************************************
++ * Included Files
++ ****************************************************************************/
++
++#include <nuttx/config.h>
++#include "chip.h"
++#include "arm_internal.h"
++#include "ram_vectors.h"
++
++extern void beken_reset(void);
++extern void exception_common(void);
++extern void exception_direct(void);
++
++/* CP(CPU0) 的向量 64/65 被 BootROM 启动签名占用（0x32374b42 / 0x00003633）。
++ * 启动早期先把本表装入 VTOR；up_irqinitialize() 调用 arm_ramvec_initialize()
++ * 将向量表复制到 RAM 后，再修复 64/65 两项。
++ */
++
++const void * const _vectors[80] locate_data(".vectors")
++                               aligned_data(VECTAB_ALIGN) =
++{
++  [0] = _ebss + CONFIG_IDLETHREAD_STACKSIZE,
++  [1] = beken_reset,
++  [2 ... 14] = exception_common,
++  [15 ... 63] = exception_direct,
++  [64] = (const void *)0x32374b42,
++  [65] = (const void *)0x00003633,
++  [66 ... 79] = exception_direct,
++};
+\ No newline at end of file
+diff --git a/chips/bk7258/chip.h b/chips/bk7258/chip.h
+index 9ac8c04..ca268f0 100644
+--- a/chips/bk7258/chip.h
++++ b/chips/bk7258/chip.h
+@@ -1,81 +1,12 @@
+ /****************************************************************************
+- * vendor/beken/chips/bk7258/chip.h
+- * AI-assisted: BK7258 P0 最小启动骨架（基址与 IRQ 均来自 release/v3.1.1.10 源码），已人工核对，待真机验证
++ * vendor_beken/chips/bk7258/chip.h
++ * AI-assisted: BK7258 芯片头文件转发（供 chip 源文件 #include "chip.h"），待实板复核
+  ****************************************************************************/
+ 
+ #ifndef __VENDOR_BEKEN_CHIPS_BK7258_CHIP_H
+ #define __VENDOR_BEKEN_CHIPS_BK7258_CHIP_H
+ 
+-#if !defined(__ASSEMBLY__) && !defined(__ASSEMBLER__)
+-#include <stdint.h>
+-#endif
++#include <arch/chip/chip.h>
++#include <arch/chip/irq.h>
+ 
+-/* Secure / Non-Secure peripheral & RAM address offset (reg_base.h) */
+-
+-#define BK7258_S_NS_ADDR_DIFF       0x10000000
+-#ifdef CONFIG_BK7258_SECURE
+-#  define BK7258_ADDR_OFFSET        0x00000000
+-#else
+-#  define BK7258_ADDR_OFFSET        BK7258_S_NS_ADDR_DIFF
+-#endif
+-
+-/* Memory bases verified from beken_genie bk7258/app.map & ram_regions.h */
+-
+-#define BK7258_FLASH_BASE           (0x02000000 + BK7258_ADDR_OFFSET)
+-#define BK7258_CP_FLASH_ORIGIN      (0x02010000)
+-#define BK7258_CP_FLASH_SIZE        (0x00150000)
+-
+-#define BK7258_SRAM0_BASE           (0x28000000 + BK7258_ADDR_OFFSET)
+-#define BK7258_SRAM_CAPACITY        (0x000a0000) /* 640 KB */
+-#define BK7258_CP_RAM_BASE          (0x2806ec00)
+-#define BK7258_CP_RAM_SIZE          (0x00030b00)
+-#define BK7258_PWR_MNG_BASE         (0x2809f700) /* 256 B reserved */
+-#define BK7258_SWAP_BASE            (0x2809f800) /* 2 KB reserved */
+-#define BK7258_PSRAM_BASE           (0x60000000 + BK7258_ADDR_OFFSET)
+-
+-/* Flash protection boundaries verified from partitions_gen.h & live boot log */
+-
+-#define BK7258_FLASH_BOOTLOADER_END 0x00011000
+-#define BK7258_FLASH_EASYFLASH_BASE 0x007fa000
+-#define BK7258_FLASH_SYS_RF_BASE    0x007fe000 /* 4 KB RF calibration - DO NOT ERASE */
+-#define BK7258_FLASH_SYS_NET_BASE   0x007ff000
+-
+-/* Peripheral register bases (cp/include/soc/bk7258/reg_base.h) */
+-
+-#define BK7258_SYS_REG_BASE         (0x44010000 + BK7258_ADDR_OFFSET)
+-#define BK7258_AON_PMU_REG_BASE     (0x44000000 + BK7258_ADDR_OFFSET)
+-#define BK7258_TIMER0_REG_BASE      (0x44810000 + BK7258_ADDR_OFFSET)
+-#define BK7258_TIMER1_REG_BASE      (0x45800000 + BK7258_ADDR_OFFSET)
+-#define BK7258_UART0_REG_BASE       (0x44820000 + BK7258_ADDR_OFFSET)
+-#define BK7258_UART1_REG_BASE       (0x45830000 + BK7258_ADDR_OFFSET)
+-#define BK7258_UART2_REG_BASE       (0x45840000 + BK7258_ADDR_OFFSET)
+-#define BK7258_MBOX0_REG_BASE       (0x41000000 + BK7258_ADDR_OFFSET)
+-#define BK7258_MBOX1_REG_BASE       (0x41020000 + BK7258_ADDR_OFFSET)
+-
+-/* UART0 register offsets (cp/middleware/soc/bk7258/soc/uart_struct.h) */
+-
+-#define BK7258_UART_FIFO_STATUS_OFF 0x18       /* REG_0x06 */
+-#define BK7258_UART_FIFO_PORT_OFF   0x1c       /* REG_0x07 */
+-#define BK7258_UART_FIFO_WR_READY   (1u << 20) /* bit[20] */
+-
+-/* ICU interrupt numbers (cp/middleware/soc/bk7258/soc/icu_map.h) */
+-
+-#define BK7258_IRQ_DMA0_NSEC        0
+-#define BK7258_IRQ_ENC_SEC          1
+-#define BK7258_IRQ_ENC_NSEC         2
+-#define BK7258_IRQ_TIMER0           3
+-#define BK7258_IRQ_UART0            4
+-#define BK7258_IRQ_PWM              5
+-#define BK7258_IRQ_I2C0             6
+-#define BK7258_IRQ_SPI0             7
+-#define BK7258_IRQ_TIMER1           13
+-#define BK7258_IRQ_I2C1             14
+-#define BK7258_IRQ_UART1            15
+-#define BK7258_IRQ_UART2            16
+-#define BK7258_IRQ_SPI1             17
+-#define BK7258_IRQ_LCD              27
+-#define BK7258_IRQ_DMA2D            28
+-
+-#define BK7258_NR_IRQS              64 /* TODO: verify exact max IRQ count from SDK */
+-
+-#endif /* __VENDOR_BEKEN_CHIPS_BK7258_CHIP_H */
++#endif /* __VENDOR_BEKEN_CHIPS_BK7258_CHIP_H */
+\ No newline at end of file
+diff --git a/chips/bk7258/include/chip.h b/chips/bk7258/include/chip.h
+new file mode 100644
+index 0000000..e6cdef7
+--- /dev/null
++++ b/chips/bk7258/include/chip.h
+@@ -0,0 +1,24 @@
++/****************************************************************************
++ * vendor_beken/chips/bk7258/include/chip.h
++ * AI-assisted: BK7258 CP(CPU0) 芯片级宏定义，待实板复核
++ *
++ * NuttX ARMv8-M 约定：NVIC 系统异常占 IRQ 0..15，外部中断从 IRQ 16 开始。
++ * BK7258 CP 侧 ICU 共 64 个外部中断源，故 NR_IRQS = 16 + 64 = 80。
++ ****************************************************************************/
++
++#ifndef __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_CHIP_H
++#define __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_CHIP_H
++
++/* 64 peripheral interrupts -> vector table 80 entries (0x140 bytes). */
++
++#define ARMV8M_PERIPHERAL_INTERRUPTS 64
++
++/* STAR-MC1 / Cortex-M33 implements 3 priority bits; values are NVIC bytes. */
++
++#define NVIC_SYSH_PRIORITY_MIN     0xe0
++#define NVIC_SYSH_PRIORITY_DEFAULT 0x80
++#define NVIC_SYSH_PRIORITY_MAX     0x00
++#define NVIC_SYSH_PRIORITY_STEP    0x20
++#define NVIC_SYSH_PRIORITY_SUBSTEP 0x00
++
++#endif /* __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_CHIP_H */
+\ No newline at end of file
+diff --git a/chips/bk7258/include/irq.h b/chips/bk7258/include/irq.h
+new file mode 100644
+index 0000000..65d6653
+--- /dev/null
++++ b/chips/bk7258/include/irq.h
+@@ -0,0 +1,36 @@
++/****************************************************************************
++ * vendor_beken/chips/bk7258/include/irq.h
++ * AI-assisted: BK7258 CP(CPU0) ICU 源号到 NuttX IRQ 号映射，待实板复核
++ *
++ * 映射规则：NuttX IRQ = BK7258_IRQ_FIRST(16) + ICU 源号(0..63)。
++ * ICU 源号来自 cp/middleware/soc/bk7258/soc/icu_map.h。
++ ****************************************************************************/
++
++#ifndef __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_IRQ_H
++#define __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_IRQ_H
++
++#define BK7258_IRQ_FIRST            16
++#define BK7258_EXTERNAL_IRQS        64
++
++/* ICU source -> NuttX IRQ (source + 16) */
++
++#define BK7258_IRQ_DMA0_NSEC        (BK7258_IRQ_FIRST + 0)
++#define BK7258_IRQ_ENC_SEC          (BK7258_IRQ_FIRST + 1)
++#define BK7258_IRQ_ENC_NSEC         (BK7258_IRQ_FIRST + 2)
++#define BK7258_IRQ_TIMER0           (BK7258_IRQ_FIRST + 3)
++#define BK7258_IRQ_UART0            (BK7258_IRQ_FIRST + 4)
++#define BK7258_IRQ_PWM              (BK7258_IRQ_FIRST + 5)
++#define BK7258_IRQ_I2C0             (BK7258_IRQ_FIRST + 6)
++#define BK7258_IRQ_SPI0             (BK7258_IRQ_FIRST + 7)
++#define BK7258_IRQ_TIMER1           (BK7258_IRQ_FIRST + 13)
++#define BK7258_IRQ_I2C1             (BK7258_IRQ_FIRST + 14)
++#define BK7258_IRQ_UART1            (BK7258_IRQ_FIRST + 15)
++#define BK7258_IRQ_UART2            (BK7258_IRQ_FIRST + 16)
++#define BK7258_IRQ_SPI1             (BK7258_IRQ_FIRST + 17)
++#define BK7258_IRQ_ETHERNET         (BK7258_IRQ_FIRST + 48)
++#define BK7258_IRQ_SCALE0           (BK7258_IRQ_FIRST + 49)
++#define BK7258_IRQ_MAILBOX          (BK7258_IRQ_FIRST + 63)
++
++#define NR_IRQS                     (BK7258_IRQ_FIRST + BK7258_EXTERNAL_IRQS)
++
++#endif /* __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_IRQ_H */
+\ No newline at end of file

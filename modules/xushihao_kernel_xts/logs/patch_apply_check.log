@@ -1,0 +1,13 @@
+Patch apply checks (generated on host, no device access)
+
+[vendor_beken forward apply against HEAD index]
+exit_code=0
+
+[vendor_beken reverse apply against modified working tree]
+exit_code=0
+
+[nuttx forward apply against HEAD index]
+exit_code=0
+
+[nuttx reverse apply against modified working tree]
+exit_code=0

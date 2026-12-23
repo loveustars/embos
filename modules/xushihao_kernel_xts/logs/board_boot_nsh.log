@@ -1,0 +1,724 @@
+NuttShell (NSH)
+nsh> help
+help usage:  help [-v] [<cmd>]
+
+    .           cp          exit        ls          rm          uname
+    [           cmp         expr        mkdir       rmdir       umount
+    ?           dirname     false       mkrd        set         unset
+    alias       dd          fdinfo      mount       sleep       uptime
+    unalias     df          free        mv          source      usleep
+    basename    dmesg       help        pidof       test        watch
+    break       echo        hexdump     printf      time        xd
+    cat         env         kill        ps          true        wait
+    cd          exec        pkill       pwd         truncate
+
+Builtin Apps:
+    nsh       sh        ostest
+nsh> uname -a
+NuttX 0.0.0 dd92bcf4-dirty Dec 20 2026 13:46:00 arm bk7258-devkit
+nsh> ps
+  PID GROUP PRI POLICY   TYPE    NPX STATE    EVENT     SIGMASK            STACK COMMAND
+    0     0   0 FIFO     Kthread   - Ready              0000000000000000 0002024 CPU0 IDLE
+    2     2 100 FIFO     Task      - Running            0000000000000000 0004048 nsh_main
+nsh> free
+      total       used       free    maxused    maxfree  nused  nfree name
+     187232       9800     177432      11560     176032     24      2 Umem
+nsh> uptime
+00:00:14 up  0:00, load average: 0.00, 0.00, 0.00
+nsh> sleep 1
+nsh> ostest
+stdio_test: write fd=1
+stdio_test: Standard I/O Check: printf
+stdio_test: write fd=2
+stdio_test: Standard I/O Check: fprintf to stderr
+ostest_main: putenv(Variable1=BadValue3)
+ostest_main: setenv(Variable1, GoodValue1, TRUE)
+ostest_main: setenv(Variable2, BadValue1, FALSE)
+ostest_main: setenv(Variable2, GoodValue2, TRUE)
+ostest_main: setenv(Variable3, GoodValue3, FALSE)
+ostest_main: setenv(Variable3, BadValue2, FALSE)
+show_variable: Variable=Variable1 has value=GoodValue1
+show_variable: Variable=Variable2 has value=GoodValue2
+show_variable: Variable=Variable3 has value=GoodValue3
+ostest_main: Started user_main at PID=4
+
+user_main: Begin argument test
+user_main: Started with argc=5
+user_main: argv[0]="ostest"
+user_main: argv[1]="Arg1"
+user_main: argv[2]="Arg2"
+user_main: argv[3]="Arg3"
+user_main: argv[4]="Arg4"
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     6a50     6a50
+fordblks    27110    27110
+
+user_main: getopt() test
+getopt():  Simple test
+getopt():  Invalid argument
+getopt():  Missing optional argument
+getopt_long():  Simple test
+getopt_long():  No short options
+getopt_long():  Argument for --option=argument
+getopt_long():  Invalid long option
+getopt_long():  Mixed long and short options
+getopt_long():  Invalid short option
+getopt_long():  Missing optional arguments
+getopt_long_only():  Mixed long and short options
+getopt_long_only():  Single hyphen long options
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     6a50     6a50
+fordblks    27110    27110
+
+user_main: libc tests
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     6a50     6a50
+fordblks    27110    27110
+show_variable: Variable=Variable1 has value=GoodValue1
+show_variable: Variable=Variable2 has value=GoodValue2
+show_variable: Variable=Variable3 has value=GoodValue3
+show_variable: Variable=Variable1 has no value
+show_variable: Variable=Variable2 has value=GoodValue2
+show_variable: Variable=Variable3 has value=GoodValue3
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        3
+mxordblk    26f90    26f90
+uordblks     6a50     6a30
+fordblks    27110    27130
+show_variable: Variable=Variable1 has no value
+show_variable: Variable=Variable2 has no value
+show_variable: Variable=Variable3 has no value
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         3        2
+mxordblk    26f90    26f90
+uordblks     6a30     69b8
+fordblks    27130    271a8
+
+user_main: setvbuf test
+setvbuf_test: Test NO buffering
+setvbuf_test: Using NO buffering
+setvbuf_test: Test default FULL buffering
+setvbuf_test: Using default FULL buffering
+setvbuf_test: Test FULL buffering, buffer size 64
+setvbuf_test: Using FULL buffering, buffer size 64
+setvbuf_test: Test FULL buffering, pre-allocated buffer
+setvbuf_test: Using FULL buffering, pre-allocated buffer
+setvbuf_test: Test LINE buffering, buffer size 64
+setvbuf_test: Using LINE buffering, buffer size 64
+setvbuf_test: Test FULL buffering, pre-allocated buffer
+setvbuf_test: Using FULL buffering, pre-allocated buffer
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69b8     69b8
+fordblks    271a8    271a8
+
+user_main: /dev/null test
+dev_null: Read 0 bytes from /dev/null
+dev_null: Wrote 1024 bytes to /dev/null
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69b8     69b8
+fordblks    271a8    271a8
+
+user_main: task_restart test
+
+Test task_restart()
+restart_main: setenv(VarName, VarValue, TRUE)
+restart_main: Started restart_main at PID=5
+restart_main: Started with argc=4
+restart_main: argv[0]="ostest"
+restart_main: argv[1]="This is argument 1"
+restart_main: argv[2]="Argument 2 here"
+restart_main: argv[3]="Lastly, the 3rd argument"
+restart_main: Variable=VarName has value=VarValue
+restart_main: Started with argc=4
+restart_main: argv[0]="ostest"
+restart_main: argv[1]="This is argument 1"
+restart_main: argv[2]="Argument 2 here"
+restart_main: argv[3]="Lastly, the 3rd argument"
+restart_main: Variable=VarName has value=VarValue
+restart_main: Started restart_main at PID=5
+restart_main: Started with argc=4
+restart_main: argv[0]="ostest"
+restart_main: argv[1]="This is argument 1"
+restart_main: argv[2]="Argument 2 here"
+restart_main: argv[3]="Lastly, the 3rd argument"
+restart_main: Variable=VarName has value=VarValue
+restart_main: Exiting
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69b8     69f0
+fordblks    271a8    27170
+
+user_main: waitpid test
+
+Test waitpid()
+waitpid_start_child: Started waitpid_main at PID=6
+waitpid_start_child: Started waitpid_main at PID=7
+waitpid_start_child: Started waitpid_main at PID=8
+waitpid_test: Waiting for PID=6 with waitpid()
+waitpid_main: PID 6 Started
+waitpid_main: PID 7 Started
+waitpid_main: PID 8 Started
+waitpid_main: PID 6 exitting with result=14
+waitpid_main: PID 7 exitting with result=14
+waitpid_main: PID 8 exitting with result=14
+waitpid_test: PID 6 waitpid succeeded with stat_loc=0e00
+waitpid_last: Waiting for PID=8 with waitpid()
+waitpid_last: PASS: PID 8 waitpid failed with ECHILD.  That may be
+              acceptable because child status is disabled on this thread.
+
+Test waitid(P_PID)
+waitpid_start_child: Started waitpid_main at PID=9
+waitpid_start_child: Started waitpid_main at PID=10
+waitpid_start_child: Started waitpid_main at PID=11
+waitpid_test: Waiting for PID=9 with waitid()
+waitpid_main: PID 9 Started
+waitpid_main: PID 10 Started
+waitpid_main: PID 11 Started
+waitpid_main: PID 9 exitting with result=14
+waitpid_main: PID 10 exitting with result=14
+waitpid_main: PID 11 exitting with result=14
+waitpid_test: waitid PID 9 succeeded with si_status=14
+waitpid_last: Waiting for PID=11 with waitpid()
+waitpid_last: PASS: PID 11 waitpid failed with ECHILD.  That may be
+              acceptable because child status is disabled on this thread.
+
+Test waitid(P_ALL)
+waitpid_start_child: Started waitpid_main at PID=12
+waitpid_start_child: Started waitpid_main at PID=13
+waitpid_start_child: Started waitpid_main at PID=14
+waitpid_test: Waiting for any child with waitid()
+waitpid_main: PID 12 Started
+waitpid_main: PID 13 Started
+waitpid_main: PID 14 Started
+waitpid_main: PID 12 exitting with result=14
+waitpid_main: PID 13 exitting with result=14
+waitpid_test: PID 12 waitid succeeded with si_status=14
+waitpid_last: Waiting for PID=14 with waitpid()
+waitpid_main: PID 14 exitting with result=14
+waitpid_last: PASS: PID 14 waitpid succeeded with stat_loc=0e00
+
+Test wait()
+waitpid_start_child: Started waitpid_main at PID=15
+waitpid_start_child: Started waitpid_main at PID=17
+waitpid_start_child: Started waitpid_main at PID=21
+waitpid_test: Waiting for any child with wait()
+waitpid_main: PID 15 Started
+waitpid_main: PID 17 Started
+waitpid_main: PID 21 Started
+waitpid_main: PID 15 exitting with result=14
+waitpid_main: PID 17 exitting with result=14
+waitpid_main: PID 21 exitting with result=14
+waitpid_test: PID 15 wait succeeded with stat_loc=0e00
+waitpid_last: Waiting for PID=21 with waitpid()
+waitpid_last: PASS: PID 21 waitpid failed with ECHILD.  That may be
+              acceptable because child status is disabled on this thread.
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69f0     69f0
+fordblks    27170    27170
+
+user_main: mutex test
+Initializing mutex
+Starting thread 1
+Starting thread 2
+                Thread1 Thread2
+        Loops   32      32
+        Errors  0       0
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69f0     69f0
+fordblks    27170    27170
+
+user_main: timed mutex test
+mutex_test: Initializing mutex
+mutex_test: Starting thread
+pthread:  Started
+pthread:  Waiting for lock or timeout
+mutex_test: Unlocking
+pthread:  Got the lock
+pthread:  Waiting for lock or timeout
+pthread:  Got the lock
+pthread:  Waiting for lock or timeout
+pthread:  Got the lock
+pthread:  Waiting for lock or timeout
+pthread:  Got the lock
+pthread:  Waiting for lock or timeout
+pthread:  Got the lock
+pthread:  Waiting for lock or timeout
+pthread:  Got the lock
+pthread:  Waiting for lock or timeout
+pthread:  Got the lock
+pthread:  Waiting for lock or timeout
+pthread:  Got the lock
+mutex_test: Re-locking
+pthread:  Waiting for lock or timeout
+pthread:  Got the timeout.  Terminating
+mutex_test: PASSED
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69f0     69f0
+fordblks    27170    27170
+
+user_main: cancel test
+cancel_test: Test 1a: Normal Cancellation
+cancel_test: Starting thread
+start_thread: Initializing mutex
+start_thread: Initializing cond
+start_thread: Parent thread priority=150
+start_thread: Starting thread
+start_thread: Yielding
+sem_waiter: Taking mutex
+sem_waiter: Starting wait for condition
+cancel_test: Canceling thread
+cancel_test: Joining
+cancel_test: waiter exited with result=0xffffffff
+cancel_test: PASS thread terminated with PTHREAD_CANCELED
+cancel_test: Test 2: Asynchronous Cancellation
+... Skipped
+cancel_test: Test 3: Cancellation of detached thread
+cancel_test: Re-starting thread
+restart_thread: Destroying cond
+restart_thread: Destroying mutex
+restart_thread: Re-starting thread
+start_thread: Initializing mutex
+start_thread: Initializing cond
+start_thread: Parent thread priority=150
+start_thread: Starting thread
+start_thread: Yielding
+sem_waiter: Taking mutex
+sem_waiter: Starting wait for condition
+cancel_test: Canceling thread
+cancel_test: Joining
+cancel_test: PASS pthread_join failed with status=ESRCH or EINVAL
+cancel_test: Test 5: Non-cancelable threads
+cancel_test: Re-starting thread (non-cancelable)
+restart_thread: Destroying cond
+restart_thread: Destroying mutex
+restart_thread: Re-starting thread
+start_thread: Initializing mutex
+start_thread: Initializing cond
+start_thread: Parent thread priority=150
+start_thread: Starting thread
+start_thread: Yielding
+sem_waiter: Taking mutex
+sem_waiter: Starting wait for condition
+sem_waiter: Setting non-cancelable
+cancel_test: Canceling thread
+cancel_test: Joining
+sem_waiter: Releasing mutex
+sem_waiter: Setting cancelable
+cancel_test: waiter exited with result=0xffffffff
+cancel_test: PASS thread terminated with PTHREAD_CANCELED
+cancel_test: Test 6: Cancel message queue wait
+cancel_test: Starting thread (cancelable)
+Skipped
+cancel_test: Test 7: Cancel signal wait
+cancel_test: Starting thread (cancelable)
+Skipped
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69f0     69f0
+fordblks    27170    27170
+
+user_main: robust test
+robust_test: Initializing mutex
+robust_test: Starting thread
+robust_waiter: Taking mutex
+robust_waiter: Wake parent start wait mutex
+robust_waiter: Exiting with mutex locked
+robust_test: Take the lock again
+robust_test: Make the mutex consistent again.
+robust_test: Take the lock again
+robust_test: Joining
+robust_test: waiter exited with result=0
+robust_test: Test complete with nerrors=0
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69f0     69f0
+fordblks    27170    27170
+
+user_main: semaphore test
+sem_test: Initializing semaphore to 0
+sem_test: Starting waiter thread 1
+sem_test: Set thread 1 priority to 160
+waiter_func: Thread 1 Started
+waiter_func: Thread 1 initial semaphore value = 0
+waiter_func: Thread 1 waiting on semaphore
+sem_test: Starting waiter thread 2
+sem_test: Set thread 2 priority to 150
+waiter_func: Thread 2 Started
+waiter_func: Thread 2 initial semaphore value = -1
+waiter_func: Thread 2 waiting on semaphore
+sem_test: Starting poster thread 3
+sem_test: Set thread 3 priority to 140
+poster_func: Thread 3 started
+poster_func: Thread 3 semaphore value = -2
+poster_func: Thread 3 posting semaphore
+waiter_func: Thread 1 awakened
+waiter_func: Thread 1 new semaphore value = -1
+waiter_func: Thread 1 done
+poster_func: Thread 3 new semaphore value = -1
+poster_func: Thread 3 semaphore value = -1
+poster_func: Thread 3 posting semaphore
+waiter_func: Thread 2 awakened
+waiter_func: Thread 2 new semaphore value = 0
+waiter_func: Thread 2 done
+poster_func: Thread 3 new semaphore value = 0
+poster_func: Thread 3 done
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69f0     69f0
+fordblks    27170    27170
+
+user_main: timed semaphore test
+semtimed_test: Initializing semaphore to 0
+semtimed_test: Waiting for two second timeout
+semtimed_test: PASS: first test returned timeout
+BEFORE: (40 sec, 860000000 nsec)
+AFTER:  (42 sec, 860000000 nsec)
+semtimed_test: Starting poster thread
+semtimed_test: Set thread 1 priority to 160
+poster_func: Waiting for 10 ms
+semtimed_test: Starting poster thread 3
+poster_func: Posting
+semtimed_test: Set low priority thread to 140
+semtimed_test: Waiting for two second timeout
+semtimed_test: PASS: sem_timedwait succeeded
+BEFORE: (42 sec, 990000000 nsec)
+AFTER:  (43 sec, 10000000 nsec)
+poster_func: Waiting for 10 ms
+poster_func: Posting
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69f0     69f0
+fordblks    27170    27170
+
+user_main: condition variable test
+cond_test: Initializing mutex
+cond_test: Initializing cond
+cond_test: Starting waiter
+cond_test: Set thread 1 priority to 160
+waiter_thread: Started
+cond_test: Starting signaler
+cond_test: Set thread 2 priority to 140
+thread_signaler: Started
+thread_signaler: Terminating
+cond_test: signaler terminated, now cancel the waiter
+cond_test:      Waiter  Signaler
+cond_test: Loops        32      32
+cond_test: Errors       0       0
+cond_test:
+cond_test: 0 times, waiter did not have to wait for data
+cond_test: 0 times, data was already available when the signaler run
+cond_test: 0 times, the waiter was in an unexpected state when the signaler ran
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69f0     69f0
+fordblks    27170    27170
+
+user_main: pthread_exit() test
+pthread_exit_test: Started pthread_exit_main at PID=40
+pthread_exit_main 40: Starting pthread_exit_thread
+pthread_exit_main 40: Sleeping for 50 ms
+pthread_exit_thread 41: Sleeping for 100 ms
+pthread_exit_main 40: Calling pthread_exit()
+pthread_exit_thread 41: Still running...
+pthread_exit_thread 41: Exiting
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     69f0     6a00
+fordblks    27170    27160
+
+user_main: pthread_rwlock test
+pthread_rwlock: Initializing rwlock
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     6a00     6a00
+fordblks    27160    27160
+
+user_main: pthread_rwlock_cancel test
+pthread_rwlock_cancel: Starting test
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     6a00     6a00
+fordblks    27160    27160
+
+user_main: timed wait test
+thread_waiter: Initializing mutex
+timedwait_test: Initializing cond
+timedwait_test: Starting waiter
+timedwait_test: Set thread 2 priority to 202
+thread_waiter: Taking mutex
+thread_waiter: Starting 1 second wait for condition
+timedwait_test: Joining
+thread_waiter: pthread_cond_timedwait timed out
+thread_waiter: Releasing mutex
+thread_waiter: Exit with status 0x12345678
+timedwait_test: waiter exited with result=0x12345678
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        2
+mxordblk    26f90    26f90
+uordblks     6a00     6a00
+fordblks    27160    27160
+
+user_main: message queue test
+mqueue_test: Starting receiver
+mqueue_test: Set receiver priority to 160
+receiver_thread: Starting
+mqueue_test: Starting sender
+mqueue_test: Set sender thread priority to 140
+mqueue_test: Waiting for sender to complete
+sender_thread: Starting
+receiver_thread: mq_receive succeeded on msg 0
+sender_thread: mq_send succeeded on msg 0
+receiver_thread: mq_receive succeeded on msg 1
+sender_thread: mq_send succeeded on msg 1
+receiver_thread: mq_receive succeeded on msg 2
+sender_thread: mq_send succeeded on msg 2
+receiver_thread: mq_receive succeeded on msg 3
+sender_thread: mq_send succeeded on msg 3
+receiver_thread: mq_receive succeeded on msg 4
+sender_thread: mq_send succeeded on msg 4
+receiver_thread: mq_receive succeeded on msg 5
+sender_thread: mq_send succeeded on msg 5
+receiver_thread: mq_receive succeeded on msg 6
+sender_thread: mq_send succeeded on msg 6
+receiver_thread: mq_receive succeeded on msg 7
+sender_thread: mq_send succeeded on msg 7
+receiver_thread: mq_receive succeeded on msg 8
+sender_thread: mq_send succeeded on msg 8
+receiver_thread: mq_receive succeeded on msg 9
+sender_thread: mq_send succeeded on msg 9
+sender_thread: returning nerrors=0
+mqueue_test: Killing receiver
+mqueue_test: Canceling receiver
+mqueue_test: receiver has already terminated
+mqueue_test: receiver mqd_t left open
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         2        4
+mxordblk    26f90    24f28
+uordblks     6a00     6b38
+fordblks    27160    27028
+
+user_main: timed message queue test
+timedmqueue_test: Starting sender
+timedmqueue_test: Waiting for sender to complete
+sender_thread: Starting
+sender_thread: mq_timedsend succeeded on msg 0
+sender_thread: mq_timedsend succeeded on msg 1
+sender_thread: mq_timedsend succeeded on msg 2
+sender_thread: mq_timedsend succeeded on msg 3
+sender_thread: mq_timedsend succeeded on msg 4
+sender_thread: mq_timedsend succeeded on msg 5
+sender_thread: mq_timedsend succeeded on msg 6
+sender_thread: mq_timedsend succeeded on msg 7
+sender_thread: mq_timedsend succeeded on msg 8
+sender_thread: mq_timedsend 9 timed out as expected
+sender_thread: returning nerrors=0
+timedmqueue_test: Starting receiver
+timedmqueue_test: Waiting for receiver to complete
+receiver_thread: Starting
+receiver_thread: mq_timedreceive succeed on msg 0
+receiver_thread: mq_timedreceive succeed on msg 1
+receiver_thread: mq_timedreceive succeed on msg 2
+receiver_thread: mq_timedreceive succeed on msg 3
+receiver_thread: mq_timedreceive succeed on msg 4
+receiver_thread: mq_timedreceive succeed on msg 5
+receiver_thread: mq_timedreceive succeed on msg 6
+receiver_thread: mq_timedreceive succeed on msg 7
+receiver_thread: mq_timedreceive succeed on msg 8
+receiver_thread: Receive 9 timed out as expected
+receiver_thread: returning nerrors=0
+timedmqueue_test: Test complete
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         4        4
+mxordblk    24f28    24f28
+uordblks     6b38     6b38
+fordblks    27028    27028
+
+user_main: sigprocmask test
+sigprocmask_test: SUCCESS
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         4        4
+mxordblk    24f28    24f28
+uordblks     6b38     6b38
+fordblks    27028    27028
+
+user_main: signal handler test
+sighand_test: Initializing semaphore to 0
+sighand_test: Unmasking SIGCHLD
+sighand_test: Registering SIGCHLD handler
+sighand_test: Starting waiter task
+sighand_test: Started waiter_main pid=57
+waiter_main: Waiter started
+waiter_main: Unmasking signal 32
+waiter_main: Registering signal handler
+waiter_main: oact.sigaction=0 oact.sa_flags=0 oact.sa_mask=0000000000000000
+waiter_main: Waiting on semaphore
+sighand_test: Signaling pid=57 with signo=32 sigvalue=42
+waiter_main: sem_wait() successfully interrupted by signal
+waiter_main: done
+sighand_test: done
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         4        3
+mxordblk    24f28    24f28
+uordblks     6b38     6b48
+fordblks    27028    27018
+
+user_main: nested signal handler test
+signest_test: Starting signal waiter task at priority 151
+waiter_main: Waiter started
+waiter_main: Setting signal mask
+waiter_main: Registering signal handler
+waiter_main: Waiting on semaphore
+signest_test: Started waiter_main pid=58
+signest_test: Starting interfering task at priority 152
+interfere_main: Waiting on semaphore
+signest_test: Started interfere_main pid=59
+signest_test: Simple case:
+  Total signalled 1240  Odd=620 Even=620
+  Total handled   1240  Odd=620 Even=620
+  Total nested    0    Odd=0   Even=0
+signest_test: With task locking
+  Total signalled 2480  Odd=1240 Even=1240
+  Total handled   2480  Odd=1240 Even=1240
+  Total nested    0    Odd=0   Even=0
+signest_test: With intefering thread
+  Total signalled 3720  Odd=1860 Even=1860
+  Total handled   3720  Odd=1860 Even=1860
+  Total nested    0    Odd=0   Even=0
+signest_test: done
+
+End of test memory usage:
+VARIABLE  BEFORE   AFTER
+======== ======== ========
+arena       2db60    2db60
+ordblks         3        4
+mxordblk    24f28    22708
+uordblks     6b48     7288
+fordblks    27018    268d8
+
+user_main: spinlock test
+Start Lock test:
+Thread num: 1, Loop times: 10000000
+
+Test type: spinlock
+

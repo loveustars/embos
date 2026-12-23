@@ -1,0 +1,45 @@
+{
+  "status": "ok",
+  "tool": "package_cp.py",
+  "format": "bk7258-cp-34-32-crc16",
+  "crc": {
+    "width": 16,
+    "poly": "0x8005",
+    "init": "0xffff",
+    "refin": false,
+    "refout": false,
+    "xorout": "0x0000",
+    "byte_order": "big-endian"
+  },
+  "target": {
+    "partition": "primary_cp_app",
+    "flash_offset": "0x00011000",
+    "partition_size": "0x00165000",
+    "xip_address": "0x02010000",
+    "logical_capacity": "0x00150000"
+  },
+  "input": {
+    "file": "nuttx.bin",
+    "raw_size": 438520,
+    "raw_size_hex": "0x6b0f8",
+    "raw_sha256": "63d8e942d5f9dd1603eb4e47c59389ed76b1eccc0d7aa40125bf300f69bed835"
+  },
+  "output": {
+    "file": "bk7258_cp_app_crc.bin",
+    "padded_logical_size": 438528,
+    "encoded_size": 465936,
+    "encoded_size_hex": "0x71c10",
+    "encoded_sha256": "5e65ac31a8b9f33e4ba31720e517bd6163021a4b5094c6ee4313a2aeb33d6f1d"
+  },
+  "vectors": {
+    "initial_msp": "0x28071dc8",
+    "reset_vector": "0x02010b51",
+    "boot_signature_hex": "424b373233360000",
+    "vector_count": 80
+  },
+  "warnings": [
+    "Write only to CP application partition 0x00011000.",
+    "Never erase primary_bootloader (0x00000000), sys_rf (0x007fe000), easyflash (0x007fa000), easyflash_ap (0x007fc000), or sys_net (0x007ff000).",
+    "This file is CRC-encoded physical flash data, not an ELF or raw BIN."
+  ]
+}
