@@ -1,4 +1,5 @@
 # Compiled binaries & build outputs
+firmware/
 preview_test/preview_test
 preview_test/preview_uyvy_test
 *.o

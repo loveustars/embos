@@ -1,0 +1,181 @@
+-- Found Python3: /usr/bin/python3.10 (found version "3.10.12") found components: Interpreter 
+-- Processing includes: /home/nick/openvela/vendor/beken/boards/bk7258/bk7258-devkit/configs/p1-poll/defconfig → /home/nick/openvela/cmake_out/bk7258_p1_poll/.defconfig.processed
+-- Initializing NuttX
+CMake Warning at cmake/nuttx_kconfig.cmake:182 (message):
+  Kconfig Configuration Error:
+  /home/nick/openvela/cmake_out/bk7258_p1_poll/.config.compressed:53:
+  warning: BOARD_LATE_INITIALIZE (defined at sched/Kconfig:1646) set more
+  than once.  Old value "y", new value "y".
+
+Call Stack (most recent call first):
+  CMakeLists.txt:397 (nuttx_olddefconfig)
+
+
+Loaded configuration '/home/nick/openvela/cmake_out/bk7258_p1_poll/.config.compressed'
+Minimal configuration saved to '/home/nick/openvela/cmake_out/bk7258_p1_poll/defconfig.tmp'
+  Select HOST_LINUX=y
+--   CMake:  3.22.1
+--   Ninja:  1.10.1
+--   Board:  bk7258-devkit
+--   Config: p1-poll
+--   Appdir: /home/nick/openvela/apps
+-- The C compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- NuttX Host Tools
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/nick/openvela/cmake_out/bk7258_p1_poll/bin_host
+-- The C compiler identification is GNU 10.3.1
+-- The CXX compiler identification is GNU 10.3.1
+-- The ASM compiler identification is GNU
+-- Found assembler: /opt/gcc-arm-none-eabi-10.3-2021.10/bin/arm-none-eabi-gcc
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /opt/gcc-arm-none-eabi-10.3-2021.10/bin/arm-none-eabi-gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /opt/gcc-arm-none-eabi-10.3-2021.10/bin/arm-none-eabi-g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done
+-- Generating done
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    APPS_DIR
+
+
+-- Build files have been written to: /home/nick/openvela/cmake_out/bk7258_p1_poll
+[1/1102] Generating ld.script.tmp
+[2/1102] cd /home/nick/openvela/cmake_out/bk7258_p1_poll/libs/libc/misc && /usr/bin/cmake -E touch /home/nick/openvela/nuttx/libs/libc/misc/lib_utsname.c
+[3/1102] cd /home/nick/openvela/nuttx && /usr/bin/cmake -DKCONFIG_CONFIG=/home/nick/openvela/cmake_out/bk7258_p1_poll/.defconfig.processed -DNUTTX_DIR=/home/nick/openvela/nuttx -DCMAKE_BINARY_DIR=/home/nick/openvela/cmake_out/bk7258_p1_poll -P /home/nick/openvela/nuttx/cmake/nuttx_generate_dts.cmake
+[4/1102] Generating bin output directories
+[5/1102] Building C object CMakeFiles/nuttx.dir/empty.c.o
+[6/1102] Building C object drivers/CMakeFiles/drivers.dir/syslog/syslog_initialize.c.o
+[7/1102] Building C object drivers/CMakeFiles/drivers.dir/pipes/pipe.c.o
+[8/1102] Building C object drivers/CMakeFiles/drivers.dir/syslog/setlogmask.c.o
+[9/1102] Building C object drivers/CMakeFiles/drivers.dir/pipes/fifo.c.o
+[10/1102] Building C object drivers/CMakeFiles/drivers.dir/syslog/vsyslog.c.o
+[11/1102] Building C object drivers/CMakeFiles/drivers.dir/syslog/syslog_flush.c.o
+[12/1102] Building C object drivers/CMakeFiles/drivers.dir/pipes/pipe_common.c.o
+[13/1102] Building C object drivers/CMakeFiles/drivers.dir/syslog/syslog_channel.c.o
+[14/1102] Building C object drivers/CMakeFiles/drivers.dir/serial/serial_io.c.o
+[15/1102] Building C object drivers/CMakeFiles/drivers.dir/syslog/syslog_write.c.o
+[16/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_initialstate.c.o
+[17/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_cpuinfo.c.o
+[18/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_doirq.c.o
+[19/1102] Building C object drivers/CMakeFiles/drivers.dir/drivers_initialize.c.o
+[20/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_itm.c.o
+[21/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_cache.c.o
+[22/1102] Building C object drivers/CMakeFiles/drivers.dir/serial/serial.c.o
+[23/1102] Building ASM object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/beken_reset.S.o
+[24/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_perf.c.o
+[25/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_secure_irq.c.o
+[26/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_sau.c.o
+[27/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_svcall.c.o
+[28/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_dbgmonitor.c.o
+[29/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_fpucmp.c.o
+[30/1102] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/beken_vectors.c.o
+[31/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/armv8-m/arm_fpuconfig.c.o
+[32/1102] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/beken_timerisr.c.o
+[33/1102] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/beken_irq.c.o
+[34/1102] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/beken_start.c.o
+[35/1102] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/beken_lowputc.c.o
+[36/1102] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/beken_serial.c.o
+[37/1102] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c.o
+FAILED: arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c.o 
+/opt/gcc-arm-none-eabi-10.3-2021.10/bin/arm-none-eabi-gcc -D__KERNEL__ -D__NuttX__ -I/home/nick/openvela/vendor/beken/chips/bk7258 -I/home/nick/openvela/nuttx/arch/arm/src/common -I/home/nick/openvela/nuttx/arch/arm/src/armv8-m -I/home/nick/openvela/nuttx/arch/arm/src/arm_m -I/home/nick/openvela/apps/frameworks/security/include -I/home/nick/openvela/nuttx/sched -isystem /home/nick/openvela/nuttx/include -isystem /home/nick/openvela/cmake_out/bk7258_p1_poll/include -mtune=cortex-m33 -march=armv8-m.main -mfpu=fpv5-sp-d16 -mfloat-abi=hard -fno-common -Wall -Wshadow -Wundef -nostdlib -fomit-frame-pointer -mthumb -Wa,-mthumb -Wa,-mimplicit-it=always -ffunction-sections -fdata-sections -g3 -Wno-attributes -Wno-unknown-pragmas -Wstrict-prototypes -Wno-psabi -fdiagnostics-color=always -fmacro-prefix-map=/home/nick/openvela/nuttx= -fmacro-prefix-map=/home/nick/openvela/apps= -fmacro-prefix-map=/home/nick/openvela/vendor/beken/boards/bk7258/bk7258-devkit= -fmacro-prefix-map=/home/nick/openvela/vendor/beken/chips/bk7258= -MD -MT arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c.o -MF arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c.o.d -o arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c.o -c /home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c: In function 'lcd_gpio_mux':
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:94:27: error: 'BK7258_SYS_REG_BASE' undeclared (first use in this function)
+   94 | #define SYS(index)  REG32(BK7258_SYS_REG_BASE, index)
+      |                           ^~~~~~~~~~~~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:93:39: note: in definition of macro 'REG32'
+   93 |   (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (index)))
+      |                                       ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:110:3: note: in expansion of macro 'SYS'
+  110 |   SYS(reg) = (SYS(reg) & ~(15u << shift)) | (LCD_QSPI0_MUX << shift);
+      |   ^~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:94:27: note: each undeclared identifier is reported only once for each function it appears in
+   94 | #define SYS(index)  REG32(BK7258_SYS_REG_BASE, index)
+      |                           ^~~~~~~~~~~~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:93:39: note: in definition of macro 'REG32'
+   93 |   (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (index)))
+      |                                       ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:110:3: note: in expansion of macro 'SYS'
+  110 |   SYS(reg) = (SYS(reg) & ~(15u << shift)) | (LCD_QSPI0_MUX << shift);
+      |   ^~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:17:44: error: 'BK7258_ADDR_OFFSET' undeclared (first use in this function)
+   17 | #define GPIO_BASE           (0x44000400u + BK7258_ADDR_OFFSET)
+      |                                            ^~~~~~~~~~~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:93:39: note: in definition of macro 'REG32'
+   93 |   (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (index)))
+      |                                       ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:95:27: note: in expansion of macro 'GPIO_BASE'
+   95 | #define GPIO(pin)   REG32(GPIO_BASE, pin)
+      |                           ^~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:111:3: note: in expansion of macro 'GPIO'
+  111 |   GPIO(pin) = GPIO_OUTPUT_DISABLE | GPIO_ALT | GPIO_DRIVE;
+      |   ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c: In function 'lcd_gpio_write':
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:17:44: error: 'BK7258_ADDR_OFFSET' undeclared (first use in this function)
+   17 | #define GPIO_BASE           (0x44000400u + BK7258_ADDR_OFFSET)
+      |                                            ^~~~~~~~~~~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:93:39: note: in definition of macro 'REG32'
+   93 |   (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (index)))
+      |                                       ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:95:27: note: in expansion of macro 'GPIO_BASE'
+   95 | #define GPIO(pin)   REG32(GPIO_BASE, pin)
+      |                           ^~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:118:3: note: in expansion of macro 'GPIO'
+  118 |   GPIO(pin) = high ? GPIO_LEVEL : 0;
+      |   ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c: In function 'lcd_qspi_enable':
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:18:44: error: 'BK7258_ADDR_OFFSET' undeclared (first use in this function)
+   18 | #define QSPI0_BASE          (0x46040000u + BK7258_ADDR_OFFSET)
+      |                                            ^~~~~~~~~~~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:93:39: note: in definition of macro 'REG32'
+   93 |   (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (index)))
+      |                                       ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:96:27: note: in expansion of macro 'QSPI0_BASE'
+   96 | #define QSPI(index) REG32(QSPI0_BASE, index)
+      |                           ^~~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:135:3: note: in expansion of macro 'QSPI'
+  135 |   QSPI(QSPI_GLB_CTRL) = 0;
+      |   ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c: In function 'lcd_qspi_send':
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:18:44: error: 'BK7258_ADDR_OFFSET' undeclared (first use in this function)
+   18 | #define QSPI0_BASE          (0x46040000u + BK7258_ADDR_OFFSET)
+      |                                            ^~~~~~~~~~~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:93:39: note: in definition of macro 'REG32'
+   93 |   (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (index)))
+      |                                       ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:96:27: note: in expansion of macro 'QSPI0_BASE'
+   96 | #define QSPI(index) REG32(QSPI0_BASE, index)
+      |                           ^~~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:147:3: note: in expansion of macro 'QSPI'
+  147 |   QSPI(QSPI_STATUS_CLEAR) = clear;
+      |   ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c: In function 'bk7258_lcdspi_initialize':
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:94:27: error: 'BK7258_SYS_REG_BASE' undeclared (first use in this function)
+   94 | #define SYS(index)  REG32(BK7258_SYS_REG_BASE, index)
+      |                           ^~~~~~~~~~~~~~~~~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:93:39: note: in definition of macro 'REG32'
+   93 |   (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (index)))
+      |                                       ^~~~
+/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c:199:3: note: in expansion of macro 'SYS'
+  199 |   SYS(SYS_CLK_DIV) |= QSPI0_DIV_MASK;
+      |   ^~~
+[38/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/common/arm_createstack.c.o
+[39/1102] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/beken_allocateheap.c.o
+[40/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/common/arm_allocateheap.c.o
+[41/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/common/arm_exit.c.o
+[42/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/common/arm_initialize.c.o
+[43/1102] Building C object arch/CMakeFiles/arch.dir/arm/src/common/arm_getintstack.c.o
+[44/1102] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_gc9d01.c.o
+ninja: build stopped: subcommand failed.
