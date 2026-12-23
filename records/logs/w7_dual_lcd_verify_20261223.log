@@ -1,0 +1,6 @@
+
+=== ls /dev ===
+
+=== lcd_demo rgb /dev/lcd0 ===
+
+=== lcd_demo rgb /dev/lcd1 ===

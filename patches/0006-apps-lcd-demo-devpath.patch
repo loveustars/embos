@@ -1,0 +1,49 @@
+From 4733bfb98e300a4f7108133f4947ade8e4e569a9 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Wed, 23 Dec 2026 23:27:33 +0900
+Subject: [PATCH] feat(lcd_demo): accept optional device path argument (e.g.
+ /dev/lcd1)
+
+---
+ examples/gc9d01_demo/lcd_demo_main.c | 12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/examples/gc9d01_demo/lcd_demo_main.c b/examples/gc9d01_demo/lcd_demo_main.c
+index 360d6df5c..db8fa4bde 100644
+--- a/examples/gc9d01_demo/lcd_demo_main.c
++++ b/examples/gc9d01_demo/lcd_demo_main.c
+@@ -132,11 +132,17 @@ int main(int argc, char *argv[])
+   int result = EXIT_FAILURE;
+   int fd;
+ 
+-  if (argc != 2)
++  const char *devpath = "/dev/lcd0";
++  if (argc != 2 && argc != 3)
+     {
+       goto usage;
+     }
+ 
++  if (argc == 3)
++    {
++      devpath = argv[2];
++    }
++
+   for (pattern = 0; pattern < sizeof(names) / sizeof(names[0]); pattern++)
+     {
+       if (strcmp(argv[1], names[pattern]) == 0)
+@@ -150,10 +156,10 @@ int main(int argc, char *argv[])
+       goto usage;
+     }
+ 
+-  fd = open("/dev/lcd0", O_RDWR);
++  fd = open(devpath, O_RDWR);
+   if (fd < 0)
+     {
+-      perror("/dev/lcd0");
++      perror(devpath);
+       return EXIT_FAILURE;
+     }
+ 
+-- 
+2.34.1
+

@@ -71,3 +71,9 @@
 - **现象**：`preview_e2e` 与 `bk_camtest` 不一致（缺少 `O_NONBLOCK`、`V4L2_BUF_MODE_FIFO`、`S_PARM` 先于 `S_FMT`、`poll()` 超时及 `setvbuf(_IONBF)`），初版串口看似“卡死”且暗环境下中心像素偏暗。
 - **修复**：对齐 `bk_camtest` 调用顺序并加入无缓冲逐阶段日志（`w7_e2e` v3）。
 - **实测结果**：`f=1 bytes=614400 t1_t2=4220000us conv=1960000us lcd=820000us e2e=7000000us px0=0x0041`、`f=2 t1_t2=3120000us conv=1950000us lcd=820000us e2e=5890000us px0=0x0841`。软件 `UYVY→RGB565` 转换占用 **`1.95 s/帧`**，为下一阶段首要优化瓶颈。
+
+## E013：副屏 `/dev/lcd1`（`QSPI1`）在启动阶段直接初始化导致静默
+- **现象**：`w7_dual_lcd` v1/v2 在 `board_lcd_initialize()` 中直接访问 `QSPI1_BASE (0x46060000)`，烧录后串口无输出。
+- **根因**：`QSPI1` 属于 `AHBP` 电源域（`sys_struct.h`：`pwd_ahbp=0x10[5]`、`qspi1_sd=0x0e[7]`、`qspi1_ds=0x0f[7]`、`qspi1_cken=0x0c[21]`），且需改为延迟初始化避免阻塞早期启动。
+- **修复**：在 `bk7258_lcdspi1_initialize()` 中先唤醒 `AHBP`/`QSPI1` 内存与时钟，并在 `bk7258_gc9d01.c` 中将 `gc9d01_init_panel(true)` 改为首次打开/写入 `/dev/lcd1` 时延迟执行。
+- **验证**：`ls /dev` 同时出现 `/dev/lcd0`、`/dev/lcd1`、`/dev/video0`；真机同时点亮并目视确认：`lcd0` 显示棋盘格（DMA `820 ms`），`lcd1` 显示蓝色（`QSPI1` 轮询）。
