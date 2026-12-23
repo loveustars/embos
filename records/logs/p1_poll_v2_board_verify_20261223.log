@@ -1,0 +1,18 @@
+--- INITIAL ---
+
+--- CMD: '' ---
+
+--- CMD: 'uname -a' ---
+
+--- CMD: 'ls /dev' ---
+
+--- CMD: 'free' ---
+
+--- CMD: 'ps' ---
+
+--- CMD: 'lcd_demo rgb' ---
+
+--- CMD: 'lcd_demo bench' ---
+
+--- CMD: 'lcd_demo checker' ---
+

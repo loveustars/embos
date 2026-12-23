@@ -1,0 +1,173 @@
+=== attempt 1 (/dev/ttyUSB1) ===
+cmdline: |/home/nick/.local/opt/bkfil/BEKEN_BKFIL_V2.1.11.8_20240509/bk_loader download -p 1 -b 921600 -s 0x11000 -i /home/nick/embos/firmware/w7_e2e/bk7258_cp_app_crc.bin |
+bk_loader version 2.1.11.8: build @May  8 2024 23:15:55
+2026-12-23 23:04:02.359    Current port : /dev/ttyUSB1 + BaudRate : 115200 connect success
+2026-12-23 23:04:02.359    do_reset_signal
+2026-12-23 23:04:02.359    Getting Bus...
+2026-12-23 23:04:03.492    Getting Bus...
+2026-12-23 23:04:18.493    LinkCheck Timeout
+2026-12-23 23:04:18.493    GetBus fail!
+2026-12-23 23:04:18.494    Total Test Time : 0.001 s
+2026-12-23 23:04:18.524    Boot_Reboot
+
+2026-12-23 23:04:18.614    Writing Flash Failed, code 0                
+
+2026-12-23 23:04:18.614    
+==============================================================
+				   (warning)
+	                         (_)            
+	__      ____ _ _ __ _ __  _ _ __   __ _ 
+	\ \ /\ / / _` | '__| '_ \| | '_ \ / _` |
+	 \ V  V / (_| | |  | | | | | | | | (_| |
+	  \_/\_/ \__,_|_|  |_| |_|_|_| |_|\__, |
+	                                   __/ |
+	                                  |___/ 
+
+=== attempt 2 (/dev/ttyUSB1) ===
+cmdline: |/home/nick/.local/opt/bkfil/BEKEN_BKFIL_V2.1.11.8_20240509/bk_loader download -p 1 -b 921600 -s 0x11000 -i /home/nick/embos/firmware/w7_e2e/bk7258_cp_app_crc.bin |
+bk_loader version 2.1.11.8: build @May  8 2024 23:15:55
+2026-12-23 23:04:18.995    Current port : /dev/ttyUSB1 + BaudRate : 115200 connect success
+2026-12-23 23:04:18.995    do_reset_signal
+2026-12-23 23:04:18.995    Getting Bus...
+2026-12-23 23:04:20.128    Getting Bus...
+2026-12-23 23:04:35.128    LinkCheck Timeout
+2026-12-23 23:04:35.128    GetBus fail!
+2026-12-23 23:04:35.129    Total Test Time : 0.001 s
+2026-12-23 23:04:35.160    Boot_Reboot
+
+2026-12-23 23:04:35.257    Writing Flash Failed, code 0                
+
+2026-12-23 23:04:35.257    
+==============================================================
+				   (warning)
+	                         (_)            
+	__      ____ _ _ __ _ __  _ _ __   __ _ 
+	\ \ /\ / / _` | '__| '_ \| | '_ \ / _` |
+	 \ V  V / (_| | |  | | | | | | | | (_| |
+	  \_/\_/ \__,_|_|  |_| |_|_|_| |_|\__, |
+	                                   __/ |
+	                                  |___/ 
+
+=== attempt 3 (/dev/ttyUSB1) ===
+cmdline: |/home/nick/.local/opt/bkfil/BEKEN_BKFIL_V2.1.11.8_20240509/bk_loader download -p 1 -b 921600 -s 0x11000 -i /home/nick/embos/firmware/w7_e2e/bk7258_cp_app_crc.bin |
+bk_loader version 2.1.11.8: build @May  8 2024 23:15:55
+2026-12-23 23:04:35.648    Current port : /dev/ttyUSB1 + BaudRate : 115200 connect success
+2026-12-23 23:04:35.648    do_reset_signal
+2026-12-23 23:04:35.648    Getting Bus...
+2026-12-23 23:04:36.782    Getting Bus...
+2026-12-23 23:04:38.739    Gotten Bus...
+2026-12-23 23:04:38.848    Current Chip is : BK7236
+2026-12-23 23:04:39.218    [ 0 ] Read the last not aligned 4K data, align startAddr : 0x0004e000
+2026-12-23 23:04:39.218    Read  successfully
+2026-12-23 23:04:39.247    Current baudrate : 921600 success
+2026-12-23 23:04:39.247    Unprotecting Flash
+2026-12-23 23:04:39.264    Unprotected Flash ->pass
+2026-12-23 23:04:39.264    [ 0 ] file_startAddr : 0x00011000
+2026-12-23 23:04:39.264    [ 0 ] file_path : /home/nick/embos/firmware/w7_e2e/bk7258_cp_app_crc.bin
+2026-12-23 23:04:39.264    [ 0 ] file_length : 0x3db00 (246 KB)
+2026-12-23 23:04:39.264    [ 0 ] file_crc : 0x3160c9a6
+2026-12-23 23:04:39.264    Begin EraseFlash
+2026-12-23 23:04:39.266    Start 4K Erase
+2026-12-23 23:04:40.871    End 4K Erase
+2026-12-23 23:04:40.871    Start 64K Erase
+Erasing Flash ... 41%
+Erasing Flash ... 61%
+Erasing Flash ... 82%
+Erasing Flash ... 83%
+Erasing Flash ... 84%
+Erasing Flash ... 85%
+Erasing Flash ... 87%
+Erasing Flash ... 88%
+Erasing Flash ... 89%
+Erasing Flash ... 91%
+Erasing Flash ... 92%
+Erasing Flash ... 93%
+Erasing Flash ... 94%
+Erasing Flash ... 96%
+Erasing Flash ... 97%
+Erasing Flash ... 98%
+2026-12-23 23:04:42.624    End 64K Erase
+2026-12-23 23:04:42.624    Handling file end
+2026-12-23 23:04:42.780    Last 4K CRC_Verify ->pass
+2026-12-23 23:04:42.780    Handled file end
+2026-12-23 23:04:42.780    EraseFlash ->pass
+2026-12-23 23:04:42.782    [ 0 ] Begin write to flash...
+Writing Flash ... 0%
+Writing Flash ... 1%
+Writing Flash ... 3%
+Writing Flash ... 4%
+Writing Flash ... 6%
+Writing Flash ... 8%
+Writing Flash ... 9%
+Writing Flash ... 11%
+Writing Flash ... 12%
+Writing Flash ... 14%
+Writing Flash ... 16%
+Writing Flash ... 17%
+Writing Flash ... 19%
+Writing Flash ... 21%
+Writing Flash ... 22%
+Writing Flash ... 24%
+Writing Flash ... 25%
+Writing Flash ... 27%
+Writing Flash ... 29%
+Writing Flash ... 30%
+Writing Flash ... 32%
+Writing Flash ... 34%
+Writing Flash ... 35%
+Writing Flash ... 37%
+Writing Flash ... 38%
+Writing Flash ... 40%
+Writing Flash ... 42%
+Writing Flash ... 43%
+Writing Flash ... 45%
+Writing Flash ... 47%
+Writing Flash ... 48%
+Writing Flash ... 50%
+Writing Flash ... 51%
+Writing Flash ... 53%
+Writing Flash ... 55%
+Writing Flash ... 56%
+Writing Flash ... 58%
+Writing Flash ... 59%
+Writing Flash ... 61%
+Writing Flash ... 63%
+Writing Flash ... 64%
+Writing Flash ... 66%
+Writing Flash ... 68%
+Writing Flash ... 69%
+Writing Flash ... 71%
+Writing Flash ... 72%
+Writing Flash ... 74%
+Writing Flash ... 76%
+Writing Flash ... 77%
+Writing Flash ... 79%
+Writing Flash ... 81%
+Writing Flash ... 82%
+Writing Flash ... 84%
+Writing Flash ... 85%
+Writing Flash ... 87%
+Writing Flash ... 89%
+Writing Flash ... 90%
+Writing Flash ... 92%
+Writing Flash ... 94%
+Writing Flash ... 95%
+Writing Flash ... 97%
+Writing Flash ... 98%
+2026-12-23 23:04:46.675    WriteFlash ->pass
+2026-12-23 23:04:46.692    Enprotect pass
+2026-12-23 23:04:46.723    Boot_Reboot
+
+2026-12-23 23:04:46.791    Total Test Time : 8.052 s
+2026-12-23 23:04:46.791    Writing Flash OK                             
+
+2026-12-23 23:04:46.791    
+==============================================================
+     _             (done)
+    | |                 
+  __| | ___  _ __   ___ 
+ / _  |/ _ \|  _ \ / _ \
+| (_| | (_) | | | |  __/
+ \__,_|\___/|_| |_|\___|
+{All Finished Successfully}
+

@@ -1,0 +1,4 @@
+b[?25l[1D[Kb[?25hk[?25l[2D[Kbk[?25h_[?25l[3D[Kbk_[?25hc[?25l[4D[Kbk_c[?25ha[?25l[5D[Kbk_ca[?25hm[?25l[6D[Kbk_cam[?25ht[?25l[7D[Kbk_camt[?25he[?25l[8D[Kbk_camte[?25hs[?25l[9D[Kbk_camtes[?25ht[?25l[10D[Kbk_camtest[?25h [?25l[11D[Kbk_camtest [?25hs[?25l[12D[Kbk_camtest s[?25hi[?25l[13D[Kbk_camtest si[?25hn[?25l[14D[Kbk_camtest sin[?25hg[?25l[15D[Kbk_camtest sing[?25hl[?25l[16D[Kbk_camtest singl[?25he[?25l[17D[Kbk_camtest single[?25h [?25l[18D[Kbk_camtest single [?25h-[?25l[19D[Kbk_camtest single -[?25hf[?25l[20D[Kbk_camtest single -f[?25h [?25l[21D[Kbk_camtest single -f [?25hu[?25l[22D[Kbk_camtest single -f u[?25hy[?25l[23D[Kbk_camtest single -f uy[?25hv[?25l[24D[Kbk_camtest single -f uyv[?25hy[?25l[25D[Kbk_camtest single -f uyvy[?25h
+bk_camtest [4:100]
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hsingle /dev/video0 640x480 uyvy mmap b=2 t=2000ms

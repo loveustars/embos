@@ -1,0 +1,11 @@
+
+=== bk_camtest stream -f uyvy -c 10 -q ===
+
+NuttShell (NSH)
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hb[?25l[1D[Kb[?25hk[?25l[2D[Kbk[?25h_[?25l[3D[Kbk_[?25hc[?25l[4D[Kbk_c[?25ha[?25l[5D[Kbk_ca[?25hm[?25l[6D[Kbk_cam[?25ht[?25l[7D[Kbk_camt[?25he[?25l[8D[Kbk_camte[?25hs[?25l[9D[Kbk_camtes[?25ht[?25l[10D[Kbk_camtest[?25h [?25l[11D[Kbk_camtest [?25hs[?25l[12D[Kbk_camtest s[?25ht[?25l[13D[Kbk_camtest st[?25hr[?25l[14D[Kbk_camtest str[?25he[?25l[15D[Kbk_camtest stre[?25ha[?25l[16D[Kbk_camtest strea[?25hm[?25l[17D[Kbk_camtest stream[?25h [?25l[18D[Kbk_camtest stream [?25h-[?25l[19D[Kbk_camtest stream -[?25hf[?25l[20D[Kbk_camtest stream -f[?25h [?25l[21D[Kbk_camtest stream -f [?25hu[?25l[22D[Kbk_camtest stream -f u[?25hy[?25l[23D[Kbk_camtest stream -f uy[?25hv[?25l[24D[Kbk_camtest stream -f uyv[?25hy[?25l[25D[Kbk_camtest stream -f uyvy[?25h [?25l[26D[Kbk_camtest stream -f uyvy [?25h-[?25l[27D[Kbk_camtest stream -f uyvy -[?25hc[?25l[28D[Kbk_camtest stream -f uyvy -c[?25h [?25l[29D[Kbk_camtest stream -f uyvy -c [?25h1[?25l[30D[Kbk_camtest stream -f uyvy -c 1[?25h0[?25l[31D[Kbk_camtest stream -f uyvy -c 10[?25h [?25l[32D[Kbk_camtest stream -f uyvy -c 10 [?25h-[?25l[33D[Kbk_camtest stream -f uyvy -c 10 -[?25hq[?25l[34D[Kbk_camtest stream -f uyvy -c 10 -q[?25h
+bk_camtest [3:100]
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+=== bk_camtest neg -f uyvy ===

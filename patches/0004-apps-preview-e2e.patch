@@ -1,0 +1,406 @@
+From 93765281266ab6ba49c44ec0df68c5a3ff80868c Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Wed, 23 Dec 2026 23:07:40 +0900
+Subject: [PATCH] feat(preview_e2e): add W7 camera-to-LCD end-to-end preview
+ app with T1-T4 timing
+
+---
+ examples/preview_e2e/CMakeLists.txt     |   9 +
+ examples/preview_e2e/Kconfig            |  24 ++
+ examples/preview_e2e/Make.defs          |   4 +
+ examples/preview_e2e/Makefile           |  10 +
+ examples/preview_e2e/preview_e2e_main.c | 307 ++++++++++++++++++++++++
+ 5 files changed, 354 insertions(+)
+ create mode 100644 examples/preview_e2e/CMakeLists.txt
+ create mode 100644 examples/preview_e2e/Kconfig
+ create mode 100644 examples/preview_e2e/Make.defs
+ create mode 100644 examples/preview_e2e/Makefile
+ create mode 100644 examples/preview_e2e/preview_e2e_main.c
+
+diff --git a/examples/preview_e2e/CMakeLists.txt b/examples/preview_e2e/CMakeLists.txt
+new file mode 100644
+index 000000000..adc517295
+--- /dev/null
++++ b/examples/preview_e2e/CMakeLists.txt
+@@ -0,0 +1,9 @@
++# // AI-assisted: W7 end-to-end preview app build config
++if(CONFIG_EXAMPLES_PREVIEW_E2E)
++  nuttx_add_application(
++    NAME ${CONFIG_EXAMPLES_PREVIEW_E2E_PROGNAME}
++    PRIORITY ${CONFIG_EXAMPLES_PREVIEW_E2E_PRIORITY}
++    STACKSIZE ${CONFIG_EXAMPLES_PREVIEW_E2E_STACKSIZE}
++    MODULE ${CONFIG_EXAMPLES_PREVIEW_E2E}
++    SRCS preview_e2e_main.c)
++endif()
+diff --git a/examples/preview_e2e/Kconfig b/examples/preview_e2e/Kconfig
+new file mode 100644
+index 000000000..f5343d8a9
+--- /dev/null
++++ b/examples/preview_e2e/Kconfig
+@@ -0,0 +1,24 @@
++# // AI-assisted: W7 end-to-end preview app Kconfig
++config EXAMPLES_PREVIEW_E2E
++	tristate "BK7258 W7 live camera-to-LCD preview"
++	depends on VIDEO_STREAM && LCD_DEV
++	default n
++	---help---
++		Capture 640x480 UYVY from /dev/video0, convert to 160x160 RGB565 LE,
++		and display on /dev/lcd0 via LCDDEVIO_PUTAREA with T1-T4 timing.
++
++if EXAMPLES_PREVIEW_E2E
++
++config EXAMPLES_PREVIEW_E2E_PROGNAME
++	string "Program name"
++	default "preview_e2e"
++
++config EXAMPLES_PREVIEW_E2E_PRIORITY
++	int "Task priority"
++	default 100
++
++config EXAMPLES_PREVIEW_E2E_STACKSIZE
++	int "Stack size"
++	default 8192
++
++endif
+diff --git a/examples/preview_e2e/Make.defs b/examples/preview_e2e/Make.defs
+new file mode 100644
+index 000000000..437d9d13b
+--- /dev/null
++++ b/examples/preview_e2e/Make.defs
+@@ -0,0 +1,4 @@
++# // AI-assisted: W7 end-to-end preview app Make.defs
++ifneq ($(CONFIG_EXAMPLES_PREVIEW_E2E),)
++CONFIGURED_APPS += $(APPDIR)/examples/preview_e2e
++endif
+diff --git a/examples/preview_e2e/Makefile b/examples/preview_e2e/Makefile
+new file mode 100644
+index 000000000..647952488
+--- /dev/null
++++ b/examples/preview_e2e/Makefile
+@@ -0,0 +1,10 @@
++# // AI-assisted: W7 end-to-end preview app Makefile
++include $(APPDIR)/Make.defs
++
++PROGNAME  = $(CONFIG_EXAMPLES_PREVIEW_E2E_PROGNAME)
++PRIORITY  = $(CONFIG_EXAMPLES_PREVIEW_E2E_PRIORITY)
++STACKSIZE = $(CONFIG_EXAMPLES_PREVIEW_E2E_STACKSIZE)
++MODULE    = $(CONFIG_EXAMPLES_PREVIEW_E2E)
++MAINSRC   = preview_e2e_main.c
++
++include $(APPDIR)/Application.mk
+diff --git a/examples/preview_e2e/preview_e2e_main.c b/examples/preview_e2e/preview_e2e_main.c
+new file mode 100644
+index 000000000..153a62888
+--- /dev/null
++++ b/examples/preview_e2e/preview_e2e_main.c
+@@ -0,0 +1,307 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: W7 end-to-end live preview app (/dev/video0 -> UYVY->RGB565 LE -> /dev/lcd0).
++ * Aligns PR #3 (640x480 UYVY V4L2 MMAP) and PR #1 (160x160 little-endian RGB565 DMA CH7).
++ * Measures real-board T1 (driver EOF ts), T2 (DQBUF return), T3 (convert done), T4 (PUTAREA return).
++ */
++
++#include <nuttx/config.h>
++#include <nuttx/lcd/lcd_dev.h>
++#include <nuttx/video/video.h>
++
++#include <errno.h>
++#include <fcntl.h>
++#include <inttypes.h>
++#include <malloc.h>
++#include <poll.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/ioctl.h>
++#include <sys/mman.h>
++#include <time.h>
++#include <unistd.h>
++
++#define SRC_W      640
++#define SRC_H      480
++#define DST_W      160
++#define DST_H      160
++#define SRC_BYTES  (SRC_W * SRC_H * 2u)
++#define DST_BYTES  (DST_W * DST_H * sizeof(uint16_t))
++#define NBUFS      2
++
++static uint64_t now_us(void)
++{
++  struct timespec ts;
++  clock_gettime(CLOCK_MONOTONIC, &ts);
++  return (uint64_t)ts.tv_sec * 1000000ull + (uint64_t)(ts.tv_nsec / 1000ull);
++}
++
++static inline uint8_t clamp_u8(int v)
++{
++  if (v < 0) return 0;
++  if (v > 255) return 255;
++  return (uint8_t)v;
++}
++
++/* BT.601 limited-range integer YUV -> little-endian RGB565 (PR #1 driver swaps per row) */
++static inline uint16_t yuv_to_rgb565_le(int y, int u, int v)
++{
++  int c = y - 16;
++  int d = u - 128;
++  int e = v - 128;
++  int r = clamp_u8((298 * c + 409 * e + 128) >> 8);
++  int g = clamp_u8((298 * c - 100 * d - 208 * e + 128) >> 8);
++  int b = clamp_u8((298 * c + 516 * d + 128) >> 8);
++  return (uint16_t)(((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3));
++}
++
++static void convert_uyvy_crop_scale_le(const uint8_t *src, uint16_t *dst)
++{
++  const int crop_x0 = (SRC_W - SRC_H) / 2; /* 80 */
++  for (int dy = 0; dy < DST_H; dy++)
++    {
++      int sy = (dy * SRC_H) / DST_H;
++      const uint8_t *row = src + (size_t)sy * SRC_W * 2;
++      uint16_t *out = dst + (size_t)dy * DST_W;
++      for (int dx = 0; dx < DST_W; dx++)
++        {
++          int sx = crop_x0 + (dx * SRC_H) / DST_W;
++          int pair = (sx & ~1) * 2;
++          int u = row[pair + 0];
++          int y = row[pair + ((sx & 1) ? 3 : 1)];
++          int v = row[pair + 2];
++          out[dx] = yuv_to_rgb565_le(y, u, v);
++        }
++    }
++}
++
++int main(int argc, char *argv[])
++{
++  setvbuf(stdout, NULL, _IONBF, 0);
++  int frames = 10;
++  if (argc >= 2)
++    {
++      frames = atoi(argv[1]);
++      if (frames < 0)
++        {
++          frames = 10;
++        }
++    }
++
++  printf("preview_e2e: frames=%d (0=continuous)\n", frames);
++
++  int vfd = open("/dev/video0", O_RDWR | O_NONBLOCK);
++  if (vfd < 0)
++    {
++      printf("ERR open /dev/video0 errno=%d\n", errno);
++      return 1;
++    }
++
++  int lfd = open("/dev/lcd0", O_RDWR);
++  if (lfd < 0)
++    {
++      printf("ERR open /dev/lcd0 errno=%d\n", errno);
++      close(vfd);
++      return 1;
++    }
++
++  uint16_t *lcd_buf = memalign(32, DST_BYTES);
++  if (!lcd_buf)
++    {
++      printf("ERR memalign lcd_buf (%u B)\n", (unsigned)DST_BYTES);
++      close(lfd);
++      close(vfd);
++      return 1;
++    }
++  printf("preview_e2e: opened video0+lcd0, lcd_buf=%p\n", lcd_buf);
++
++  struct v4l2_streamparm parm;
++  memset(&parm, 0, sizeof(parm));
++  parm.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++  parm.parm.capture.timeperframe.numerator = 1;
++  parm.parm.capture.timeperframe.denominator = 20;
++  int prc = ioctl(vfd, VIDIOC_S_PARM, (uintptr_t)&parm);
++  printf("preview_e2e: S_PARM rc=%d errno=%d\n", prc, prc < 0 ? errno : 0);
++
++  struct v4l2_format fmt;
++  memset(&fmt, 0, sizeof(fmt));
++  fmt.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++  fmt.fmt.pix.width = SRC_W;
++  fmt.fmt.pix.height = SRC_H;
++  fmt.fmt.pix.pixelformat = V4L2_PIX_FMT_UYVY;
++  int frc = ioctl(vfd, VIDIOC_S_FMT, (uintptr_t)&fmt);
++  printf("preview_e2e: S_FMT rc=%d errno=%d\n", frc, frc < 0 ? errno : 0);
++
++  struct v4l2_requestbuffers req;
++  memset(&req, 0, sizeof(req));
++  req.count = NBUFS;
++  req.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++  req.memory = V4L2_MEMORY_MMAP;
++  req.mode = V4L2_BUF_MODE_FIFO;
++  if (ioctl(vfd, VIDIOC_REQBUFS, (uintptr_t)&req) < 0 || req.count != NBUFS)
++    {
++      printf("ERR REQBUFS errno=%d count=%u\n", errno, (unsigned)req.count);
++      goto fail;
++    }
++  printf("preview_e2e: REQBUFS ok count=%u\n", (unsigned)req.count);
++
++  uint8_t *maps[NBUFS] = {0};
++  uint32_t lens[NBUFS] = {0};
++  for (uint32_t i = 0; i < NBUFS; i++)
++    {
++      struct v4l2_buffer q;
++      memset(&q, 0, sizeof(q));
++      q.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++      q.memory = V4L2_MEMORY_MMAP;
++      q.index = i;
++      if (ioctl(vfd, VIDIOC_QUERYBUF, (uintptr_t)&q) < 0)
++        {
++          printf("ERR QUERYBUF[%u] errno=%d\n", (unsigned)i, errno);
++          goto fail;
++        }
++      lens[i] = q.length;
++      maps[i] = mmap(NULL, q.length, PROT_READ | PROT_WRITE, MAP_SHARED, vfd,
++                     q.m.offset);
++      if (maps[i] == MAP_FAILED)
++        {
++          maps[i] = NULL;
++          printf("ERR mmap[%u] errno=%d\n", (unsigned)i, errno);
++          goto fail;
++        }
++      if (ioctl(vfd, VIDIOC_QBUF, (uintptr_t)&q) < 0)
++        {
++          printf("ERR QBUF init[%u] errno=%d\n", (unsigned)i, errno);
++          goto fail;
++        }
++    }
++
++  enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++  if (ioctl(vfd, VIDIOC_STREAMON, (uintptr_t)&type) < 0)
++    {
++      printf("ERR STREAMON errno=%d\n", errno);
++      goto fail;
++    }
++  printf("preview_e2e: STREAMON ok\n");
++
++  struct lcddev_area_s area;
++  area.row_start = 0;
++  area.row_end = DST_H - 1;
++  area.col_start = 0;
++  area.col_end = DST_W - 1;
++  area.stride = DST_W * 2;
++  area.data = (uint8_t *)lcd_buf;
++
++  uint64_t sum_conv = 0, sum_lcd = 0, sum_e2e = 0, sum_t12 = 0;
++  int ok = 0, bad = 0;
++  uint64_t t_start = now_us();
++
++  for (int f = 0; frames == 0 || f < frames; f++)
++    {
++      struct pollfd pfd = { .fd = vfd, .events = POLLIN };
++      int pr = poll(&pfd, 1, 2000);
++      if (pr <= 0)
++        {
++          printf("ERR poll f=%d pr=%d errno=%d\n", f, pr, errno);
++          bad++;
++          break;
++        }
++
++      struct v4l2_buffer b;
++      memset(&b, 0, sizeof(b));
++      b.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++      b.memory = V4L2_MEMORY_MMAP;
++      if (ioctl(vfd, VIDIOC_DQBUF, (uintptr_t)&b) < 0)
++        {
++          printf("ERR DQBUF f=%d errno=%d\n", f, errno);
++          bad++;
++          break;
++        }
++      uint64_t t2 = now_us();
++      uint64_t t1 = (uint64_t)b.timestamp.tv_sec * 1000000ull +
++                    (uint64_t)b.timestamp.tv_usec;
++
++      if (b.bytesused != SRC_BYTES || b.index >= NBUFS ||
++          (b.flags & V4L2_BUF_FLAG_ERROR))
++        {
++          bad++;
++          ioctl(vfd, VIDIOC_QBUF, (uintptr_t)&b);
++          continue;
++        }
++
++      convert_uyvy_crop_scale_le(maps[b.index], lcd_buf);
++      uint64_t t3 = now_us();
++
++      if (ioctl(lfd, LCDDEVIO_PUTAREA, (uintptr_t)&area) < 0)
++        {
++          printf("ERR PUTAREA f=%d errno=%d\n", f, errno);
++          bad++;
++          ioctl(vfd, VIDIOC_QBUF, (uintptr_t)&b);
++          break;
++        }
++      uint64_t t4 = now_us();
++
++      if (ioctl(vfd, VIDIOC_QBUF, (uintptr_t)&b) < 0)
++        {
++          printf("ERR QBUF return f=%d errno=%d\n", f, errno);
++          bad++;
++          break;
++        }
++
++      uint64_t dt_conv = t3 - t2;
++      uint64_t dt_lcd = t4 - t3;
++      uint64_t dt_t12 = (t1 > 0 && t2 >= t1) ? (t2 - t1) : 0;
++      uint64_t dt_e2e = (t1 > 0 && t4 >= t1) ? (t4 - t1) : (t4 - t2);
++      sum_conv += dt_conv;
++      sum_lcd += dt_lcd;
++      sum_t12 += dt_t12;
++      sum_e2e += dt_e2e;
++      ok++;
++
++      if (f < 3 || (frames > 0 && f == frames - 1))
++        {
++          printf("f=%d bytes=%u t1_t2=%lluus conv=%lluus lcd=%lluus e2e=%lluus px0=0x%04x\n",
++                 f, (unsigned)b.bytesused,
++                 (unsigned long long)dt_t12,
++                 (unsigned long long)dt_conv,
++                 (unsigned long long)dt_lcd,
++                 (unsigned long long)dt_e2e,
++                 lcd_buf[DST_W * (DST_H / 2) + (DST_W / 2)]);
++        }
++    }
++
++  uint64_t elapsed_ms = (now_us() - t_start) / 1000ull;
++  ioctl(vfd, VIDIOC_STREAMOFF, (uintptr_t)&type);
++  for (int i = 0; i < NBUFS; i++)
++    {
++      if (maps[i])
++        {
++          munmap(maps[i], lens[i]);
++        }
++    }
++
++  free(lcd_buf);
++  close(lfd);
++  close(vfd);
++
++  if (ok > 0)
++    {
++      printf("PREVIEW_E2E_SUMMARY ok=%d bad=%d elapsed_ms=%llu fps=%.2f "
++             "avg_t1_t2_ms=%.2f avg_conv_ms=%.2f avg_lcd_ms=%.2f avg_e2e_ms=%.2f\n",
++             ok, bad, (unsigned long long)elapsed_ms,
++             elapsed_ms > 0 ? (double)ok * 1000.0 / (double)elapsed_ms : 0.0,
++             (double)sum_t12 / (double)ok / 1000.0,
++             (double)sum_conv / (double)ok / 1000.0,
++             (double)sum_lcd / (double)ok / 1000.0,
++             (double)sum_e2e / (double)ok / 1000.0);
++    }
++
++  return (bad == 0 && ok > 0) ? 0 : 1;
++
++fail:
++  free(lcd_buf);
++  close(lfd);
++  close(vfd);
++  return 1;
++}
+-- 
+2.34.1
+

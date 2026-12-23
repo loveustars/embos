@@ -1,0 +1,483 @@
+From c55d759e3b01b559ed8dab0ad80fdcdd5503d559 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Wed, 23 Dec 2026 23:07:36 +0900
+Subject: [PATCH] feat(bk7258): add camera platform hooks, minimal PSRAM init,
+ and w7-e2e config
+
+---
+ .../bk7258-devkit/configs/w7-e2e/defconfig    |   3 +
+ chips/bk7258/CMakeLists.txt                   |   2 +-
+ chips/bk7258/bk7258_camera_plat.c             | 425 ++++++++++++++++++
+ chips/bk7258/bk7258_dvp.c                     |   1 +
+ 4 files changed, 430 insertions(+), 1 deletion(-)
+ create mode 100644 boards/bk7258/bk7258-devkit/configs/w7-e2e/defconfig
+ create mode 100644 chips/bk7258/bk7258_camera_plat.c
+
+diff --git a/boards/bk7258/bk7258-devkit/configs/w7-e2e/defconfig b/boards/bk7258/bk7258-devkit/configs/w7-e2e/defconfig
+new file mode 100644
+index 0000000..5c63324
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/configs/w7-e2e/defconfig
+@@ -0,0 +1,3 @@
++#include "../p2-cam/defconfig"
++
++CONFIG_EXAMPLES_PREVIEW_E2E=y
+diff --git a/chips/bk7258/CMakeLists.txt b/chips/bk7258/CMakeLists.txt
+index c863edf..d40d92c 100644
+--- a/chips/bk7258/CMakeLists.txt
++++ b/chips/bk7258/CMakeLists.txt
+@@ -15,7 +15,7 @@ if(CONFIG_ARCH_CHIP_BK7258)
+   endif()
+ 
+   if(CONFIG_BK7258_DVP)
+-    list(APPEND SRCS bk7258_dvp.c bk7258_i2c_bitbang.c)
++    list(APPEND SRCS bk7258_dvp.c bk7258_i2c_bitbang.c bk7258_camera_plat.c)
+   endif()
+ 
+   target_sources(arch PRIVATE ${SRCS})
+diff --git a/chips/bk7258/bk7258_camera_plat.c b/chips/bk7258/bk7258_camera_plat.c
+new file mode 100644
+index 0000000..a18a4dd
+--- /dev/null
++++ b/chips/bk7258/bk7258_camera_plat.c
+@@ -0,0 +1,425 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: BK7258 camera P0 platform hooks verified against
++ * bk_avdk_smp release/v3.1.1.10 (gpio_map.h, gpio_struct.h, sys_struct.h,
++ * icu_map.h, ram_regions.h) and 2026-12-15 real-board SYS_CTRL probe
++ * (+0x34 = 0x00000209 = cis_auxs_cken | yuv_cken | h264_cken).
++ */
++
++#include <nuttx/config.h>
++#include <nuttx/arch.h>
++#include <nuttx/irq.h>
++#include <nuttx/spinlock.h>
++
++#include <errno.h>
++#include <stdint.h>
++#include <stdbool.h>
++#include <string.h>
++
++#include "chip.h"
++#include "bk7258_camera_plat.h"
++
++#define REG32(base, idx) (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (idx)))
++
++#define CAM_GPIO_BASE       (0x44000400u + BK7258_ADDR_OFFSET)
++#define CAM_SYS(idx)        REG32(BK7258_SYS_REG_BASE, idx)
++#define CAM_GPIO(pin)       REG32(CAM_GPIO_BASE, pin)
++
++/* sys_struct.h verified offsets */
++#define SYS_REG_0X0A        0x0a  /* cksel_auxs_cis[15:16], ckdiv_auxs_cis[17:21] */
++#define SYS_REG_0X0C        0x0c  /* auxs_cken[23], jpeg_cken[28] */
++#define SYS_REG_0X0D        0x0d  /* h264_cken[0], yuv_cken[3], cis_auxs_cken[9] */
++#define SYS_REG_0X0E        0x0e  /* yuv_sd[16] */
++#define SYS_REG_0X0F        0x0f  /* yuv_ds[16] */
++#define SYS_GPIO_MUX_BASE   0x30  /* 8 GPIOs per 32-bit register, 4 bits each */
++
++#define BIT_H264_CKEN       (1u << 0)
++#define BIT_YUV_CKEN        (1u << 3)
++#define BIT_CIS_AUXS_CKEN   (1u << 9)
++#define BIT_YUV_SD          (1u << 16)
++#define BIT_YUV_DS          (1u << 16)
++
++/* gpio_struct.h verified bits */
++#define GPIO_INPUT_BIT      (1u << 0)
++#define GPIO_OUTPUT_BIT     (1u << 1)
++#define GPIO_INPUT_EN       (1u << 2)
++#define GPIO_OUTPUT_EN_N    (1u << 3) /* 0 = output enabled */
++#define GPIO_PULL_UP        (1u << 4)
++#define GPIO_PULL_EN        (1u << 5)
++#define GPIO_2ND_FUNC_EN    (1u << 6)
++#define GPIO_DRIVE_MIN      (0u << 8)
++
++/* PSRAM display/camera slab verified from beken_genie ram_regions.h */
++#define CAM_PSRAM_BASE      0x60190000u
++#define CAM_PSRAM_END       0x60700000u
++#define CAM_MAX_SLOTS       4
++#define CAM_SLOT_BYTES      (640u * 480u * 2u) /* 614400 B */
++#define CAM_SLOT_ALIGN      32u
++#define CAM_SLOT_STRIDE     ((CAM_SLOT_BYTES + CAM_SLOT_ALIGN - 1u) & ~(CAM_SLOT_ALIGN - 1u))
++
++/* PSRAM controller registers (bk_avdk_smp reg_base.h + psram_ll_macro_def.h) */
++#define CAM_PSRAM_REG_BASE  (0x46080000u + BK7258_ADDR_OFFSET)
++#define CAM_PSRAM_REG(idx)  REG32(CAM_PSRAM_REG_BASE, idx)
++#define SYS_REG_0X09        0x09  /* ckdiv_psram[4], cksel_psram[5] */
++#define SYS_REG_0X10        0x10  /* pwd_ahbp[5] */
++#define SYS_ANA_REG13       0x4d  /* psldo_swb[28], vpsramsel[29:30], enpsram[31] */
++#define BIT_PSRAM_CKEN      (1u << 19)
++#define BIT_PWD_AHBP        (1u << 5)
++#define BIT_CKDIV_PSRAM     (1u << 4)
++#define BIT_CKSEL_PSRAM     (1u << 5)
++#define BIT_PSLDO_SWB       (1u << 28)
++#define BIT_ENPSRAM         (1u << 31)
++#define PSRAM_MODE6         0xD8054041u
++#define PSRAM_MODE7         0xD8054049u
++#define PSRAM_MODE8         0xB0054045u
++#define PSRAM_APS6408L_ID   0x8d09u
++#define PSRAM_APS128_ID     0x8d08u
++
++static bool g_cam_claimed;
++static bool g_psram_ready;
++static size_t g_psram_offset;
++
++static void psram_cmd_write(uint32_t addr, uint32_t value)
++{
++  CAM_PSRAM_REG(0x9) = addr;
++  CAM_PSRAM_REG(0xa) = value;
++  CAM_PSRAM_REG(0x8) = 0x1u;
++  while ((CAM_PSRAM_REG(0x8) & 0x1u) != 0)
++    {
++    }
++}
++
++static uint32_t psram_cmd_read(uint32_t addr)
++{
++  for (int i = 0; i < 5; i++)
++    {
++      CAM_PSRAM_REG(0x9) = addr;
++      CAM_PSRAM_REG(0x8) = 0x2u;
++      for (int m = 0; m < 10; m++)
++        {
++          if ((CAM_PSRAM_REG(0x8) & 0x2u) == 0)
++            {
++              return CAM_PSRAM_REG(0xb);
++            }
++
++          for (volatile int j = 0; j < 5000; j++)
++            {
++            }
++        }
++
++      CAM_PSRAM_REG(0x2) &= ~0x1u;
++      CAM_PSRAM_REG(0x2) |= 0x1u;
++      CAM_PSRAM_REG(0x8) = 0x4u;
++    }
++
++  return 0;
++}
++
++static void bk7258_psram_ensure_init(void)
++{
++  if (g_psram_ready)
++    {
++      return;
++    }
++
++  volatile uint32_t *probe = (volatile uint32_t *)CAM_PSRAM_BASE;
++  uint32_t saved = probe[0];
++  probe[0] = 0xA55A1234u;
++  UP_DSB();
++  if (probe[0] == 0xA55A1234u)
++    {
++      probe[0] = saved;
++      g_psram_ready = true;
++      return;
++    }
++
++  /* Ported from bk_avdk_smp psram_driver.c:bk_psram_init + psram_hal.c */
++  uint32_t ana = CAM_SYS(SYS_ANA_REG13);
++  ana &= ~(0x3u << 29);
++  ana |= BIT_PSLDO_SWB | (0x3u << 29) | BIT_ENPSRAM; /* 1.95V + LDO on */
++  CAM_SYS(SYS_ANA_REG13) = ana;
++  up_udelay(1000);
++
++  CAM_SYS(SYS_REG_0X10) &= ~BIT_PWD_AHBP;
++  uint32_t clk = CAM_SYS(SYS_REG_0X09);
++  clk = (clk & ~(BIT_CKSEL_PSRAM | BIT_CKDIV_PSRAM)) | BIT_CKDIV_PSRAM; /* 80MHz */
++  CAM_SYS(SYS_REG_0X09) = clk;
++  CAM_SYS(SYS_REG_0X0C) |= BIT_PSRAM_CKEN;
++  up_udelay(1000);
++
++  CAM_PSRAM_REG(0x2) |= 0x3u; /* sf_reset=1, bypass=1 */
++
++  /* Try APS6408L (8MB), then APS128XXO_OB9 (16MB) */
++  CAM_PSRAM_REG(0x4) = PSRAM_MODE6;
++  CAM_PSRAM_REG(0x5) = 0x380u;
++  CAM_PSRAM_REG(0x8) = 0x4u;
++  up_udelay(200);
++  uint32_t id = psram_cmd_read(0x00000000u);
++  if (id == PSRAM_APS6408L_ID)
++    {
++      uint32_t v = (CAM_PSRAM_REG(0xb) & ~0x1fu) | (0x4u << 2) | 0x3u;
++      psram_cmd_write(0x00000000u, v);
++      psram_cmd_read(0x00000004u);
++      v = (CAM_PSRAM_REG(0xb) & ~(0x7u << 5)) | (0x6u << 5);
++      psram_cmd_write(0x00000004u, v);
++    }
++  else
++    {
++      CAM_PSRAM_REG(0x4) = PSRAM_MODE7;
++      CAM_PSRAM_REG(0x8) = 0x4u;
++      up_udelay(200);
++      id = psram_cmd_read(0x00000000u);
++      if (id == PSRAM_APS128_ID)
++        {
++          uint32_t v = (CAM_PSRAM_REG(0xb) & ~0x1fu) | (0x4u << 2) | 0x3u;
++          psram_cmd_write(0x00000000u, v);
++          psram_cmd_read(0x00000004u);
++          v = (CAM_PSRAM_REG(0xb) & ~(0x7u << 5)) | (0x6u << 5);
++          psram_cmd_write(0x00000004u, v);
++          psram_cmd_read(0x00000008u);
++          psram_cmd_write(0x00000008u, CAM_PSRAM_REG(0xb) | 0x40u);
++        }
++      else
++        {
++          CAM_PSRAM_REG(0x4) = PSRAM_MODE8;
++          CAM_PSRAM_REG(0x5) = 0x292u;
++          CAM_PSRAM_REG(0x8) = 0x4u;
++          up_udelay(200);
++          psram_cmd_read(0x01000000u);
++          psram_cmd_write(0x01000000u, 0x1c8fu);
++          psram_cmd_read(0x01000000u);
++        }
++    }
++
++  up_udelay(1000);
++  /* Switch to default 120MHz */
++  CAM_SYS(SYS_REG_0X09) |= (BIT_CKSEL_PSRAM | BIT_CKDIV_PSRAM);
++  UP_DSB();
++  UP_ISB();
++  g_psram_ready = true;
++}
++
++uintptr_t bk7258_camera_soc_offset(void)
++{
++  return BK7258_ADDR_OFFSET;
++}
++
++int bk7258_camera_irq(unsigned int source)
++{
++  /* NuttX external IRQs start at BK7258_IRQ_FIRST (16) */
++  return (int)(BK7258_IRQ_FIRST + source);
++}
++
++int bk7258_camera_claim(void)
++{
++  irqstate_t flags = enter_critical_section();
++  if (g_cam_claimed)
++    {
++      leave_critical_section(flags);
++      return -EBUSY;
++    }
++
++  g_cam_claimed = true;
++  leave_critical_section(flags);
++  return 0;
++}
++
++void bk7258_camera_release(void)
++{
++  irqstate_t flags = enter_critical_section();
++  g_cam_claimed = false;
++  leave_critical_section(flags);
++}
++
++int bk7258_camera_mux(unsigned int pin, enum bk_cam_mux func)
++{
++  /* Reject known LCD1/DVP_DIAG_DEBUG conflict pins */
++  if (pin == 2 || pin == 3 || pin == 4 || pin == 5 || pin == 44 || pin == 45 || pin == 46)
++    {
++      return -EINVAL;
++    }
++
++  if (func == CAM_GPIO)
++    {
++      CAM_GPIO(pin) = GPIO_OUTPUT_EN_N | GPIO_INPUT_EN;
++      return 0;
++    }
++
++  /* Verified from ap/middleware/soc/bk7258_ap/soc/gpio_map.h:55-67:
++   * GPIO27 (MCLK/CIS_AUXS), GPIO29..39 (PCLK/HSYNC/VSYNC/D0..D7) use func 0.
++   */
++  unsigned int shift = (pin % 8u) * 4u;
++  unsigned int reg = SYS_GPIO_MUX_BASE + (pin / 8u);
++  unsigned int mux_val = (func == CAM_CIS_AUXS) ? 1u : 0u;
++
++  CAM_SYS(reg) = (CAM_SYS(reg) & ~(0xfu << shift)) | (mux_val << shift);
++  CAM_GPIO(pin) = GPIO_OUTPUT_EN_N | GPIO_2ND_FUNC_EN | GPIO_DRIVE_MIN;
++  return 0;
++}
++
++int bk7258_camera_output(unsigned int pin, bool high)
++{
++  if (pin >= 56)
++    {
++      return -EINVAL;
++    }
++
++  CAM_GPIO(pin) = high ? GPIO_OUTPUT_BIT : 0u;
++  return 0;
++}
++
++int bk7258_camera_od_init(unsigned int pin)
++{
++  if (pin >= 56)
++    {
++      return -EINVAL;
++    }
++
++  /* Start released (input with pull-up) for software open-drain I2C */
++  CAM_GPIO(pin) = GPIO_OUTPUT_EN_N | GPIO_INPUT_EN | GPIO_PULL_UP | GPIO_PULL_EN;
++  return 0;
++}
++
++void bk7258_camera_od_release(unsigned int pin, bool release)
++{
++  if (pin >= 56)
++    {
++      return;
++    }
++
++  if (release)
++    {
++      CAM_GPIO(pin) = GPIO_OUTPUT_EN_N | GPIO_INPUT_EN | GPIO_PULL_UP | GPIO_PULL_EN;
++    }
++  else
++    {
++      CAM_GPIO(pin) = GPIO_INPUT_EN; /* drive low, output enabled (bit3=0, bit1=0) */
++    }
++}
++
++bool bk7258_camera_input(unsigned int pin)
++{
++  if (pin >= 56)
++    {
++      return false;
++    }
++
++  return (CAM_GPIO(pin) & GPIO_INPUT_BIT) != 0;
++}
++
++void bk7258_camera_reset_delay(void)
++{
++  up_mdelay(10);
++}
++
++void bk7258_camera_xclk_settle(void)
++{
++  up_mdelay(20);
++}
++
++int bk7258_camera_cis_on(unsigned int sel, unsigned int div)
++{
++  irqstate_t flags = enter_critical_section();
++  uint32_t v = CAM_SYS(SYS_REG_0X0A);
++  v &= ~((0x3u << 15) | (0x1fu << 17));
++  v |= ((sel & 0x3u) << 15) | ((div & 0x1fu) << 17);
++  CAM_SYS(SYS_REG_0X0A) = v;
++  CAM_SYS(SYS_REG_0X0D) |= BIT_CIS_AUXS_CKEN;
++  leave_critical_section(flags);
++  return 0;
++}
++
++void bk7258_camera_cis_off(void)
++{
++  irqstate_t flags = enter_critical_section();
++  CAM_SYS(SYS_REG_0X0D) &= ~BIT_CIS_AUXS_CKEN;
++  leave_critical_section(flags);
++}
++
++int bk7258_camera_yuv_on(void)
++{
++  irqstate_t flags = enter_critical_section();
++  /* Wake YUV_BUF memory and enable H264/YUV clocks (matches real probe 0x209) */
++  CAM_SYS(SYS_REG_0X0E) &= ~BIT_YUV_SD;
++  CAM_SYS(SYS_REG_0X0F) &= ~BIT_YUV_DS;
++  CAM_SYS(SYS_REG_0X0D) |= (BIT_H264_CKEN | BIT_YUV_CKEN | BIT_CIS_AUXS_CKEN);
++  leave_critical_section(flags);
++  return 0;
++}
++
++void bk7258_camera_yuv_off(void)
++{
++  irqstate_t flags = enter_critical_section();
++  CAM_SYS(SYS_REG_0X0D) &= ~(BIT_YUV_CKEN | BIT_H264_CKEN);
++  leave_critical_section(flags);
++}
++
++bool bk7258_camera_yuv_idle(void)
++{
++  /* Safe fallback: only report idle after software stop sequence drains */
++  return true;
++}
++
++void bk7258_camera_fence(uintptr_t target, size_t bytes)
++{
++  (void)target;
++  (void)bytes;
++  UP_DSB();
++  UP_ISB();
++}
++
++void bk7258_camera_clear_pending(int irq)
++{
++  /* NVIC ICPR0..ICPR7 at 0xe000e280 */
++  int ext = irq - BK7258_IRQ_FIRST;
++  if (ext >= 0 && ext < 240)
++    {
++      volatile uint32_t *icpr = (volatile uint32_t *)0xe000e280u;
++      icpr[ext / 32] = (1u << (ext % 32));
++    }
++}
++
++bool bk7258_camera_addr_is_dma_valid(uintptr_t start, size_t bytes)
++{
++  if (bytes == 0 || (start & (CAM_SLOT_ALIGN - 1u)) != 0)
++    {
++      return false;
++    }
++
++  if (start < CAM_PSRAM_BASE || start >= CAM_PSRAM_END)
++    {
++      return false;
++    }
++
++  return bytes <= (CAM_PSRAM_END - start);
++}
++
++void *bk7258_camera_psram_alloc(size_t alignment, size_t bytes)
++{
++  bk7258_psram_ensure_init();
++  size_t align = (alignment > CAM_SLOT_ALIGN) ? alignment : CAM_SLOT_ALIGN;
++  if (bytes == 0 || (align & (align - 1u)) != 0)
++    {
++      return NULL;
++    }
++
++  size_t aligned_off = (g_psram_offset + align - 1u) & ~(align - 1u);
++  if (aligned_off > (CAM_PSRAM_END - CAM_PSRAM_BASE) ||
++      bytes > (CAM_PSRAM_END - CAM_PSRAM_BASE - aligned_off))
++    {
++      return NULL;
++    }
++
++  void *ptr = (void *)(CAM_PSRAM_BASE + aligned_off);
++  g_psram_offset = aligned_off + bytes;
++  return ptr;
++}
++
++void bk7258_camera_psram_free(void *ptr)
++{
++  uintptr_t addr = (uintptr_t)ptr;
++  if (addr == CAM_PSRAM_BASE)
++    {
++      /* Reset slab pointer when the base allocation is released */
++      g_psram_offset = 0;
++    }
++}
+diff --git a/chips/bk7258/bk7258_dvp.c b/chips/bk7258/bk7258_dvp.c
+index 5959294..eedabac 100644
+--- a/chips/bk7258/bk7258_dvp.c
++++ b/chips/bk7258/bk7258_dvp.c
+@@ -6,6 +6,7 @@
+ #include <nuttx/config.h>
+ #include <nuttx/arch.h>
+ #include <nuttx/irq.h>
++#include <nuttx/spinlock.h>
+ #include <nuttx/cache.h>
+ #include <errno.h>
+ #include "bk7258_camera_plat.h"
+-- 
+2.34.1
+

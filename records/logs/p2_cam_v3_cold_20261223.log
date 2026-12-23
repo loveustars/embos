@@ -1,0 +1,4 @@
+Y min=12 max=254 mean=104.488 nonzero=100.000%
+hex 85 1a 7f 18 82 1b 82 1b 81 18 84 1b 81 14 80 15 84 12 81 12 83 13 7e 13 83 12 80 13 81 12 7f 12
+[PASS] bk_camtest single
+single /dev/video0 640x480 uyvy mmap b=2 t=2000ms

@@ -1,0 +1,4 @@
+
+=== bk_camtest single -f uyvy ===
+
+=== bk_camtest stream -f uyvy -c 5 -q ===

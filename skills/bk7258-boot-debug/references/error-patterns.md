@@ -54,3 +54,20 @@
 - **真正根因**：查实 `bk_avdk_smp/cp/include/soc/bk7258/dma_cap.h:22` 为 `#define SOC_DMA_CHAN_NUM_PER_UNIT 8`（BK7258 `DMA0` 仅有通道 **0..7**）；原 `Kconfig` 与 `p1-dma/defconfig` 硬编码 `CONFIG_BK7258_GC9D01_DMA_CHANNEL=11`，读 `DMACH(DMA_CTRL)` 直接越界访问 `0x45020300`。
 - **修复**：将 `Kconfig` 改为 `range 0 7` / `default 7`，`p1-dma/defconfig` 改为 `CONFIG_BK7258_GC9D01_DMA_CHANNEL=7`（`p1_dma` v7）。
 - **验证**：真机输出 `1234`，无 HardFault，`checker` **740 ms**、`rgb` 平均 **746.7 ms**（对比轮询 **1,250 ms**，**提速 1.69× / 耗时下降 40.8%**）。
+
+## E010：V4L2 `VIDIOC_REQBUFS` 失败（多帧连续分配超单槽上限）
+- **现象**：`bk_camtest single -f uyvy` 握手 `driver=GC2145 caps=0x4000001` 与 `S_PARM 1/20 rc=0` 均成功，但在 `REQBUFS` 返回失败。
+- **根因**：NuttX `video_reqbufs` 一次调用 `alloc_buf(align, nbufs * bufsize)` 申请 `2 × 614,400 = 1,228,800 B`，而初版 `bk7258_camera_psram_alloc()` 限制了单次 ≤ `614,400 B`（单帧大小）。
+- **修复**：将 `bk7258_camera_psram_alloc()` 改为覆盖完整 `5.4 MB` `PSRAM_MEM_SLAB_DISPLAY`（`0x60190000..0x60700000`）的 32 B 对齐分配器。
+- **验证**：`p2_cam` v2 通过 `REQBUFS`、`mmap`、`STREAMON`、`DQBUF`，`bytesused=614400`，`stream -c 3 -q` 达成 `ok=3 error_flags=0 timeouts=0 fps=16.666`。
+
+## E011：CP-only openVela 未初始化 PSRAM 导致摄像头像素全 `0`
+- **现象**：`p2_cam` v2 `bk_camtest` 抓帧返回 `bytesused=614400` 且 `16.666 fps` 无超时，但 `Y min=0 max=0 mean=0.000 nonzero=0.000%`（无 HardFault）。
+- **根因**：原厂 SDK 在 `driver_init()` 中调用 `bk_psram_init()`；openVela CP-only 未初始化 PSRAM 控制器时，读写 `0x60190000` 不触发 Fault 但恒读回 `0x00`。
+- **修复**：按 `bk_avdk_smp`（`psram_driver.c` / `psram_hal.c` / `psram_ll_macro_def.h`）在 `bk7258_camera_plat.c` 中实现最小 `bk7258_psram_ensure_init()`（先探测读写，未就绪再拉起 `SYS_ANA_REG13` 1.95V LDO + `AHBP` + 80/120 MHz + `APS6408L`/`APS128XXO_OB9`/`W955D8MKY` 初始化）。
+- **验证**：`p2_cam` v3 真机实测 `Y min=12 max=254 mean=104.488 nonzero=100.000%`，`[PASS] bk_camtest single`。
+
+## E012：W7 `preview_e2e` 首次联调无输出且单帧耗时达 `5.89–7.00 s`
+- **现象**：`preview_e2e` 与 `bk_camtest` 不一致（缺少 `O_NONBLOCK`、`V4L2_BUF_MODE_FIFO`、`S_PARM` 先于 `S_FMT`、`poll()` 超时及 `setvbuf(_IONBF)`），初版串口看似“卡死”且暗环境下中心像素偏暗。
+- **修复**：对齐 `bk_camtest` 调用顺序并加入无缓冲逐阶段日志（`w7_e2e` v3）。
+- **实测结果**：`f=1 bytes=614400 t1_t2=4220000us conv=1960000us lcd=820000us e2e=7000000us px0=0x0041`、`f=2 t1_t2=3120000us conv=1950000us lcd=820000us e2e=5890000us px0=0x0841`。软件 `UYVY→RGB565` 转换占用 **`1.95 s/帧`**，为下一阶段首要优化瓶颈。

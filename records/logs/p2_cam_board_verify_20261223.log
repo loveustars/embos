@@ -1,0 +1,47 @@
+
+=== uname -a ===
+u[?25l[1D[Ku[?25hn[?25l[2D[Kun[?25ha[?25l[3D[Kuna[?25hm[?25l[4D[Kunam[?25he[?25l[5D[Kuname[?25h [?25l[6D[Kuname [?25h-[?25l[7D[Kuname -[?25ha[?25l[8D[Kuname -a[?25h
+NuttX 0.0.0 f882c6da3b-dirty Dec 23 2026 22:29:03 arm bk7258-devkit
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+=== ls /dev ===
+l[?25l[1D[Kl[?25hs[?25l[2D[Kls[?25h [?25l[3D[Kls [?25h/[?25l[4D[Kls /[?25hd[?25l[5D[Kls /d[?25he[?25l[6D[Kls /de[?25hv[?25l[7D[Kls /dev[?25h
+/dev:
+ console
+ lcd0
+ null
+ ttyS0
+ video0
+ zero
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+=== help ===
+h[?25l[1D[Kh[?25he[?25l[2D[Khe[?25hl[?25l[3D[Khel[?25hp[?25l[4D[Khelp[?25h
+help usage:  help [-v] [<cmd>]
+
+    .           cd          exit        mount       source      uptime      
+    [           cp          expr        mv          test        usleep      
+    ?           cmp         false       printf      time        watch       
+    alias       dirname     help        pwd         true        xd          
+    unalias     dd          hexdump     rm          truncate    
+    basename    dmesg       kill        rmdir       uname       
+    break       echo        ls          set         umount      
+    cat         exec        mkdir       sleep       unset       
+
+Builtin Apps:
+    nsh           sh            bk_camtest    lcd_demo      
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+=== free ===
+f[?25l[1D[Kf[?25hr[?25l[2D[Kfr[?25he[?25l[3D[Kfre[?25he[?25l[4D[Kfree[?25h
+nsh: free: command not found
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+=== bk_camtest ===
+b[?25l[1D[Kb[?25hk[?25l[2D[Kbk[?25h_[?25l[3D[Kbk_[?25hc[?25l[4D[Kbk_c[?25ha[?25l[5D[Kbk_ca[?25hm[?25l[6D[Kbk_cam[?25ht[?25l[7D[Kbk_camt[?25he[?25l[8D[Kbk_camte[?25hs[?25l[9D[Kbk_camtes[?25ht[?25l[10D[Kbk_camtest[?25h
+bk_camtest [3:100]
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hbk_camtest single|stream|neg|stress [-d DEV] [-w W] [-h H]
+  [-f yuyv|uyvy|rgb565] [-b 1..4] [-m mmap|userptr] [-c N] [-t MS]
+  [-r FPS (1..120, default 20)] [-q (stream summary only)]
+  BK7258 GC2145: use -f uyvy (default: yuyv)
