@@ -1,0 +1,920 @@
+From 9c74cf5f8b0bb779cb8e136502ee7dfc9abf164c Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sat, 19 Dec 2026 21:15:33 +0800
+Subject: [PATCH] [bk7258] Bring up CP IRQ, scheduler tick and UART0 console
+
+---
+ .../bk7258-devkit/configs/nsh/defconfig       |   3 +
+ boards/bk7258/bk7258-devkit/scripts/ld.script |  10 +-
+ chips/bk7258/CMakeLists.txt                   |   7 +-
+ chips/bk7258/beken_head.S                     |  71 +++----
+ chips/bk7258/beken_irq.c                      | 163 +++++++++++++++
+ chips/bk7258/beken_lowputc.c                  |  50 ++++-
+ chips/bk7258/beken_start.c                    |  35 ++--
+ chips/bk7258/beken_timerisr.c                 |  57 ++++++
+ chips/bk7258/beken_uart.c                     | 189 ++++++++++++++++++
+ chips/bk7258/bk7258_gc9d01.c                  |  54 ++++-
+ chips/bk7258/bk7258_lcdspi.c                  |  10 +-
+ chips/bk7258/chip.h                           |  12 +-
+ 12 files changed, 585 insertions(+), 76 deletions(-)
+ create mode 100644 chips/bk7258/beken_irq.c
+ create mode 100644 chips/bk7258/beken_timerisr.c
+ create mode 100644 chips/bk7258/beken_uart.c
+
+diff --git a/boards/bk7258/bk7258-devkit/configs/nsh/defconfig b/boards/bk7258/bk7258-devkit/configs/nsh/defconfig
+index b91ff8b..f6180d8 100644
+--- a/boards/bk7258/bk7258-devkit/configs/nsh/defconfig
++++ b/boards/bk7258/bk7258-devkit/configs/nsh/defconfig
+@@ -11,6 +11,7 @@ CONFIG_ARCH_CHIP_CUSTOM=y
+ CONFIG_ARCH_CHIP_CUSTOM_DIR="../vendor/beken/chips/bk7258"
+ CONFIG_ARCH_CHIP_CUSTOM_DIR_RELPATH=y
+ CONFIG_ARCH_CHIP_CUSTOM_NAME="bk7258"
++CONFIG_ARCH_INTERRUPTSTACK=2048
+ CONFIG_BK7258_EARLY_SERIAL=y
+ CONFIG_BUILTIN=y
+ CONFIG_IDLETHREAD_STACKSIZE=2048
+@@ -20,3 +21,5 @@ CONFIG_RAM_SIZE=199424
+ CONFIG_SYSTEM_NSH=y
+ CONFIG_NSH_CONSOLE=y
+ CONFIG_NSH_BUILTIN_APPS=y
++CONFIG_SERIAL=y
++CONFIG_USEC_PER_TICK=1000
+diff --git a/boards/bk7258/bk7258-devkit/scripts/ld.script b/boards/bk7258/bk7258-devkit/scripts/ld.script
+index c8e4183..d428a8b 100644
+--- a/boards/bk7258/bk7258-devkit/scripts/ld.script
++++ b/boards/bk7258/bk7258-devkit/scripts/ld.script
+@@ -26,7 +26,7 @@ MEMORY
+   RAM   (rwx) : ORIGIN = 0x2806ec00, LENGTH = 0x00030b00
+ }
+ 
+-__StackTop = ORIGIN(RAM) + LENGTH(RAM); /* 0x2809f700 */
++__CpRamEnd = ORIGIN(RAM) + LENGTH(RAM); /* 0x2809f700 */
+ 
+ SECTIONS
+ {
+@@ -69,5 +69,11 @@ SECTIONS
+     _ebss = .;
+   } > RAM
+ 
+-  ASSERT(_ebss < __StackTop, "ERROR: BSS overflows CP_RAM before PWR_MNG!")
++  .idle_stack (NOLOAD) :
++  {
++    . = ALIGN(8);
++    KEEP(*(.idle_stack))
++  } > RAM
++
++  ASSERT(__StackTop < __CpRamEnd, "ERROR: no CP heap remains before PWR_MNG")
+ }
+diff --git a/chips/bk7258/CMakeLists.txt b/chips/bk7258/CMakeLists.txt
+index 03b4135..4a7bd2e 100644
+--- a/chips/bk7258/CMakeLists.txt
++++ b/chips/bk7258/CMakeLists.txt
+@@ -1,9 +1,12 @@
+-# AI-assisted: BK7258 CMakeLists.txt 骨架（P0 最小启动文件）
++# AI-assisted: BK7258 CP startup and peripheral sources.
+ if(CONFIG_ARCH_CHIP_BK7258)
+   set(SRCS
+       beken_head.S
++      beken_irq.c
+       beken_lowputc.c
+-      beken_start.c)
++      beken_start.c
++      beken_timerisr.c
++      beken_uart.c)
+ 
+   target_sources(arch PRIVATE ${SRCS})
+ 
+diff --git a/chips/bk7258/beken_head.S b/chips/bk7258/beken_head.S
+index 064fc7e..facfdcd 100644
+--- a/chips/bk7258/beken_head.S
++++ b/chips/bk7258/beken_head.S
+@@ -9,34 +9,27 @@
+     .arch      armv8-m.main
+     .thumb
+ 
+-    .macro vector_entry handler
+-    .long \handler + 1
+-    .endm
+-
+     .section .vectors, "a"
+     .align 9                       /* 512-byte alignment required by BK7258 .ld */
+     .globl __Vectors
+ __Vectors:
+-    .long __StackTop               /* Initial MSP (0x2809f700 on CP) */
+-    vector_entry Reset_Handler
+-    vector_entry NMI_Handler
+-    vector_entry HardFault_Handler
+-    vector_entry MemManage_Handler
+-    vector_entry BusFault_Handler
+-    vector_entry UsageFault_Handler
+-    vector_entry SecureFault_Handler
++    .long __CpRamEnd               /* MSP used by the CP boot handoff */
++    .long Reset_Handler
++    .rept 6
++    .long exception_common
++    .endr
+     .long 0
+     .long 0
+     .long 0
+-    vector_entry SVC_Handler
+-    vector_entry DebugMon_Handler
++    .long exception_common        /* SVCall */
++    .long exception_common        /* Debug monitor */
+     .long 0
+-    vector_entry PendSV_Handler
+-    vector_entry SysTick_Handler
++    .long exception_common        /* PendSV */
++    .long exception_common        /* SysTick */
+ 
+-    /* External IRQs (mapped via icu_map.h; to be wired by IRQ owner) */
++    /* Both CP ICU groups route to the NuttX context-saving entry. */
+     .rept BK7258_NR_IRQS
+-    vector_entry Default_Handler
++    .long exception_common
+     .endr
+ 
+     /* NOTE: Intentionally NO BK7236N magic word (0x32374b42 / 0x004E3633). */
+@@ -48,14 +41,28 @@ __Vectors:
+     .type Reset_Handler, %function
+ Reset_Handler:
+     cpsid i
++    movs r0, #0
++    msr  control, r0
++    msr  basepri, r0
++    msr  msplim, r0
++    isb  sy
+ 
+-    /* Ensure MSP points to verified top of CP_RAM before PWR_MNG (0x2809f700) */
++    /* Use the linker's reserved idle stack before invoking any C code. */
+     ldr  r0, =__StackTop
+     msr  msp, r0
+ 
+-    /* Early marker 'A': entered Reset_Handler with MSP set */
++    /* VTOR must point to the NuttX vectors before entering the kernel. */
++    ldr  r0, =0xe000ed08
++    ldr  r1, =__Vectors
++    str  r1, [r0]
++    dsb  sy
++    isb  sy
++
++#ifdef CONFIG_BK7258_EARLY_SERIAL
++    bl   bk7258_uart0_configure
+     movs r0, #'A'
+     bl   bk7258_early_putc
++#endif
+ 
+     /* Copy .data section from Flash (_eronly) to RAM (_sdata.._edata) */
+     ldr  r0, =_eronly
+@@ -88,22 +95,8 @@ Reset_Handler:
+     .global __start
+     .thumb_set __start, Reset_Handler
+ 
+-    .macro def_irq_handler name
+-    .align 1
+-    .thumb_func
+-    .weak \name
+-    \name:
+-    b .
+-    .endm
+-
+-    def_irq_handler NMI_Handler
+-    def_irq_handler HardFault_Handler
+-    def_irq_handler MemManage_Handler
+-    def_irq_handler BusFault_Handler
+-    def_irq_handler UsageFault_Handler
+-    def_irq_handler SecureFault_Handler
+-    def_irq_handler SVC_Handler
+-    def_irq_handler DebugMon_Handler
+-    def_irq_handler PendSV_Handler
+-    def_irq_handler SysTick_Handler
+-    def_irq_handler Default_Handler
++    .section .idle_stack, "aw", %nobits
++    .balign 8
++    .space CONFIG_IDLETHREAD_STACKSIZE
++    .global __StackTop
++__StackTop:
+diff --git a/chips/bk7258/beken_irq.c b/chips/bk7258/beken_irq.c
+new file mode 100644
+index 0000000..6f07ce0
+--- /dev/null
++++ b/chips/bk7258/beken_irq.c
+@@ -0,0 +1,163 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: CP ICU gates and NuttX Armv8-M interrupt dispatch. */
++
++#include <nuttx/config.h>
++#include <nuttx/irq.h>
++#include <nuttx/spinlock.h>
++
++#include <errno.h>
++#include <stdint.h>
++
++#include "arm_internal.h"
++#include "chip.h"
++#include "nvic.h"
++
++extern const uint8_t __Vectors[];
++
++static int bk7258_irq_priority(int irq, int priority);
++
++static uint32_t bk7258_exception_enable_bit(int irq)
++{
++  switch (irq)
++    {
++      case NVIC_IRQ_MEMFAULT:
++        return NVIC_SYSHCON_MEMFAULTENA;
++      case NVIC_IRQ_BUSFAULT:
++        return NVIC_SYSHCON_BUSFAULTENA;
++      case NVIC_IRQ_USAGEFAULT:
++        return NVIC_SYSHCON_USGFAULTENA;
++      default:
++        return 0;
++    }
++}
++
++void up_irqinitialize(void)
++{
++  const uint32_t default_priority = 0x01010101u *
++                                    NVIC_SYSH_PRIORITY_DEFAULT;
++
++  putreg32((uintptr_t)__Vectors, NVIC_VECTAB);
++  putreg32(0, NVIC_SYSTICK_CTRL);
++  putreg32(NVIC_INTCTRL_PENDSVCLR | NVIC_INTCTRL_PENDSTCLR, NVIC_INTCTRL);
++
++  for (unsigned int bank = 0; bank < BK7258_NR_IRQS / 32; bank++)
++    {
++      putreg32(0, BK7258_SYS_CPU0_IRQ_ENABLE + 4u * bank);
++      putreg32(UINT32_MAX, NVIC_IRQ_CLEAR(bank * 32));
++      putreg32(UINT32_MAX, NVIC_IRQ_CLRPEND(bank * 32));
++    }
++
++  for (unsigned int i = 0; i < BK7258_NR_IRQS / 4; i++)
++    {
++      putreg32(default_priority, NVIC_IRQ0_3_PRIORITY + 4u * i);
++    }
++
++  putreg32(default_priority, NVIC_SYSH4_7_PRIORITY);
++  putreg32(default_priority, NVIC_SYSH8_11_PRIORITY);
++  putreg32(default_priority, NVIC_SYSH12_15_PRIORITY);
++  bk7258_irq_priority(NVIC_IRQ_SVCALL, NVIC_SYSH_SVCALL_PRIORITY);
++  bk7258_irq_priority(NVIC_IRQ_PENDSV, NVIC_SYSH_PRIORITY_MIN);
++
++  irq_attach(NVIC_IRQ_SVCALL, arm_svcall, NULL);
++  irq_attach(NVIC_IRQ_HARDFAULT, arm_hardfault, NULL);
++  irq_attach(NVIC_IRQ_MEMFAULT, arm_memfault, NULL);
++  irq_attach(NVIC_IRQ_BUSFAULT, arm_busfault, NULL);
++  irq_attach(NVIC_IRQ_USAGEFAULT, arm_usagefault, NULL);
++#ifdef CONFIG_ARCH_ARMV8M
++  irq_attach(NVIC_IRQ_SECUREFAULT, arm_securefault, NULL);
++#endif
++
++  UP_DSB();
++  UP_ISB();
++#ifndef CONFIG_SUPPRESS_INTERRUPTS
++  up_irq_enable();
++#endif
++}
++
++static void bk7258_irq_gate(int irq, bool enable)
++{
++  irqstate_t flags = up_irq_save();
++
++  if (irq >= NVIC_IRQ_FIRST && irq < NR_IRQS)
++    {
++      unsigned int line = irq - NVIC_IRQ_FIRST;
++      unsigned int bank = line / 32;
++      uint32_t bit = 1u << (line % 32);
++      uintptr_t gate = BK7258_SYS_CPU0_IRQ_ENABLE + 4u * bank;
++      if (enable)
++        {
++          putreg32(getreg32(gate) | bit, gate);
++          putreg32(bit, NVIC_IRQ_ENABLE(line));
++        }
++      else
++        {
++          putreg32(bit, NVIC_IRQ_CLEAR(line));
++          putreg32(getreg32(gate) & ~bit, gate);
++        }
++    }
++  else if (irq == NVIC_IRQ_SYSTICK)
++    {
++      uint32_t regval = getreg32(NVIC_SYSTICK_CTRL);
++      uint32_t bit = NVIC_SYSTICK_CTRL_TICKINT;
++      putreg32(enable ? regval | bit : regval & ~bit, NVIC_SYSTICK_CTRL);
++    }
++  else
++    {
++      uint32_t bit = bk7258_exception_enable_bit(irq);
++      if (bit != 0)
++        {
++          uint32_t regval = getreg32(NVIC_SYSHCON);
++          putreg32(enable ? regval | bit : regval & ~bit, NVIC_SYSHCON);
++        }
++    }
++
++  UP_DSB();
++  up_irq_restore(flags);
++}
++
++void up_enable_irq(int irq)
++{
++  bk7258_irq_gate(irq, true);
++}
++
++void up_disable_irq(int irq)
++{
++  bk7258_irq_gate(irq, false);
++}
++
++static int bk7258_irq_priority(int irq, int priority)
++{
++  if (priority < 0 || priority > NVIC_SYSH_PRIORITY_MIN)
++    {
++      return -EINVAL;
++    }
++
++  if (irq >= NVIC_IRQ_FIRST && irq < NR_IRQS)
++    {
++      putreg8(priority, NVIC_IRQ0_3_PRIORITY + irq - NVIC_IRQ_FIRST);
++    }
++  else if (irq >= NVIC_IRQ_MEMFAULT && irq < NVIC_IRQ_FIRST)
++    {
++      putreg8(priority, NVIC_SYSH4_7_PRIORITY + irq - NVIC_IRQ_MEMFAULT);
++    }
++  else
++    {
++      return -EINVAL;
++    }
++
++  return 0;
++}
++
++#ifdef CONFIG_ARCH_IRQPRIO
++int up_prioritize_irq(int irq, int priority)
++{
++  return bk7258_irq_priority(irq, priority);
++}
++#endif
++
++void arm_ack_irq(int irq)
++{
++  /* The NVIC accepts the pending exception on entry. The driver
++   * acknowledges its own device so a new IRQ is retained.
++   */
++}
+diff --git a/chips/bk7258/beken_lowputc.c b/chips/bk7258/beken_lowputc.c
+index bf696d0..46e395d 100644
+--- a/chips/bk7258/beken_lowputc.c
++++ b/chips/bk7258/beken_lowputc.c
+@@ -1,6 +1,6 @@
+ /****************************************************************************
+  * vendor/beken/chips/bk7258/beken_lowputc.c
+- * AI-assisted: BK7258 UART0 早期轮询输出（A/B/C 打点用，不依赖堆/任务/中断），待真机验证
++ * AI-assisted: BK7258 CP UART0 setup and early polled output.
+  ****************************************************************************/
+ 
+ #include <stdint.h>
+@@ -9,10 +9,47 @@
+ #define getreg32(a)     (*(volatile uint32_t *)(a))
+ #define putreg32(v, a)  (*(volatile uint32_t *)(a) = (v))
+ 
+-/* Assumes Bootloader has already configured UART0 clocks & pins (115200 8N1).
+- * TODO: add explicit clock/pin/baud setup if Bootloader leaves UART0 disabled.
++/* BK7258 AVDK sys_reg.h, gpio_map.h and uart_struct.h.
++ * RX GPIO10 and TX GPIO11 both use alternate function zero.
+  */
+ 
++#define UART0_CLKSEL      (7u << 8)
++#define UART0_CLKEN       (1u << 2)
++#define UART0_GPIO_MUX    (BK7258_SYS_REG_BASE + 0xc4)
++#define UART0_MUX_MASK    (0xffu << 8)
++#define GPIO_ALTERNATE    (1u << 6)
++#define GPIO_OUTPUT_OFF   (1u << 3)
++#define GPIO_PULL_UP      ((1u << 4) | (1u << 5))
++#define UART_GLB          0x08
++#define UART_CONFIG       0x10
++#define UART_FIFO_CONFIG  0x14
++#define UART_IRQ_ENABLE   0x20
++#define UART_IRQ_STATUS   0x24
++#define UART_CONFIG_8N1   ((3u << 3) | 3u)
++#define UART_DIVISOR      (26000000u / 115200u - 1u)
++
++void bk7258_uart0_configure(void)
++{
++  const uintptr_t base = BK7258_UART0_REG_BASE;
++
++  putreg32(getreg32(BK7258_SYS_CLOCK_SELECT) & ~UART0_CLKSEL,
++           BK7258_SYS_CLOCK_SELECT);
++  putreg32(getreg32(BK7258_SYS_CLOCK_ENABLE) | UART0_CLKEN,
++           BK7258_SYS_CLOCK_ENABLE);
++  putreg32(getreg32(UART0_GPIO_MUX) & ~UART0_MUX_MASK, UART0_GPIO_MUX);
++  putreg32(GPIO_ALTERNATE | GPIO_OUTPUT_OFF | GPIO_PULL_UP,
++           BK7258_GPIO_REG_BASE + 10u * 4);
++  putreg32(GPIO_ALTERNATE | GPIO_OUTPUT_OFF,
++           BK7258_GPIO_REG_BASE + 11u * 4);
++
++  putreg32(0, base + UART_GLB);
++  putreg32(1, base + UART_GLB);
++  putreg32(0, base + UART_IRQ_ENABLE);
++  putreg32(0xff, base + UART_IRQ_STATUS);
++  putreg32((1u << 8) | 16u, base + UART_FIFO_CONFIG);
++  putreg32((UART_DIVISOR << 8) | UART_CONFIG_8N1, base + UART_CONFIG);
++}
++
+ void bk7258_early_putc(char ch)
+ {
+   const uintptr_t status_reg = BK7258_UART0_REG_BASE +
+@@ -21,9 +58,12 @@ void bk7258_early_putc(char ch)
+                                BK7258_UART_FIFO_PORT_OFF;
+   uint32_t guard = 100000;
+ 
+-  while (((getreg32(status_reg) & BK7258_UART_FIFO_WR_READY) == 0) &&
+-         (guard-- > 0))
++  while ((getreg32(status_reg) & BK7258_UART_FIFO_WR_READY) == 0)
+     {
++      if (guard-- == 0)
++        {
++          return;
++        }
+     }
+ 
+   putreg32((uint32_t)(uint8_t)ch, port_reg);
+diff --git a/chips/bk7258/beken_start.c b/chips/bk7258/beken_start.c
+index 227b2a6..d0670ac 100644
+--- a/chips/bk7258/beken_start.c
++++ b/chips/bk7258/beken_start.c
+@@ -3,29 +3,34 @@
+  * AI-assisted: BK7258 P0 最小启动入口（打点 B -> C -> nx_start），待真机验证
+  ****************************************************************************/
+ 
+-#include <stdint.h>
++#include <nuttx/config.h>
++#include <nuttx/init.h>
+ 
+-extern uintptr_t _ebss;
+-extern void bk7258_early_putc(char ch);
+-extern void bk7258_early_puts(const char *s);
+-extern void nx_start(void);
++#include <stdint.h>
+ 
+-#ifndef CONFIG_IDLETHREAD_STACKSIZE
+-#  define CONFIG_IDLETHREAD_STACKSIZE 2048
+-#endif
++#include "arm_internal.h"
++#include "chip.h"
+ 
+-const uintptr_t g_idle_topstack = (uintptr_t)&_ebss +
+-                                  CONFIG_IDLETHREAD_STACKSIZE;
++extern uint8_t __StackTop[];
++const uintptr_t g_idle_topstack = (uintptr_t)__StackTop;
+ 
+ void vela_start(void)
+ {
+-  /* Early marker 'B': stack ready in C context */
++#if CONFIG_ARCH_INTERRUPTSTACK > 7
++  arm_initialize_stack();
++#endif
++#ifdef CONFIG_ARCH_FPU
++  arm_fpuconfig();
++  UP_DSB();
++  UP_ISB();
++#endif
++#ifdef CONFIG_BK7258_EARLY_SERIAL
+   bk7258_early_putc('B');
+-
+-  /* TODO: initialize clocks, NVIC/ICU IRQs, Timer0 SysTick, and heap */
+-
+-  /* Early marker 'C': right before nx_start() */
+   bk7258_early_puts("C\n");
++#endif
+ 
++  /* NuttX owns heap creation, followed by IRQ, scheduler tick and serial
++   * initialization through the architecture callbacks.
++   */
+   nx_start();
+ }
+diff --git a/chips/bk7258/beken_timerisr.c b/chips/bk7258/beken_timerisr.c
+new file mode 100644
+index 0000000..94e9df2
+--- /dev/null
++++ b/chips/bk7258/beken_timerisr.c
+@@ -0,0 +1,57 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: CP TIMER0 channel 0 periodic scheduler tick. */
++
++#include <nuttx/config.h>
++#include <nuttx/arch.h>
++#include <nuttx/clock.h>
++#include <nuttx/irq.h>
++
++#include "arm_internal.h"
++#include "chip.h"
++#include "nvic.h"
++
++/* BK7258 AVDK timer_struct.h and sys_hal_timer_select_clock. The
++ * control register contains W1C interrupt status in bits 7 through 9.
++ */
++
++#define TIMER0_CLKEN       (1u << 4)
++#define TIMER0_XTAL        (1u << 20)
++#define TIMER0_GLB         (BK7258_TIMER0_REG_BASE + 0x08)
++#define TIMER0_RELOAD      (BK7258_TIMER0_REG_BASE + 0x10)
++#define TIMER0_CONTROL     (BK7258_TIMER0_REG_BASE + 0x1c)
++#define TIMER0_CH0_ENABLE  (1u << 0)
++#define TIMER0_CH0_PENDING (1u << 7)
++#define TIMER0_IRQ         (NVIC_IRQ_FIRST + BK7258_IRQ_TIMER0)
++
++static int bk7258_tick(int irq, void *context, void *arg)
++{
++  if ((getreg32(TIMER0_CONTROL) & TIMER0_CH0_PENDING) != 0)
++    {
++      putreg32(TIMER0_CH0_ENABLE | TIMER0_CH0_PENDING, TIMER0_CONTROL);
++      UP_DSB();
++      nxsched_process_timer();
++    }
++
++  return 0;
++}
++
++void up_timer_initialize(void)
++{
++  modifyreg32(BK7258_SYS_CLOCK_SELECT, 0, TIMER0_XTAL);
++  modifyreg32(BK7258_SYS_CLOCK_ENABLE, 0, TIMER0_CLKEN);
++  putreg32(1, TIMER0_GLB);
++
++  /* Channel 0 is owned by the scheduler, using the undivided 26 MHz
++   * crystal. Leave any pending status on the other channels alone.
++   */
++
++  putreg32(TIMER0_CH0_PENDING, TIMER0_CONTROL);
++  putreg32(26u * USEC_PER_TICK, TIMER0_RELOAD);
++  if (irq_attach(TIMER0_IRQ, bk7258_tick, NULL) < 0)
++    {
++      PANIC();
++    }
++
++  up_enable_irq(TIMER0_IRQ);
++  putreg32(TIMER0_CH0_ENABLE, TIMER0_CONTROL);
++}
+diff --git a/chips/bk7258/beken_uart.c b/chips/bk7258/beken_uart.c
+new file mode 100644
+index 0000000..8afe800
+--- /dev/null
++++ b/chips/bk7258/beken_uart.c
+@@ -0,0 +1,189 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: NuttX interrupt-driven CP UART0 console for BK7258. */
++
++#include <nuttx/config.h>
++#include <nuttx/irq.h>
++#include <nuttx/serial/serial.h>
++#include <nuttx/spinlock.h>
++
++#include <errno.h>
++
++#include "arm_internal.h"
++#include "chip.h"
++#include "nvic.h"
++
++#define UART0_IRQ        (NVIC_IRQ_FIRST + BK7258_IRQ_UART0)
++#define UART_IRQ_ENABLE  (BK7258_UART0_REG_BASE + 0x20)
++#define UART_IRQ_STATUS  (BK7258_UART0_REG_BASE + 0x24)
++#define UART_FIFO_STATUS (BK7258_UART0_REG_BASE + BK7258_UART_FIFO_STATUS_OFF)
++#define UART_FIFO_PORT   (BK7258_UART0_REG_BASE + BK7258_UART_FIFO_PORT_OFF)
++#define UART_RX_READY    (1u << 21)
++#define UART_TX_EMPTY    (1u << 17)
++
++#define UART_TX_REQUEST  (1u << 0)
++#define UART_RX_REQUEST  (1u << 1)
++#define UART_RX_ERRORS   (7u << 2)
++#define UART_RX_FINISH   (1u << 6)
++#define UART_RX_IRQS     (UART_RX_REQUEST | UART_RX_ERRORS | UART_RX_FINISH)
++
++static int bk7258_uart_setup(uart_dev_t *dev)
++{
++  /* The boot path leaves UART0 running at the fixed console settings. */
++  return 0;
++}
++
++static void bk7258_uart_shutdown(uart_dev_t *dev)
++{
++  putreg32(0, UART_IRQ_ENABLE);
++}
++
++static int bk7258_uart_isr(int irq, void *context, void *arg)
++{
++  uart_dev_t *dev = arg;
++
++  for (unsigned int pass = 0; pass < 16; pass++)
++    {
++      uint32_t pending = getreg32(UART_IRQ_STATUS) & getreg32(UART_IRQ_ENABLE);
++
++      if (pending == 0)
++        {
++          break;
++        }
++
++      putreg32(pending, UART_IRQ_STATUS);
++      if ((pending & UART_RX_IRQS) != 0)
++        {
++          uart_recvchars(dev);
++        }
++
++      if ((pending & UART_TX_REQUEST) != 0)
++        {
++          uart_xmitchars(dev);
++        }
++    }
++
++  return 0;
++}
++
++static int bk7258_uart_attach(uart_dev_t *dev)
++{
++  int ret = irq_attach(UART0_IRQ, bk7258_uart_isr, dev);
++
++  if (ret == 0)
++    {
++      up_enable_irq(UART0_IRQ);
++    }
++
++  return ret;
++}
++
++static void bk7258_uart_detach(uart_dev_t *dev)
++{
++  putreg32(0, UART_IRQ_ENABLE);
++  up_disable_irq(UART0_IRQ);
++  irq_detach(UART0_IRQ);
++}
++
++static int bk7258_uart_ioctl(struct file *filep, int cmd, unsigned long arg)
++{
++  return -ENOTTY;
++}
++
++static int bk7258_uart_receive(uart_dev_t *dev, unsigned int *status)
++{
++  *status = 0;
++  return (getreg32(UART_FIFO_PORT) >> 8) & 0xff;
++}
++
++static bool bk7258_uart_rxavailable(uart_dev_t *dev)
++{
++  return (getreg32(UART_FIFO_STATUS) & UART_RX_READY) != 0;
++}
++
++static void bk7258_uart_rxint(uart_dev_t *dev, bool enable)
++{
++  if (enable)
++    {
++      modifyreg32(UART_IRQ_ENABLE, 0, UART_RX_IRQS);
++    }
++  else
++    {
++      modifyreg32(UART_IRQ_ENABLE, UART_RX_IRQS, 0);
++    }
++}
++
++static void bk7258_uart_send(uart_dev_t *dev, int ch)
++{
++  putreg32((uint8_t)ch, UART_FIFO_PORT);
++}
++
++static bool bk7258_uart_txready(uart_dev_t *dev)
++{
++  return (getreg32(UART_FIFO_STATUS) & BK7258_UART_FIFO_WR_READY) != 0;
++}
++
++static bool bk7258_uart_txempty(uart_dev_t *dev)
++{
++  return (getreg32(UART_FIFO_STATUS) & UART_TX_EMPTY) != 0;
++}
++
++static void bk7258_uart_txint(uart_dev_t *dev, bool enable)
++{
++  irqstate_t flags = enter_critical_section();
++
++  if (enable)
++    {
++      modifyreg32(UART_IRQ_ENABLE, 0, UART_TX_REQUEST);
++      uart_xmitchars(dev);
++    }
++  else
++    {
++      modifyreg32(UART_IRQ_ENABLE, UART_TX_REQUEST, 0);
++    }
++
++  leave_critical_section(flags);
++}
++
++static const struct uart_ops_s g_uart_ops =
++{
++  .setup = bk7258_uart_setup,
++  .shutdown = bk7258_uart_shutdown,
++  .attach = bk7258_uart_attach,
++  .detach = bk7258_uart_detach,
++  .ioctl = bk7258_uart_ioctl,
++  .receive = bk7258_uart_receive,
++  .rxavailable = bk7258_uart_rxavailable,
++  .rxint = bk7258_uart_rxint,
++  .send = bk7258_uart_send,
++  .txready = bk7258_uart_txready,
++  .txempty = bk7258_uart_txempty,
++  .txint = bk7258_uart_txint,
++};
++
++static char g_uart_rx[256];
++static char g_uart_tx[256];
++
++static uart_dev_t g_uart =
++{
++  .recv = {.size = sizeof(g_uart_rx), .buffer = g_uart_rx},
++  .xmit = {.size = sizeof(g_uart_tx), .buffer = g_uart_tx},
++  .ops = &g_uart_ops,
++};
++
++void arm_serialinit(void)
++{
++#ifndef CONFIG_BK7258_EARLY_SERIAL
++  bk7258_uart0_configure();
++#endif
++  g_uart.isconsole = true;
++  uart_register("/dev/console", &g_uart);
++  uart_register("/dev/ttyS0", &g_uart);
++}
++
++void up_putc(int ch)
++{
++  irqstate_t flags = up_irq_save();
++
++  bk7258_early_putc(ch);
++  up_irq_restore(flags);
++}
+diff --git a/chips/bk7258/bk7258_gc9d01.c b/chips/bk7258/bk7258_gc9d01.c
+index ff84a3f..bdaa443 100644
+--- a/chips/bk7258/bk7258_gc9d01.c
++++ b/chips/bk7258/bk7258_gc9d01.c
+@@ -8,8 +8,10 @@
+ #include <nuttx/board.h>
+ #include <nuttx/lcd/lcd.h>
+ #include <nuttx/mutex.h>
++#include <nuttx/signal.h>
+ 
+ #include <errno.h>
++#include <time.h>
+ 
+ #include "bk7258_lcdspi.h"
+ 
+@@ -114,6 +116,33 @@ static int gc9d01_command(uint8_t cmd, const uint8_t *args, size_t count)
+   return ret;
+ }
+ 
++static int gc9d01_delay(unsigned int milliseconds)
++{
++  struct timespec delay =
++  {
++    .tv_sec = milliseconds / 1000,
++    .tv_nsec = (milliseconds % 1000) * 1000000L,
++  };
++  struct timespec remaining;
++  int ret;
++
++  /* The panel is registered after the scheduler tick starts. Its reset
++   * and sleep-out delays can therefore use the crystal-based timer.
++   */
++
++  do
++    {
++      ret = nxsig_nanosleep(&delay, &remaining);
++      if (ret == -EINTR)
++        {
++          delay = remaining;
++        }
++    }
++  while (ret == -EINTR);
++
++  return ret;
++}
++
+ static int gc9d01_window(uint8_t cmd, fb_coord_t start, fb_coord_t end)
+ {
+   uint8_t args[] = {start >> 8, start & 0xff, end >> 8, end & 0xff};
+@@ -404,27 +433,30 @@ int board_lcd_initialize(void)
+     }
+ 
+   bk7258_lcdspi_initialize();
+-  up_mdelay(10);
+-  bk7258_lcdspi_reset(true);
+-  up_mdelay(10);
+-  bk7258_lcdspi_reset(false);
+-  up_mdelay(120);
++  ret = gc9d01_delay(10);
++  if (ret == 0)
++    {
++      bk7258_lcdspi_reset(true);
++      ret = gc9d01_delay(10);
++    }
++
++  if (ret == 0)
++    {
++      bk7258_lcdspi_reset(false);
++      ret = gc9d01_delay(120);
++    }
+ 
+-  for (size_t i = 0; i < sizeof(g_init) / sizeof(g_init[0]); i++)
++  for (size_t i = 0; ret == 0 && i < sizeof(g_init) / sizeof(g_init[0]); i++)
+     {
+       const struct gc9d01_command_s *entry = &g_init[i];
+ 
+       if (entry->count == INIT_DELAY)
+         {
+-          up_mdelay(entry->args[0]);
++          ret = gc9d01_delay(entry->args[0]);
+         }
+       else
+         {
+           ret = gc9d01_command(entry->command, entry->args, entry->count);
+-          if (ret < 0)
+-            {
+-              break;
+-            }
+         }
+     }
+ 
+diff --git a/chips/bk7258/bk7258_lcdspi.c b/chips/bk7258/bk7258_lcdspi.c
+index 729aeff..212c145 100644
+--- a/chips/bk7258/bk7258_lcdspi.c
++++ b/chips/bk7258/bk7258_lcdspi.c
+@@ -3,6 +3,7 @@
+ 
+ #include <nuttx/config.h>
+ #include <nuttx/arch.h>
++#include <nuttx/clock.h>
+ #include <nuttx/spinlock.h>
+ 
+ #include <errno.h>
+@@ -143,6 +144,7 @@ static int lcd_qspi_send(const uint8_t *bytes, size_t len)
+   size_t header = len < 4 ? len : 4;
+   size_t payload = len - header;
+   uint32_t clear = QSPI_CMD_DONE | QSPI_CMD_FAIL;
++  clock_t start;
+ 
+   QSPI(QSPI_STATUS_CLEAR) = clear;
+   QSPI(QSPI_STATUS_CLEAR) = 0;
+@@ -156,9 +158,14 @@ static int lcd_qspi_send(const uint8_t *bytes, size_t len)
+       QSPI(QSPI_FIFO + i / 4) = lcd_pack(bytes + header + i, count);
+     }
+ 
++  start = clock_systime_ticks();
+   QSPI(QSPI_CMD_C_CFG2) = (payload << 2) | QSPI_CMD_START;
+ 
+-  for (unsigned int usec = 0; usec < QSPI_TIMEOUT_US; usec++)
++  /* Use the scheduler timer rather than inferring elapsed time from
++   * busy-loop iterations at an unmeasured CPU clock.
++   */
++
++  do
+     {
+       uint32_t status = QSPI(QSPI_STATUS);
+ 
+@@ -177,6 +184,7 @@ static int lcd_qspi_send(const uint8_t *bytes, size_t len)
+ 
+       up_udelay(1);
+     }
++  while (clock_systime_ticks() - start < USEC2TICK(QSPI_TIMEOUT_US) + 1);
+ 
+   QSPI(QSPI_FIFO_RESET) = QSPI_FIFO_RESET_BIT;
+   QSPI(QSPI_FIFO_RESET) = 0;
+diff --git a/chips/bk7258/chip.h b/chips/bk7258/chip.h
+index 7b3f17a..9f251aa 100644
+--- a/chips/bk7258/chip.h
++++ b/chips/bk7258/chip.h
+@@ -46,6 +46,10 @@
+ 
+ #define BK7258_SYS_REG_BASE         (0x44010000 + BK7258_ADDR_OFFSET)
+ #define BK7258_AON_PMU_REG_BASE     (0x44000000 + BK7258_ADDR_OFFSET)
++#define BK7258_GPIO_REG_BASE        (0x44000400 + BK7258_ADDR_OFFSET)
++#define BK7258_SYS_CLOCK_SELECT     (BK7258_SYS_REG_BASE + 0x20)
++#define BK7258_SYS_CLOCK_ENABLE     (BK7258_SYS_REG_BASE + 0x30)
++#define BK7258_SYS_CPU0_IRQ_ENABLE  (BK7258_SYS_REG_BASE + 0x80)
+ #define BK7258_TIMER0_REG_BASE      (0x44810000 + BK7258_ADDR_OFFSET)
+ #define BK7258_TIMER1_REG_BASE      (0x45800000 + BK7258_ADDR_OFFSET)
+ #define BK7258_UART0_REG_BASE       (0x44820000 + BK7258_ADDR_OFFSET)
+@@ -78,6 +82,12 @@
+ #define BK7258_IRQ_LCD              27
+ #define BK7258_IRQ_DMA2D            28
+ 
+-#define BK7258_NR_IRQS              64 /* TODO: verify exact max IRQ count from SDK */
++#define BK7258_NR_IRQS              64
++
++#if !defined(__ASSEMBLY__) && !defined(__ASSEMBLER__)
++void bk7258_uart0_configure(void);
++void bk7258_early_putc(char ch);
++void bk7258_early_puts(const char *s);
++#endif
+ 
+ #endif /* __VENDOR_BEKEN_CHIPS_BK7258_CHIP_H */
+-- 
+2.51.0.windows.1
+

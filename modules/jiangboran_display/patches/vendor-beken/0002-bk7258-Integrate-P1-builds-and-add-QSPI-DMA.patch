@@ -1,0 +1,644 @@
+From 018f6494a3b07a2068616180e6491fc620e8f061 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sat, 19 Dec 2026 21:00:55 +0800
+Subject: [PATCH] [bk7258] Integrate P1 builds and add QSPI DMA
+
+---
+ boards/bk7258/bk7258-devkit/CMakeLists.txt    |   9 +
+ .../bk7258-devkit/configs/nsh/defconfig       |  17 +-
+ .../bk7258-devkit/configs/p1-dma/defconfig    |   4 +
+ .../bk7258-devkit/configs/p1-poll/defconfig   |  11 ++
+ boards/bk7258/bk7258-devkit/scripts/ld.script |   1 +
+ .../bk7258-devkit/src/bk7258_lcd_bringup.c    |  27 +++
+ chips/bk7258/Kconfig                          |  20 +++
+ chips/bk7258/beken_head.S                     |   4 +
+ chips/bk7258/bk7258_gc9d01.c                  | 124 +++++++++----
+ chips/bk7258/bk7258_lcdspi.c                  | 170 +++++++++++++++++-
+ chips/bk7258/bk7258_lcdspi.h                  |   6 +
+ chips/bk7258/chip.h                           |   2 +
+ chips/bk7258/include/chip.h                   |  14 ++
+ chips/bk7258/include/irq.h                    |  13 ++
+ 14 files changed, 382 insertions(+), 40 deletions(-)
+ create mode 100644 boards/bk7258/bk7258-devkit/CMakeLists.txt
+ create mode 100644 boards/bk7258/bk7258-devkit/configs/p1-dma/defconfig
+ create mode 100644 boards/bk7258/bk7258-devkit/configs/p1-poll/defconfig
+ create mode 100644 boards/bk7258/bk7258-devkit/src/bk7258_lcd_bringup.c
+ create mode 100644 chips/bk7258/include/chip.h
+ create mode 100644 chips/bk7258/include/irq.h
+
+diff --git a/boards/bk7258/bk7258-devkit/CMakeLists.txt b/boards/bk7258/bk7258-devkit/CMakeLists.txt
+new file mode 100644
+index 0000000..9e88ed2
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/CMakeLists.txt
+@@ -0,0 +1,9 @@
++# SPDX-License-Identifier: Apache-2.0
++# AI-assisted: BK7258 DevKit CMake board and P1 late initialization.
++
++set_property(GLOBAL PROPERTY LD_SCRIPT
++             ${CMAKE_CURRENT_LIST_DIR}/scripts/ld.script)
++
++if(CONFIG_BK7258_GC9D01)
++  target_sources(board PRIVATE src/bk7258_lcd_bringup.c)
++endif()
+diff --git a/boards/bk7258/bk7258-devkit/configs/nsh/defconfig b/boards/bk7258/bk7258-devkit/configs/nsh/defconfig
+index 82a5ddf..b91ff8b 100644
+--- a/boards/bk7258/bk7258-devkit/configs/nsh/defconfig
++++ b/boards/bk7258/bk7258-devkit/configs/nsh/defconfig
+@@ -1,13 +1,22 @@
+ # AI-assisted: BK7258 DevKit P0 最小 NSH defconfig 骨架（待许世浩补齐 IRQ/Tick/Heap 后联调）
+ CONFIG_ARCH="arm"
+ CONFIG_ARCH_ARM=y
+-CONFIG_ARCH_ARMV8M=y
+-CONFIG_ARCH_CHIP="bk7258"
++CONFIG_ARCH_BOARD_CUSTOM=y
++CONFIG_ARCH_BOARD_CUSTOM_DIR="../vendor/beken/boards/bk7258/bk7258-devkit"
++CONFIG_ARCH_BOARD_CUSTOM_DIR_RELPATH=y
++CONFIG_ARCH_BOARD_CUSTOM_NAME="bk7258-devkit"
++CONFIG_ARCH_CHIP_ARM_CUSTOM=y
+ CONFIG_ARCH_CHIP_BK7258=y
+-CONFIG_ARCH_CORTEXM33=y
+-CONFIG_BOARD_CUSTOM=y
++CONFIG_ARCH_CHIP_CUSTOM=y
++CONFIG_ARCH_CHIP_CUSTOM_DIR="../vendor/beken/chips/bk7258"
++CONFIG_ARCH_CHIP_CUSTOM_DIR_RELPATH=y
++CONFIG_ARCH_CHIP_CUSTOM_NAME="bk7258"
+ CONFIG_BK7258_EARLY_SERIAL=y
++CONFIG_BUILTIN=y
+ CONFIG_IDLETHREAD_STACKSIZE=2048
++CONFIG_INIT_ENTRYPOINT="nsh_main"
++CONFIG_RAM_START=0x2806ec00
++CONFIG_RAM_SIZE=199424
+ CONFIG_SYSTEM_NSH=y
+ CONFIG_NSH_CONSOLE=y
+ CONFIG_NSH_BUILTIN_APPS=y
+diff --git a/boards/bk7258/bk7258-devkit/configs/p1-dma/defconfig b/boards/bk7258/bk7258-devkit/configs/p1-dma/defconfig
+new file mode 100644
+index 0000000..e7f2c28
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/configs/p1-dma/defconfig
+@@ -0,0 +1,4 @@
++#include "../p1-poll/defconfig"
++
++CONFIG_BK7258_GC9D01_DMA=y
++CONFIG_BK7258_GC9D01_DMA_CHANNEL=11
+diff --git a/boards/bk7258/bk7258-devkit/configs/p1-poll/defconfig b/boards/bk7258/bk7258-devkit/configs/p1-poll/defconfig
+new file mode 100644
+index 0000000..9395342
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/configs/p1-poll/defconfig
+@@ -0,0 +1,11 @@
++#include "../nsh/defconfig"
++
++CONFIG_BOARD_LATE_INITIALIZE=y
++CONFIG_LCD=y
++CONFIG_LCD_DEV=y
++CONFIG_LCD_MAXPOWER=1
++CONFIG_BK7258_GC9D01=y
++CONFIG_EXAMPLES_GC9D01_DEMO=y
++CONFIG_NSH_DISABLE_MKRD=y
++CONFIG_SCHED_CRITMONITOR=y
++CONFIG_SCHED_CRITMONITOR_MAXTIME_THREAD=0
+diff --git a/boards/bk7258/bk7258-devkit/scripts/ld.script b/boards/bk7258/bk7258-devkit/scripts/ld.script
+index ccae528..c8e4183 100644
+--- a/boards/bk7258/bk7258-devkit/scripts/ld.script
++++ b/boards/bk7258/bk7258-devkit/scripts/ld.script
+@@ -5,6 +5,7 @@
+ 
+ OUTPUT_FORMAT("elf32-littlearm", "elf32-bigarm", "elf32-littlearm")
+ ENTRY(Reset_Handler)
++EXTERN(Reset_Handler)
+ 
+ /* Verified from beken_genie/build/bk7258/beken_genie/bk7258/app.map
+  * Protected Flash areas (NOT mapped here):
+diff --git a/boards/bk7258/bk7258-devkit/src/bk7258_lcd_bringup.c b/boards/bk7258/bk7258-devkit/src/bk7258_lcd_bringup.c
+new file mode 100644
+index 0000000..84d1620
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/src/bk7258_lcd_bringup.c
+@@ -0,0 +1,27 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: Register the first panel after P0 scheduler initialization. */
++
++#include <nuttx/config.h>
++#include <nuttx/board.h>
++#include <nuttx/lcd/lcd_dev.h>
++
++#include <syslog.h>
++
++void board_late_initialize(void)
++{
++  int ret = board_lcd_initialize();
++
++  if (ret == 0)
++    {
++      ret = lcddev_register(0);
++      if (ret < 0)
++        {
++          board_lcd_uninitialize();
++        }
++    }
++
++  if (ret < 0)
++    {
++      syslog(LOG_ERR, "GC9D01: /dev/lcd0 setup failed: %d\n", ret);
++    }
++}
+diff --git a/chips/bk7258/Kconfig b/chips/bk7258/Kconfig
+index 8a28111..6055a6f 100644
+--- a/chips/bk7258/Kconfig
++++ b/chips/bk7258/Kconfig
+@@ -5,6 +5,7 @@ config ARCH_CHIP_BK7258
+ 	select ARCH_HAVE_MPU
+ 	select ARCH_HAVE_FPU
+ 	select ARCH_HAVE_LOWVECTORS
++	select ARCH_HAVE_CUSTOM_VECTORS
+ 	---help---
+ 		Beken BK7258 dual-core/SMP Armv8-M (Cortex-M33) SoC.
+ 
+@@ -31,4 +32,23 @@ config BK7258_GC9D01
+ 		board late initialization. Enable only where QSPI0 and the
+ 		display GPIOs are dedicated to this driver.
+ 
++config BK7258_GC9D01_DMA
++	bool "Use DMA0 for full-width GC9D01 updates"
++	depends on BK7258_GC9D01 && BK7258_SECURE
++	default n
++	---help---
++		Use a reserved DMA0 channel to write the QSPI0 memory window.
++		The board must expose the controller and the frame staging
++		buffer to DMA0. Command writes and partial-width updates
++		continue to use QSPI0 polling.
++
++if BK7258_GC9D01_DMA
++
++config BK7258_GC9D01_DMA_CHANNEL
++	int "Reserved DMA0 channel"
++	range 0 11
++	default 11
++
++endif
++
+ endif # ARCH_CHIP_BK7258
+diff --git a/chips/bk7258/beken_head.S b/chips/bk7258/beken_head.S
+index b955d0b..064fc7e 100644
+--- a/chips/bk7258/beken_head.S
++++ b/chips/bk7258/beken_head.S
+@@ -84,6 +84,10 @@ Reset_Handler:
+ 5:  b    5b
+     .size Reset_Handler, . - Reset_Handler
+ 
++    /* NuttX's CMake link command uses __start as the ELF entry. */
++    .global __start
++    .thumb_set __start, Reset_Handler
++
+     .macro def_irq_handler name
+     .align 1
+     .thumb_func
+diff --git a/chips/bk7258/bk7258_gc9d01.c b/chips/bk7258/bk7258_gc9d01.c
+index ed75141..ff84a3f 100644
+--- a/chips/bk7258/bk7258_gc9d01.c
++++ b/chips/bk7258/bk7258_gc9d01.c
+@@ -7,11 +7,9 @@
+ #include <nuttx/arch.h>
+ #include <nuttx/board.h>
+ #include <nuttx/lcd/lcd.h>
+-#include <nuttx/lcd/lcd_dev.h>
+ #include <nuttx/mutex.h>
+ 
+ #include <errno.h>
+-#include <syslog.h>
+ 
+ #include "bk7258_lcdspi.h"
+ 
+@@ -98,6 +96,12 @@ static bool g_initialized;
+ static int g_power;
+ static uint16_t g_run[PANEL_WIDTH];
+ 
++#ifdef CONFIG_BK7258_GC9D01_DMA
++#  define DMA_STAGE_ROWS 16
++static uint8_t g_dma_stage[DMA_STAGE_ROWS * PANEL_WIDTH * BYTES_PER_PIXEL]
++  __attribute__((aligned(32)));
++#endif
++
+ static int gc9d01_command(uint8_t cmd, const uint8_t *args, size_t count)
+ {
+   int ret = bk7258_lcdspi_write(false, &cmd, 1);
+@@ -117,14 +121,85 @@ static int gc9d01_window(uint8_t cmd, fb_coord_t start, fb_coord_t end)
+   return gc9d01_command(cmd, args, sizeof(args));
+ }
+ 
++static void gc9d01_pack(uint8_t *wire, const uint8_t *src, size_t row_bytes)
++{
++  /* BK7258 application buffers are little endian RGB565. The panel
++   * receives the high byte first. Byte loads permit unaligned input.
++   */
++
++  for (size_t i = 0; i < row_bytes; i += BYTES_PER_PIXEL)
++    {
++      wire[i] = src[i + 1];
++      wire[i + 1] = src[i];
++    }
++}
++
++#ifdef CONFIG_BK7258_GC9D01_DMA
++static int gc9d01_dma_rows(const uint8_t *buffer, size_t stride,
++                           size_t rows)
++{
++  const size_t row_bytes = PANEL_WIDTH * BYTES_PER_PIXEL;
++  int ret = bk7258_lcdspi_dma_begin();
++
++  if (ret < 0)
++    {
++      return ret;
++    }
++
++  while (rows > 0)
++    {
++      size_t count = rows < DMA_STAGE_ROWS ? rows : DMA_STAGE_ROWS;
++
++      for (size_t i = 0; i < count; i++)
++        {
++          gc9d01_pack(g_dma_stage + i * row_bytes, buffer + i * stride,
++                      row_bytes);
++        }
++
++      ret = bk7258_lcdspi_dma_write(g_dma_stage, count * row_bytes);
++      if (ret < 0)
++        {
++          break;
++        }
++
++      rows -= count;
++      if (rows > 0)
++        {
++          buffer += count * stride;
++        }
++    }
++
++  bk7258_lcdspi_dma_end();
++  return ret;
++}
++#endif
++
++static int gc9d01_poll_rows(const uint8_t *buffer, size_t stride,
++                            size_t row_bytes, size_t rows)
++{
++  uint8_t wire[PANEL_WIDTH * BYTES_PER_PIXEL];
++
++  for (size_t row = 0; row < rows; row++)
++    {
++      gc9d01_pack(wire, buffer + row * stride, row_bytes);
++      int ret = bk7258_lcdspi_write(true, wire, row_bytes);
++
++      if (ret < 0)
++        {
++          return ret;
++        }
++    }
++
++  return 0;
++}
++
+ static int gc9d01_putarea(struct lcd_dev_s *dev, fb_coord_t row_start,
+                           fb_coord_t row_end, fb_coord_t col_start,
+                           fb_coord_t col_end, const uint8_t *buffer,
+                           fb_coord_t stride)
+ {
+-  uint8_t wire[PANEL_WIDTH * BYTES_PER_PIXEL];
+-  unsigned int row;
+   size_t row_bytes;
++  size_t rows;
+   int ret;
+ 
+   if (buffer == NULL || row_start > row_end || row_end >= PANEL_HEIGHT ||
+@@ -134,6 +209,7 @@ static int gc9d01_putarea(struct lcd_dev_s *dev, fb_coord_t row_start,
+     }
+ 
+   row_bytes = (col_end - col_start + 1) * BYTES_PER_PIXEL;
++  rows = row_end - row_start + 1;
+   if (stride < row_bytes)
+     {
+       return -EINVAL;
+@@ -162,21 +238,18 @@ static int gc9d01_putarea(struct lcd_dev_s *dev, fb_coord_t row_start,
+       ret = gc9d01_command(RAM_WRITE, NULL, 0);
+     }
+ 
+-  for (row = row_start; row <= row_end && ret == 0; row++)
++  if (ret == 0)
+     {
+-      const uint8_t *src = buffer + (row - row_start) * (size_t)stride;
+-
+-      /* BK7258 application buffers are little endian RGB565. The panel
+-       * receives the high byte first. Byte loads permit unaligned input.
+-       */
+-
+-      for (size_t i = 0; i < row_bytes; i += BYTES_PER_PIXEL)
++#ifdef CONFIG_BK7258_GC9D01_DMA
++      if (row_bytes == PANEL_WIDTH * BYTES_PER_PIXEL)
+         {
+-          wire[i] = src[i + 1];
+-          wire[i + 1] = src[i];
++          ret = gc9d01_dma_rows(buffer, stride, rows);
++        }
++      else
++#endif
++        {
++          ret = gc9d01_poll_rows(buffer, stride, row_bytes, rows);
+         }
+-
+-      ret = bk7258_lcdspi_write(true, wire, row_bytes);
+     }
+ 
+   /* A successful return guarantees that the last pixel left QSPI0 (T4). */
+@@ -386,22 +459,3 @@ void board_lcd_uninitialize(void)
+       nxmutex_unlock(&g_lcd_lock);
+     }
+ }
+-
+-void board_late_initialize(void)
+-{
+-  int ret = board_lcd_initialize();
+-
+-  if (ret == 0)
+-    {
+-      ret = lcddev_register(0);
+-      if (ret < 0)
+-        {
+-          board_lcd_uninitialize();
+-        }
+-    }
+-
+-  if (ret < 0)
+-    {
+-      syslog(LOG_ERR, "GC9D01: /dev/lcd0 setup failed: %d\n", ret);
+-    }
+-}
+diff --git a/chips/bk7258/bk7258_lcdspi.c b/chips/bk7258/bk7258_lcdspi.c
+index 185ae7a..729aeff 100644
+--- a/chips/bk7258/bk7258_lcdspi.c
++++ b/chips/bk7258/bk7258_lcdspi.c
+@@ -3,7 +3,7 @@
+ 
+ #include <nuttx/config.h>
+ #include <nuttx/arch.h>
+-#include <nuttx/irq.h>
++#include <nuttx/spinlock.h>
+ 
+ #include <errno.h>
+ 
+@@ -58,12 +58,50 @@
+ #define QSPI_TIMEOUT_US     5000
+ #define QSPI_CHUNK_BYTES    128
+ 
++#ifdef CONFIG_BK7258_GC9D01_DMA
++#  define QSPI0_WINDOW      (0x64000000u + BK7258_ADDR_OFFSET)
++#  define QSPI_FORCE_CS     (1u << 6)
++#  define QSPI_DISABLE_SCK  (1u << 16)
++#  define QSPI_MAP_MODE     (1u << 22)
++#  define QSPI_FIFO_EMPTY   (1u << 16)
++
++#  define DMA0_BASE         (0x45020000u + BK7258_ADDR_OFFSET)
++#  define DMA_GLOBAL_CFG    0x02
++#  define DMA_CH_SECURE     0x04
++#  define DMA_CH_PRIV       0x05
++#  define DMA_CHANNEL       CONFIG_BK7258_GC9D01_DMA_CHANNEL
++#  define DMA_CH_BIT        (1u << DMA_CHANNEL)
++#  define DMA_CH_BASE       (0x10 + 0x10 * DMA_CHANNEL)
++#  define DMA_CTRL          0x00
++#  define DMA_DEST          0x01
++#  define DMA_SRC           0x02
++#  define DMA_REQ           0x07
++#  define DMA_STATUS        0x0c
++#  define DMA_ENABLE        (1u << 0)
++#  define DMA_WORD_WIDTH    ((2u << 4) | (2u << 6))
++#  define DMA_ADDR_INC      ((1u << 8) | (1u << 9))
++#  define DMA_SECURE_ATTR   ((1u << 20) | (1u << 21))
++#  define DMA_FINISHED      (1u << 18)
++#  define DMA_BUS_ERROR     (1u << 20)
++#  define DMA_REMAIN_MASK   0x1ffffu
++#  define DMA_WAIT_US       50000
++#  define DMA_MAX_BYTES     65536u
++#  define DMA_CACHE_ALIGN   32u
++#endif
++
+ #define REG32(base, index) \
+   (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (index)))
+ #define SYS(index)  REG32(BK7258_SYS_REG_BASE, index)
+ #define GPIO(pin)   REG32(GPIO_BASE, pin)
+ #define QSPI(index) REG32(QSPI0_BASE, index)
+ 
++#ifdef CONFIG_BK7258_GC9D01_DMA
++#  define DMA(index)   REG32(DMA0_BASE, index)
++#  define DMACH(index) DMA(DMA_CH_BASE + (index))
++
++static bool g_dma_fault;
++#endif
++
+ static void lcd_gpio_mux(unsigned int pin)
+ {
+   unsigned int shift = (pin % 8) * 4;
+@@ -197,3 +235,133 @@ int bk7258_lcdspi_write(bool data, const uint8_t *bytes, size_t len)
+ 
+   return 0;
+ }
++
++#ifdef CONFIG_BK7258_GC9D01_DMA
++int bk7258_lcdspi_dma_begin(void)
++{
++  irqstate_t flags;
++
++  if (g_dma_fault)
++    {
++      return -EIO;
++    }
++
++  flags = enter_critical_section();
++  if ((DMA(DMA_GLOBAL_CFG) & 1u) == 0)
++    {
++      /* Release the DMA controller's initial reset. Only change this
++       * channel's attributes and leave all other channels alone.
++       */
++
++      DMA(DMA_GLOBAL_CFG) |= 1u;
++    }
++
++  if ((DMACH(DMA_CTRL) & DMA_ENABLE) != 0)
++    {
++      leave_critical_section(flags);
++      return -EBUSY;
++    }
++
++  DMA(DMA_CH_SECURE) |= DMA_CH_BIT;
++  DMA(DMA_CH_PRIV) |= DMA_CH_BIT;
++  leave_critical_section(flags);
++
++  lcd_gpio_write(LCD_DC, true);
++  QSPI(QSPI_CMD_C_LOW) = 0;
++  QSPI(QSPI_CMD_C_HIGH) = 0;
++  QSPI(QSPI_CMD_C_CFG1) = 0;
++  QSPI(QSPI_CMD_C_CFG2) = 0;
++  QSPI(QSPI_CFG) |= QSPI_FORCE_CS | QSPI_MAP_MODE | QSPI_DISABLE_SCK;
++  return 0;
++}
++
++static int lcd_dma_wait(void)
++{
++  bool active = false;
++
++  for (unsigned int usec = 0; usec < DMA_WAIT_US; usec++)
++    {
++      uint32_t status = DMACH(DMA_STATUS);
++      bool enabled = (DMACH(DMA_CTRL) & DMA_ENABLE) != 0;
++
++      if ((status & DMA_BUS_ERROR) != 0)
++        {
++          return -EIO;
++        }
++
++      if ((status & DMA_FINISHED) != 0 ||
++          (active && !enabled && (status & DMA_REMAIN_MASK) == 0))
++        {
++          /* DMA completion covers the AHB writes. Leave CS asserted
++           * until the last serial bits have also left the controller.
++           */
++
++          up_udelay(15);
++          for (unsigned int i = 0; i < QSPI_TIMEOUT_US; i++)
++            {
++              uint32_t mask = QSPI_TX_BUSY | QSPI_FIFO_EMPTY;
++              if ((QSPI(QSPI_STATUS) & mask) == QSPI_FIFO_EMPTY)
++                {
++                  return 0;
++                }
++
++              up_udelay(1);
++            }
++
++          return -ETIMEDOUT;
++        }
++
++      active |= enabled;
++      up_udelay(1);
++    }
++
++  return -ETIMEDOUT;
++}
++
++int bk7258_lcdspi_dma_write(const uint8_t *bytes, size_t len)
++{
++  uintptr_t start = (uintptr_t)bytes;
++  int ret;
++
++  if (bytes == NULL || (start % DMA_CACHE_ALIGN) != 0 ||
++      len == 0 || len > DMA_MAX_BYTES || (len % sizeof(uint32_t)) != 0)
++    {
++      return -EINVAL;
++    }
++
++  up_clean_dcache(start, start + ((len + DMA_CACHE_ALIGN - 1) &
++                                   ~(DMA_CACHE_ALIGN - 1)));
++  UP_DSB();
++
++  DMACH(DMA_STATUS) = DMA_FINISHED | DMA_BUS_ERROR;
++  DMACH(DMA_SRC) = start;
++  DMACH(DMA_DEST) = QSPI0_WINDOW;
++
++  /* The SDK uses the DTCM/memory request for both ends. The destination
++   * is the QSPI0 AHB aperture in mapping mode.
++   */
++
++  DMACH(DMA_REQ) = DMA_SECURE_ATTR;
++  DMACH(DMA_CTRL) = ((uint32_t)(len - 1) << 16) |
++                    DMA_WORD_WIDTH | DMA_ADDR_INC | DMA_ENABLE;
++  ret = lcd_dma_wait();
++  DMACH(DMA_CTRL) = 0;
++  UP_DSB();
++  DMACH(DMA_STATUS) = DMA_FINISHED | DMA_BUS_ERROR;
++  if (ret < 0)
++    {
++      g_dma_fault = true;
++    }
++
++  return ret;
++}
++
++void bk7258_lcdspi_dma_end(void)
++{
++  QSPI(QSPI_CFG) &= ~(QSPI_FORCE_CS | QSPI_MAP_MODE | QSPI_DISABLE_SCK);
++  if (g_dma_fault)
++    {
++      lcd_qspi_enable();
++    }
++}
++#endif
+diff --git a/chips/bk7258/bk7258_lcdspi.h b/chips/bk7258/bk7258_lcdspi.h
+index b716654..47f9d05 100644
+--- a/chips/bk7258/bk7258_lcdspi.h
++++ b/chips/bk7258/bk7258_lcdspi.h
+@@ -17,4 +17,10 @@ void bk7258_lcdspi_reset(bool asserted);
+ void bk7258_lcdspi_backlight(bool enabled);
+ int bk7258_lcdspi_write(bool data, const uint8_t *bytes, size_t len);
+ 
++#ifdef CONFIG_BK7258_GC9D01_DMA
++int bk7258_lcdspi_dma_begin(void);
++int bk7258_lcdspi_dma_write(const uint8_t *bytes, size_t len);
++void bk7258_lcdspi_dma_end(void);
++#endif
++
+ #endif
+diff --git a/chips/bk7258/chip.h b/chips/bk7258/chip.h
+index 9ac8c04..7b3f17a 100644
+--- a/chips/bk7258/chip.h
++++ b/chips/bk7258/chip.h
+@@ -6,6 +6,8 @@
+ #ifndef __VENDOR_BEKEN_CHIPS_BK7258_CHIP_H
+ #define __VENDOR_BEKEN_CHIPS_BK7258_CHIP_H
+ 
++#include <nuttx/config.h>
++
+ #if !defined(__ASSEMBLY__) && !defined(__ASSEMBLER__)
+ #include <stdint.h>
+ #endif
+diff --git a/chips/bk7258/include/chip.h b/chips/bk7258/include/chip.h
+new file mode 100644
+index 0000000..64257c0
+--- /dev/null
++++ b/chips/bk7258/include/chip.h
+@@ -0,0 +1,14 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: Armv8-M chip header for the BK7258 custom CMake target. */
++
++#ifndef __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_CHIP_H
++#define __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_CHIP_H
++
++/* Use priorities on the Cortex-M33's mandatory three-bit grid. */
++
++#define NVIC_SYSH_PRIORITY_MIN      0xe0
++#define NVIC_SYSH_PRIORITY_DEFAULT  0x80
++#define NVIC_SYSH_PRIORITY_MAX      0x00
++#define NVIC_SYSH_PRIORITY_STEP     0x20
++
++#endif
+diff --git a/chips/bk7258/include/irq.h b/chips/bk7258/include/irq.h
+new file mode 100644
+index 0000000..307bc9c
+--- /dev/null
++++ b/chips/bk7258/include/irq.h
+@@ -0,0 +1,13 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: Vector numbers for the BK7258 P0 image. */
++
++#ifndef __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_IRQ_H
++#define __VENDOR_BEKEN_CHIPS_BK7258_INCLUDE_IRQ_H
++
++/* CP ICU GROUP0 and GROUP1 cover hardware interrupt indices 0-63.
++ * Cortex-M reserves the first 16 vector slots for core exceptions.
++ */
++
++#define NR_IRQS              (16 + 64)
++
++#endif
+-- 
+2.51.0.windows.1
+

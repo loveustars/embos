@@ -1,0 +1,696 @@
+From 308e57136f3c1dddf482fe7131f97a98a763147d Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sat, 19 Dec 2026 20:39:25 +0800
+Subject: [PATCH] [gc9d01] Add BK7258 single-panel QSPI polling driver
+
+---
+ chips/bk7258/CMakeLists.txt  |   4 +
+ chips/bk7258/Kconfig         |  11 +
+ chips/bk7258/bk7258_gc9d01.c | 407 +++++++++++++++++++++++++++++++++++
+ chips/bk7258/bk7258_lcdspi.c | 199 +++++++++++++++++
+ chips/bk7258/bk7258_lcdspi.h |  20 ++
+ 5 files changed, 641 insertions(+)
+ create mode 100644 chips/bk7258/bk7258_gc9d01.c
+ create mode 100644 chips/bk7258/bk7258_lcdspi.c
+ create mode 100644 chips/bk7258/bk7258_lcdspi.h
+
+diff --git a/chips/bk7258/CMakeLists.txt b/chips/bk7258/CMakeLists.txt
+index 66a9fb1..03b4135 100644
+--- a/chips/bk7258/CMakeLists.txt
++++ b/chips/bk7258/CMakeLists.txt
+@@ -6,4 +6,8 @@ if(CONFIG_ARCH_CHIP_BK7258)
+       beken_start.c)
+ 
+   target_sources(arch PRIVATE ${SRCS})
++
++  if(CONFIG_BK7258_GC9D01)
++    target_sources(arch PRIVATE bk7258_lcdspi.c bk7258_gc9d01.c)
++  endif()
+ endif()
+diff --git a/chips/bk7258/Kconfig b/chips/bk7258/Kconfig
+index 543bff5..8a28111 100644
+--- a/chips/bk7258/Kconfig
++++ b/chips/bk7258/Kconfig
+@@ -20,4 +20,15 @@ config BK7258_EARLY_SERIAL
+ 	bool "Enable early UART0 A/B/C boot markers"
+ 	default y
+ 
++config BK7258_GC9D01
++	bool "GC9D01 single-panel display on BK7258 DevKit"
++	depends on LCD_DEV && BOARD_LATE_INITIALIZE
++	depends on !FB_CMAP && !FB_HWCURSOR
++	default n
++	---help---
++		Enable the first panel on the Beken Genie BK7258 DevKit
++		using QSPI0 in single-wire mode. Register /dev/lcd0 during
++		board late initialization. Enable only where QSPI0 and the
++		display GPIOs are dedicated to this driver.
++
+ endif # ARCH_CHIP_BK7258
+diff --git a/chips/bk7258/bk7258_gc9d01.c b/chips/bk7258/bk7258_gc9d01.c
+new file mode 100644
+index 0000000..ed75141
+--- /dev/null
++++ b/chips/bk7258/bk7258_gc9d01.c
+@@ -0,0 +1,407 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* Copyright 2020-2021 Beken (panel initialization parameters).
++ * AI-assisted: NuttX GC9D01 device, display power and RGB565 writes.
++ */
++
++#include <nuttx/config.h>
++#include <nuttx/arch.h>
++#include <nuttx/board.h>
++#include <nuttx/lcd/lcd.h>
++#include <nuttx/lcd/lcd_dev.h>
++#include <nuttx/mutex.h>
++
++#include <errno.h>
++#include <syslog.h>
++
++#include "bk7258_lcdspi.h"
++
++#define PANEL_WIDTH       160
++#define PANEL_HEIGHT      160
++#define BYTES_PER_PIXEL   2
++#define RAM_WRITE         0x2c
++#define COL_ADDRESS       0x2a
++#define ROW_ADDRESS       0x2b
++#define DISPLAY_OFF       0x28
++#define DISPLAY_ON        0x29
++#define INIT_DELAY        0xff
++
++struct gc9d01_command_s
++{
++  uint8_t command;
++  uint8_t args[32];
++  uint8_t count;
++};
++
++/* Sequence from Beken bk_avdk_smp 398cab28,
++ * ap/components/bk_peripheral/src/lcd/spi/lcd_spi_gc9d01.c.
++ */
++
++static const struct gc9d01_command_s g_init[] =
++{
++  {0xFE, {0x00}, 0},
++  {0xEF, {0x00}, 0},
++  {0x80, {0xFF}, 1},
++  {0x81, {0xFF}, 1},
++  {0x82, {0xFF}, 1},
++  {0x83, {0xFF}, 1},
++  {0x84, {0xFF}, 1},
++  {0x85, {0xFF}, 1},
++  {0x86, {0xFF}, 1},
++  {0x87, {0xFF}, 1},
++  {0x88, {0xFF}, 1},
++  {0x89, {0xFF}, 1},
++  {0x8A, {0xFF}, 1},
++  {0x8B, {0xFF}, 1},
++  {0x8C, {0xFF}, 1},
++  {0x8D, {0xFF}, 1},
++  {0x8E, {0xFF}, 1},
++  {0x8F, {0xFF}, 1},
++  {0x3A, {0x05}, 1},
++  {0xEC, {0x01}, 1},
++  {0x74, {0x02, 0x0E, 0x00, 0x00, 0x00, 0x00, 0x00}, 7},
++  {0x98, {0x3E, 0x99, 0x3E}, 3},
++  {0xB5, {0x0D, 0x0D}, 2},
++  {0x60, {0x38, 0x0F, 0x79, 0x67}, 4},
++  {0x61, {0x38, 0x11, 0x79, 0x67}, 4},
++  {0x64, {0x38, 0x17, 0x71, 0x5F, 0x79, 0x67}, 6},
++  {0x65, {0x38, 0x13, 0x71, 0x5B, 0x79, 0x67}, 6},
++  {0x6A, {0x00, 0x00}, 2},
++  {0x6C, {0x22, 0x02, 0x22, 0x02, 0x22, 0x22, 0x50}, 7},
++  {0x6E, {0x03, 0x03, 0x01, 0x01, 0x00, 0x00, 0x0F, 0x0F,
++          0x0D, 0x0D, 0x0B, 0x0B, 0x09, 0x09, 0x00, 0x00,
++          0x00, 0x00, 0x0A, 0x0A, 0x0C, 0x0C, 0x0E, 0x0E,
++          0x10, 0x10, 0x00, 0x00, 0x02, 0x02, 0x04, 0x04}, 32},
++  {0xBF, {0x01}, 1},
++  {0xF9, {0x40}, 1},
++  {0x9B, {0x3B}, 1},
++  {0x93, {0x33, 0x7F, 0x00}, 3},
++  {0x7E, {0x30}, 1},
++  {0x70, {0x0D, 0x02, 0x08, 0x0D, 0x02, 0x08}, 6},
++  {0x71, {0x0D, 0x02, 0x08}, 3},
++  {0x91, {0x0E, 0x09}, 2},
++  {0xC3, {0x18}, 1},
++  {0xC4, {0x18}, 1},
++  {0xC9, {0x3C}, 1},
++  {0xF0, {0x13, 0x15, 0x04, 0x05, 0x01, 0x38}, 6},
++  {0xF2, {0x13, 0x15, 0x04, 0x05, 0x01, 0x34}, 6},
++  {0xF1, {0x4B, 0xB8, 0x7B, 0x34, 0x35, 0xEF}, 6},
++  {0xF3, {0x47, 0xB4, 0x72, 0x34, 0x35, 0xDA}, 6},
++  {0x36, {0x00}, 1},
++  {0x34, {0x00}, 0},
++  {0x11, {0x00}, 0},
++  {0x00, {0x78}, 0xFF},
++  {0x29, {0x00}, 0},
++};
++
++static mutex_t g_lcd_lock = NXMUTEX_INITIALIZER;
++static bool g_initialized;
++static int g_power;
++static uint16_t g_run[PANEL_WIDTH];
++
++static int gc9d01_command(uint8_t cmd, const uint8_t *args, size_t count)
++{
++  int ret = bk7258_lcdspi_write(false, &cmd, 1);
++
++  if (ret == 0 && count > 0)
++    {
++      ret = bk7258_lcdspi_write(true, args, count);
++    }
++
++  return ret;
++}
++
++static int gc9d01_window(uint8_t cmd, fb_coord_t start, fb_coord_t end)
++{
++  uint8_t args[] = {start >> 8, start & 0xff, end >> 8, end & 0xff};
++
++  return gc9d01_command(cmd, args, sizeof(args));
++}
++
++static int gc9d01_putarea(struct lcd_dev_s *dev, fb_coord_t row_start,
++                          fb_coord_t row_end, fb_coord_t col_start,
++                          fb_coord_t col_end, const uint8_t *buffer,
++                          fb_coord_t stride)
++{
++  uint8_t wire[PANEL_WIDTH * BYTES_PER_PIXEL];
++  unsigned int row;
++  size_t row_bytes;
++  int ret;
++
++  if (buffer == NULL || row_start > row_end || row_end >= PANEL_HEIGHT ||
++      col_start > col_end || col_end >= PANEL_WIDTH)
++    {
++      return -EINVAL;
++    }
++
++  row_bytes = (col_end - col_start + 1) * BYTES_PER_PIXEL;
++  if (stride < row_bytes)
++    {
++      return -EINVAL;
++    }
++
++  ret = nxmutex_lock(&g_lcd_lock);
++  if (ret < 0)
++    {
++      return ret;
++    }
++
++  if (!g_initialized)
++    {
++      nxmutex_unlock(&g_lcd_lock);
++      return -ENODEV;
++    }
++
++  ret = gc9d01_window(COL_ADDRESS, col_start, col_end);
++  if (ret == 0)
++    {
++      ret = gc9d01_window(ROW_ADDRESS, row_start, row_end);
++    }
++
++  if (ret == 0)
++    {
++      ret = gc9d01_command(RAM_WRITE, NULL, 0);
++    }
++
++  for (row = row_start; row <= row_end && ret == 0; row++)
++    {
++      const uint8_t *src = buffer + (row - row_start) * (size_t)stride;
++
++      /* BK7258 application buffers are little endian RGB565. The panel
++       * receives the high byte first. Byte loads permit unaligned input.
++       */
++
++      for (size_t i = 0; i < row_bytes; i += BYTES_PER_PIXEL)
++        {
++          wire[i] = src[i + 1];
++          wire[i + 1] = src[i];
++        }
++
++      ret = bk7258_lcdspi_write(true, wire, row_bytes);
++    }
++
++  /* A successful return guarantees that the last pixel left QSPI0 (T4). */
++
++  nxmutex_unlock(&g_lcd_lock);
++  return ret;
++}
++
++static int gc9d01_putrun(struct lcd_dev_s *dev, fb_coord_t row,
++                         fb_coord_t col, const uint8_t *buffer, size_t count)
++{
++  if (col >= PANEL_WIDTH || count == 0 || count > PANEL_WIDTH - col)
++    {
++      return -EINVAL;
++    }
++
++  return gc9d01_putarea(dev, row, row, col, col + count - 1,
++                        buffer, count * BYTES_PER_PIXEL);
++}
++
++static int gc9d01_getrun(struct lcd_dev_s *dev, fb_coord_t row,
++                         fb_coord_t col, uint8_t *buffer, size_t count)
++{
++  return -ENOSYS;
++}
++
++static int gc9d01_getvideo(struct lcd_dev_s *dev, struct fb_videoinfo_s *info)
++{
++  *info = (struct fb_videoinfo_s)
++    {
++      .fmt = FB_FMT_RGB16_565,
++      .xres = PANEL_WIDTH,
++      .yres = PANEL_HEIGHT,
++      .nplanes = 1,
++    };
++
++  return 0;
++}
++
++static int gc9d01_getplane(struct lcd_dev_s *dev, unsigned int plane,
++                           struct lcd_planeinfo_s *info)
++{
++  if (plane != 0)
++    {
++      return -EINVAL;
++    }
++
++  *info = (struct lcd_planeinfo_s)
++    {
++      .putrun = gc9d01_putrun,
++      .putarea = gc9d01_putarea,
++      .getrun = gc9d01_getrun,
++      .buffer = (uint8_t *)g_run,
++      .bpp = 16,
++      .dev = dev,
++    };
++
++  return 0;
++}
++
++static int gc9d01_getpower(struct lcd_dev_s *dev)
++{
++  int ret = nxmutex_lock(&g_lcd_lock);
++
++  if (ret < 0)
++    {
++      return ret;
++    }
++
++  ret = g_power;
++  nxmutex_unlock(&g_lcd_lock);
++  return ret;
++}
++
++static int gc9d01_setpower(struct lcd_dev_s *dev, int power)
++{
++  int ret;
++
++  if (power < 0 || power > CONFIG_LCD_MAXPOWER)
++    {
++      return -EINVAL;
++    }
++
++  ret = nxmutex_lock(&g_lcd_lock);
++  if (ret < 0)
++    {
++      return ret;
++    }
++
++  if (!g_initialized)
++    {
++      ret = -ENODEV;
++    }
++  else if ((power != 0) != (g_power != 0))
++    {
++      ret = gc9d01_command(power != 0 ? DISPLAY_ON : DISPLAY_OFF, NULL, 0);
++      if (ret == 0)
++        {
++          bk7258_lcdspi_backlight(power != 0);
++        }
++    }
++
++  if (ret == 0)
++    {
++      g_power = power;
++    }
++
++  nxmutex_unlock(&g_lcd_lock);
++  return ret;
++}
++
++static int gc9d01_unsupported(struct lcd_dev_s *dev)
++{
++  return -ENOSYS;
++}
++
++static int gc9d01_setcontrast(struct lcd_dev_s *dev, unsigned int contrast)
++{
++  return -ENOSYS;
++}
++
++static int gc9d01_setframerate(struct lcd_dev_s *dev, int rate)
++{
++  return -ENOSYS;
++}
++
++static struct lcd_dev_s g_lcd =
++{
++  .getvideoinfo = gc9d01_getvideo,
++  .getplaneinfo = gc9d01_getplane,
++  .getpower = gc9d01_getpower,
++  .setpower = gc9d01_setpower,
++  .getcontrast = gc9d01_unsupported,
++  .setcontrast = gc9d01_setcontrast,
++  .getframerate = gc9d01_unsupported,
++  .setframerate = gc9d01_setframerate,
++};
++
++int board_lcd_initialize(void)
++{
++  int ret = nxmutex_lock(&g_lcd_lock);
++
++  if (ret < 0)
++    {
++      return ret;
++    }
++
++  if (g_initialized)
++    {
++      nxmutex_unlock(&g_lcd_lock);
++      return 0;
++    }
++
++  bk7258_lcdspi_initialize();
++  up_mdelay(10);
++  bk7258_lcdspi_reset(true);
++  up_mdelay(10);
++  bk7258_lcdspi_reset(false);
++  up_mdelay(120);
++
++  for (size_t i = 0; i < sizeof(g_init) / sizeof(g_init[0]); i++)
++    {
++      const struct gc9d01_command_s *entry = &g_init[i];
++
++      if (entry->count == INIT_DELAY)
++        {
++          up_mdelay(entry->args[0]);
++        }
++      else
++        {
++          ret = gc9d01_command(entry->command, entry->args, entry->count);
++          if (ret < 0)
++            {
++              break;
++            }
++        }
++    }
++
++  if (ret == 0)
++    {
++      ret = gc9d01_command(DISPLAY_OFF, NULL, 0);
++      g_initialized = ret == 0;
++    }
++
++  if (ret < 0)
++    {
++      bk7258_lcdspi_reset(true);
++    }
++
++  nxmutex_unlock(&g_lcd_lock);
++  return ret;
++}
++
++struct lcd_dev_s *board_lcd_getdev(int devno)
++{
++  return devno == 0 && g_initialized ? &g_lcd : NULL;
++}
++
++void board_lcd_uninitialize(void)
++{
++  if (nxmutex_lock(&g_lcd_lock) == 0)
++    {
++      bk7258_lcdspi_backlight(false);
++      bk7258_lcdspi_reset(true);
++      g_initialized = false;
++      g_power = 0;
++      nxmutex_unlock(&g_lcd_lock);
++    }
++}
++
++void board_late_initialize(void)
++{
++  int ret = board_lcd_initialize();
++
++  if (ret == 0)
++    {
++      ret = lcddev_register(0);
++      if (ret < 0)
++        {
++          board_lcd_uninitialize();
++        }
++    }
++
++  if (ret < 0)
++    {
++      syslog(LOG_ERR, "GC9D01: /dev/lcd0 setup failed: %d\n", ret);
++    }
++}
+diff --git a/chips/bk7258/bk7258_lcdspi.c b/chips/bk7258/bk7258_lcdspi.c
+new file mode 100644
+index 0000000..185ae7a
+--- /dev/null
++++ b/chips/bk7258/bk7258_lcdspi.c
+@@ -0,0 +1,199 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: BK7258 QSPI0 single-wire polling transport for GC9D01. */
++
++#include <nuttx/config.h>
++#include <nuttx/arch.h>
++#include <nuttx/irq.h>
++
++#include <errno.h>
++
++#include "chip.h"
++#include "bk7258_lcdspi.h"
++
++/* BK7258 AVDK 398cab28: reg_base.h, gpio_map.h, qspi_struct.h,
++ * qspi_ll.h and sys_reg.h. Pin assignments come from beken_genie LCD0.
++ */
++
++#define GPIO_BASE           (0x44000400u + BK7258_ADDR_OFFSET)
++#define QSPI0_BASE          (0x46040000u + BK7258_ADDR_OFFSET)
++#define SYS_CLK_DIV         0x09
++#define SYS_DEV_CLK         0x0c
++#define SYS_GPIO_MUX        0x30
++#define QSPI0_CLK_ENABLE    (1u << 20)
++#define QSPI0_DIV_MASK      (15u << 6)
++
++#define LCD_RESET           6
++#define LCD_DC              7
++#define LCD_SCK             22
++#define LCD_CS              23
++#define LCD_MOSI            24
++#define LCD_BACKLIGHT       25
++#define LCD_QSPI0_MUX       3
++
++#define GPIO_LEVEL          (1u << 1)
++#define GPIO_OUTPUT_DISABLE (1u << 3)
++#define GPIO_ALT            (1u << 6)
++#define GPIO_DRIVE          (3u << 8)
++
++#define QSPI_GLB_CTRL       0x02
++#define QSPI_CMD_C_LOW      0x10
++#define QSPI_CMD_C_HIGH     0x11
++#define QSPI_CMD_C_CFG1     0x12
++#define QSPI_CMD_C_CFG2     0x13
++#define QSPI_CFG            0x18
++#define QSPI_FIFO_RESET     0x19
++#define QSPI_INT_ENABLE     0x1a
++#define QSPI_STATUS_CLEAR   0x1b
++#define QSPI_STATUS         0x1c
++#define QSPI_FIFO           0x40
++
++#define QSPI_RESET_RELEASE  (1u << 0)
++#define QSPI_ENABLED        (1u << 0)
++#define QSPI_DIVIDER        (4u << 8)
++#define QSPI_CMD_START      (1u << 0)
++#define QSPI_CMD_DONE       (1u << 2)
++#define QSPI_CMD_FAIL       (1u << 4)
++#define QSPI_TX_BUSY        (1u << 14)
++#define QSPI_FIFO_RESET_BIT (1u << 1)
++#define QSPI_TIMEOUT_US     5000
++#define QSPI_CHUNK_BYTES    128
++
++#define REG32(base, index) \
++  (*(volatile uint32_t *)((uintptr_t)(base) + 4u * (index)))
++#define SYS(index)  REG32(BK7258_SYS_REG_BASE, index)
++#define GPIO(pin)   REG32(GPIO_BASE, pin)
++#define QSPI(index) REG32(QSPI0_BASE, index)
++
++static void lcd_gpio_mux(unsigned int pin)
++{
++  unsigned int shift = (pin % 8) * 4;
++  unsigned int reg = SYS_GPIO_MUX + pin / 8;
++
++  SYS(reg) = (SYS(reg) & ~(15u << shift)) | (LCD_QSPI0_MUX << shift);
++  GPIO(pin) = GPIO_OUTPUT_DISABLE | GPIO_ALT | GPIO_DRIVE;
++}
++
++static void lcd_gpio_write(unsigned int pin, bool high)
++{
++  /* GPIO output enable is active low. */
++
++  GPIO(pin) = high ? GPIO_LEVEL : 0;
++}
++
++static uint32_t lcd_pack(const uint8_t *bytes, size_t count)
++{
++  uint32_t value = 0;
++
++  for (size_t i = 0; i < count; i++)
++    {
++      value |= (uint32_t)bytes[i] << (8 * i);
++    }
++
++  return value;
++}
++
++static void lcd_qspi_enable(void)
++{
++  QSPI(QSPI_GLB_CTRL) = 0;
++  QSPI(QSPI_GLB_CTRL) = QSPI_RESET_RELEASE;
++  QSPI(QSPI_INT_ENABLE) = 0;
++  QSPI(QSPI_CFG) = QSPI_ENABLED | QSPI_DIVIDER;
++}
++
++static int lcd_qspi_send(const uint8_t *bytes, size_t len)
++{
++  size_t header = len < 4 ? len : 4;
++  size_t payload = len - header;
++  uint32_t clear = QSPI_CMD_DONE | QSPI_CMD_FAIL;
++
++  QSPI(QSPI_STATUS_CLEAR) = clear;
++  QSPI(QSPI_STATUS_CLEAR) = 0;
++  QSPI(QSPI_CMD_C_LOW) = 0;
++  QSPI(QSPI_CMD_C_HIGH) = lcd_pack(bytes, header);
++  QSPI(QSPI_CMD_C_CFG1) = 3u << (2 * header);
++
++  for (size_t i = 0; i < payload; i += 4)
++    {
++      size_t count = payload - i < 4 ? payload - i : 4;
++      QSPI(QSPI_FIFO + i / 4) = lcd_pack(bytes + header + i, count);
++    }
++
++  QSPI(QSPI_CMD_C_CFG2) = (payload << 2) | QSPI_CMD_START;
++
++  for (unsigned int usec = 0; usec < QSPI_TIMEOUT_US; usec++)
++    {
++      uint32_t status = QSPI(QSPI_STATUS);
++
++      if ((status & QSPI_CMD_FAIL) != 0)
++        {
++          lcd_qspi_enable();
++          return -EIO;
++        }
++
++      if ((status & (QSPI_CMD_DONE | QSPI_TX_BUSY)) == QSPI_CMD_DONE)
++        {
++          QSPI(QSPI_STATUS_CLEAR) = clear;
++          QSPI(QSPI_STATUS_CLEAR) = 0;
++          return 0;
++        }
++
++      up_udelay(1);
++    }
++
++  QSPI(QSPI_FIFO_RESET) = QSPI_FIFO_RESET_BIT;
++  QSPI(QSPI_FIFO_RESET) = 0;
++  lcd_qspi_enable();
++  return -ETIMEDOUT;
++}
++
++void bk7258_lcdspi_initialize(void)
++{
++  irqstate_t flags = enter_critical_section();
++
++  lcd_gpio_write(LCD_BACKLIGHT, false);
++  lcd_gpio_write(LCD_RESET, true);
++  lcd_gpio_write(LCD_DC, true);
++
++  /* Retain the clock source selected by P0. Use conservative dividers
++   * for the first panel bring-up. This block has no interrupt consumer.
++   */
++
++  SYS(SYS_CLK_DIV) |= QSPI0_DIV_MASK;
++  SYS(SYS_DEV_CLK) |= QSPI0_CLK_ENABLE;
++  lcd_qspi_enable();
++  lcd_gpio_mux(LCD_SCK);
++  lcd_gpio_mux(LCD_CS);
++  lcd_gpio_mux(LCD_MOSI);
++  leave_critical_section(flags);
++}
++
++void bk7258_lcdspi_reset(bool asserted)
++{
++  lcd_gpio_write(LCD_RESET, !asserted);
++}
++
++void bk7258_lcdspi_backlight(bool enabled)
++{
++  lcd_gpio_write(LCD_BACKLIGHT, enabled);
++}
++
++int bk7258_lcdspi_write(bool data, const uint8_t *bytes, size_t len)
++{
++  lcd_gpio_write(LCD_DC, data);
++
++  while (len > 0)
++    {
++      size_t count = len < QSPI_CHUNK_BYTES ? len : QSPI_CHUNK_BYTES;
++      int ret = lcd_qspi_send(bytes, count);
++
++      if (ret < 0)
++        {
++          return ret;
++        }
++
++      bytes += count;
++      len -= count;
++    }
++
++  return 0;
++}
+diff --git a/chips/bk7258/bk7258_lcdspi.h b/chips/bk7258/bk7258_lcdspi.h
+new file mode 100644
+index 0000000..b716654
+--- /dev/null
++++ b/chips/bk7258/bk7258_lcdspi.h
+@@ -0,0 +1,20 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: GC9D01 transport interface. */
++
++#ifndef __VENDOR_BEKEN_CHIPS_BK7258_LCDSPI_H
++#define __VENDOR_BEKEN_CHIPS_BK7258_LCDSPI_H
++
++#include <stdbool.h>
++#include <stddef.h>
++#include <stdint.h>
++
++/* QSPI0 is dedicated to the first panel when this module is enabled.
++ * The caller must serialize all command and pixel transactions.
++ */
++
++void bk7258_lcdspi_initialize(void);
++void bk7258_lcdspi_reset(bool asserted);
++void bk7258_lcdspi_backlight(bool enabled);
++int bk7258_lcdspi_write(bool data, const uint8_t *bytes, size_t len);
++
++#endif
+-- 
+2.51.0.windows.1
+

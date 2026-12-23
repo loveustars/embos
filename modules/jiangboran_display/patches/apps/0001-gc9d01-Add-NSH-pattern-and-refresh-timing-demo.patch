@@ -1,0 +1,324 @@
+From d697c654119c322ee29ebbc966c0f47855418308 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sat, 19 Dec 2026 20:39:25 +0800
+Subject: [PATCH] [gc9d01] Add NSH pattern and refresh timing demo
+
+---
+ examples/gc9d01_demo/CMakeLists.txt  |   9 ++
+ examples/gc9d01_demo/Kconfig         |  23 +++
+ examples/gc9d01_demo/Make.defs       |   5 +
+ examples/gc9d01_demo/Makefile        |  11 ++
+ examples/gc9d01_demo/lcd_demo_main.c | 225 +++++++++++++++++++++++++++
+ 5 files changed, 273 insertions(+)
+ create mode 100644 examples/gc9d01_demo/CMakeLists.txt
+ create mode 100644 examples/gc9d01_demo/Kconfig
+ create mode 100644 examples/gc9d01_demo/Make.defs
+ create mode 100644 examples/gc9d01_demo/Makefile
+ create mode 100644 examples/gc9d01_demo/lcd_demo_main.c
+
+diff --git a/examples/gc9d01_demo/CMakeLists.txt b/examples/gc9d01_demo/CMakeLists.txt
+new file mode 100644
+index 0000000..e3e6fd1
+--- /dev/null
++++ b/examples/gc9d01_demo/CMakeLists.txt
+@@ -0,0 +1,9 @@
++# SPDX-License-Identifier: Apache-2.0
++
++if(CONFIG_EXAMPLES_GC9D01_DEMO)
++  nuttx_add_application(
++    NAME ${CONFIG_EXAMPLES_GC9D01_DEMO_PROGNAME}
++    SRCS lcd_demo_main.c
++    STACKSIZE ${CONFIG_EXAMPLES_GC9D01_DEMO_STACKSIZE}
++    PRIORITY ${CONFIG_EXAMPLES_GC9D01_DEMO_PRIORITY})
++endif()
+diff --git a/examples/gc9d01_demo/Kconfig b/examples/gc9d01_demo/Kconfig
+new file mode 100644
+index 0000000..c5f4a14
+--- /dev/null
++++ b/examples/gc9d01_demo/Kconfig
+@@ -0,0 +1,23 @@
++# SPDX-License-Identifier: Apache-2.0
++# AI-assisted: NSH display demo configuration.
++
++config EXAMPLES_GC9D01_DEMO
++	tristate "GC9D01 RGB565 single-panel demo"
++	depends on LCD_DEV
++	default n
++
++if EXAMPLES_GC9D01_DEMO
++
++config EXAMPLES_GC9D01_DEMO_PROGNAME
++	string "Program name"
++	default "lcd_demo"
++
++config EXAMPLES_GC9D01_DEMO_PRIORITY
++	int "Task priority"
++	default 100
++
++config EXAMPLES_GC9D01_DEMO_STACKSIZE
++	int "Stack size"
++	default 3072
++
++endif
+diff --git a/examples/gc9d01_demo/Make.defs b/examples/gc9d01_demo/Make.defs
+new file mode 100644
+index 0000000..3e4b571
+--- /dev/null
++++ b/examples/gc9d01_demo/Make.defs
+@@ -0,0 +1,5 @@
++# SPDX-License-Identifier: Apache-2.0
++
++ifneq ($(CONFIG_EXAMPLES_GC9D01_DEMO),)
++CONFIGURED_APPS += $(APPDIR)/examples/gc9d01_demo
++endif
+diff --git a/examples/gc9d01_demo/Makefile b/examples/gc9d01_demo/Makefile
+new file mode 100644
+index 0000000..ac01a0c
+--- /dev/null
++++ b/examples/gc9d01_demo/Makefile
+@@ -0,0 +1,11 @@
++# SPDX-License-Identifier: Apache-2.0
++
++include $(APPDIR)/Make.defs
++
++PROGNAME  = $(CONFIG_EXAMPLES_GC9D01_DEMO_PROGNAME)
++PRIORITY  = $(CONFIG_EXAMPLES_GC9D01_DEMO_PRIORITY)
++STACKSIZE = $(CONFIG_EXAMPLES_GC9D01_DEMO_STACKSIZE)
++MODULE    = $(CONFIG_EXAMPLES_GC9D01_DEMO)
++MAINSRC   = lcd_demo_main.c
++
++include $(APPDIR)/Application.mk
+diff --git a/examples/gc9d01_demo/lcd_demo_main.c b/examples/gc9d01_demo/lcd_demo_main.c
+new file mode 100644
+index 0000000..2fe9ae2
+--- /dev/null
++++ b/examples/gc9d01_demo/lcd_demo_main.c
+@@ -0,0 +1,225 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: NSH color, orientation, motion and refresh timing demo. */
++
++#include <nuttx/config.h>
++#include <nuttx/lcd/lcd_dev.h>
++#include <nuttx/video/fb.h>
++
++#include <fcntl.h>
++#include <inttypes.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/ioctl.h>
++#include <time.h>
++#include <unistd.h>
++
++#define EDGE        160
++#define FRAME_BYTES (EDGE * EDGE * sizeof(uint16_t))
++
++enum pattern_e
++{
++  PATTERN_RGB,
++  PATTERN_CHECKER,
++  PATTERN_MOTION,
++  PATTERN_BENCH,
++  PATTERN_OFF
++};
++
++static void draw_pattern(uint16_t *pixels, enum pattern_e pattern,
++                         unsigned int frame)
++{
++  static const uint16_t colors[] = {0xf800, 0x07e0, 0x001f};
++  unsigned int marker_x = 32 + (frame * 4) % 78;
++
++  for (unsigned int y = 0; y < EDGE; y++)
++    {
++      for (unsigned int x = 0; x < EDGE; x++)
++        {
++          uint16_t color;
++
++          if (pattern == PATTERN_RGB)
++            {
++              color = colors[frame % 3];
++            }
++          else if (pattern == PATTERN_CHECKER)
++            {
++              color = ((x / 16 + y / 16) % 2) == 0 ? 0xffff : 0;
++              if (x >= 32 && x < 48 && y >= 32 && y < 48)
++                {
++                  color = colors[0];
++                }
++              else if (x >= 112 && x < 128 && y >= 112 && y < 128)
++                {
++                  color = colors[2];
++                }
++            }
++          else
++            {
++              color = x >= marker_x && x < marker_x + 18 &&
++                      y >= 70 && y < 90 ? 0xffe0 : 0x0010;
++            }
++
++          pixels[y * EDGE + x] = color;
++        }
++    }
++}
++
++static int timed_write(int fd, struct lcddev_area_s *area, uint64_t *duration)
++{
++  struct timespec before;
++  struct timespec after;
++  int64_t elapsed_ns;
++
++  if (clock_gettime(CLOCK_MONOTONIC, &before) < 0)
++    {
++      return -1;
++    }
++
++  if (ioctl(fd, LCDDEVIO_PUTAREA, (unsigned long)(uintptr_t)area) < 0)
++    {
++      return -1;
++    }
++
++  if (clock_gettime(CLOCK_MONOTONIC, &after) < 0)
++    {
++      return -1;
++    }
++
++  elapsed_ns = ((int64_t)after.tv_sec - before.tv_sec) * INT64_C(1000000000);
++  elapsed_ns += after.tv_nsec - before.tv_nsec;
++  *duration = elapsed_ns / 1000;
++  return 0;
++}
++
++int main(int argc, char *argv[])
++{
++  static const char * const names[] = {"rgb", "checker", "motion",
++                                       "bench", "off"};
++  static const unsigned int frames[] = {3, 1, 48, 100, 0};
++  struct fb_videoinfo_s info;
++  struct lcddev_area_s area =
++    {
++      .row_end = EDGE - 1,
++      .col_end = EDGE - 1,
++      .stride = EDGE * sizeof(uint16_t),
++    };
++  unsigned int pattern;
++  uint64_t total = 0;
++  uint64_t shortest = UINT64_MAX;
++  uint64_t longest = 0;
++  uint16_t *pixels = NULL;
++  int result = EXIT_FAILURE;
++  int fd;
++
++  if (argc != 2)
++    {
++      goto usage;
++    }
++
++  for (pattern = 0; pattern < sizeof(names) / sizeof(names[0]); pattern++)
++    {
++      if (strcmp(argv[1], names[pattern]) == 0)
++        {
++          break;
++        }
++    }
++
++  if (pattern == sizeof(names) / sizeof(names[0]))
++    {
++      goto usage;
++    }
++
++  fd = open("/dev/lcd0", O_RDWR);
++  if (fd < 0)
++    {
++      perror("/dev/lcd0");
++      return EXIT_FAILURE;
++    }
++
++  if (pattern == PATTERN_OFF)
++    {
++      if (ioctl(fd, LCDDEVIO_SETPOWER, 0ul) == 0)
++        {
++          result = EXIT_SUCCESS;
++        }
++      else
++        {
++          perror("LCDDEVIO_SETPOWER");
++        }
++
++      goto done;
++    }
++
++  if (ioctl(fd, LCDDEVIO_GETVIDEOINFO,
++            (unsigned long)(uintptr_t)&info) < 0)
++    {
++      perror("LCDDEVIO_GETVIDEOINFO");
++      goto done;
++    }
++
++  if (info.xres != EDGE || info.yres != EDGE || info.fmt != FB_FMT_RGB16_565 ||
++      info.nplanes != 1)
++    {
++      fprintf(stderr, "Expected a 160x160 single-plane RGB565 device\n");
++      goto done;
++    }
++
++  pixels = malloc(FRAME_BYTES);
++  if (pixels == NULL)
++    {
++      perror("LCD frame allocation");
++      goto done;
++    }
++
++  area.data = (uint8_t *)pixels;
++  if (ioctl(fd, LCDDEVIO_SETPOWER, (unsigned long)CONFIG_LCD_MAXPOWER) < 0)
++    {
++      perror("LCDDEVIO_SETPOWER");
++      goto done;
++    }
++
++  for (unsigned int frame = 0; frame < frames[pattern]; frame++)
++    {
++      uint64_t elapsed;
++
++      draw_pattern(pixels, pattern, frame);
++      if (timed_write(fd, &area, &elapsed) < 0)
++        {
++          perror("LCD frame write");
++          goto done;
++        }
++
++      total += elapsed;
++      shortest = elapsed < shortest ? elapsed : shortest;
++      longest = elapsed > longest ? elapsed : longest;
++
++      if (pattern == PATTERN_RGB)
++        {
++          printf("%s t4_ioctl_us=%" PRIu64 "\n",
++                 frame == 0 ? "red" : frame == 1 ? "green" : "blue",
++                 elapsed);
++          sleep(1);
++        }
++      else if (pattern == PATTERN_MOTION)
++        {
++          usleep(30000);
++        }
++    }
++
++  printf("%s frames=%u frame_buffer_B=%zu min_us=%" PRIu64
++         " avg_us=%" PRIu64 " max_us=%" PRIu64 "\n",
++         names[pattern], frames[pattern], (size_t)FRAME_BYTES, shortest,
++         total / frames[pattern], longest);
++  result = EXIT_SUCCESS;
++
++done:
++  free(pixels);
++  close(fd);
++  return result;
++
++usage:
++  fprintf(stderr, "Usage: lcd_demo rgb|checker|motion|bench|off\n");
++  return EXIT_FAILURE;
++}
+-- 
+2.51.0.windows.1
+

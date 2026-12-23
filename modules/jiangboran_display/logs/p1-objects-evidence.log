@@ -1,0 +1,28 @@
+=== p1-poll: 7 objects ===
+  Type:                              REL (Relocatable file)
+  Machine:                           ARM
+  Tag_CPU_name: "8-M.MAIN"
+  Tag_CPU_arch: v8-M.mainline
+  Tag_CPU_arch_profile: Microcontroller
+  Tag_THUMB_ISA_use: Yes
+00000000 00000038 T Reset_Handler
+00000000 00000038 T __start
+00000000 000000fc T bk7258_lcdspi_write
+00000000 0000002c T board_late_initialize
+00000000 0000011c T board_lcd_initialize
+00000000 00000400 T lcd_demo_main
+=== p1-dma: 7 objects ===
+  Type:                              REL (Relocatable file)
+  Machine:                           ARM
+  Tag_CPU_name: "8-M.MAIN"
+  Tag_CPU_arch: v8-M.mainline
+  Tag_CPU_arch_profile: Microcontroller
+  Tag_THUMB_ISA_use: Yes
+00000000 00000038 T Reset_Handler
+00000000 00000038 T __start
+00000000 000000d8 T bk7258_lcdspi_dma_write
+00000000 000000fc T bk7258_lcdspi_write
+00000000 0000002c T board_late_initialize
+00000000 0000011c T board_lcd_initialize
+00000000 00001400 b g_dma_stage
+00000000 00000400 T lcd_demo_main

@@ -1,0 +1,186 @@
+From 940264b669709f6b62afb0a9771ad58f70eb1166 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sat, 19 Dec 2026 21:00:55 +0800
+Subject: [PATCH] [gc9d01] Record frame times, CPU time and heap peak
+
+---
+ examples/gc9d01_demo/lcd_demo_main.c | 98 +++++++++++++++++++++++++---
+ 1 file changed, 89 insertions(+), 9 deletions(-)
+
+diff --git a/examples/gc9d01_demo/lcd_demo_main.c b/examples/gc9d01_demo/lcd_demo_main.c
+index 2fe9ae2..360d6df 100644
+--- a/examples/gc9d01_demo/lcd_demo_main.c
++++ b/examples/gc9d01_demo/lcd_demo_main.c
+@@ -7,6 +7,8 @@
+ 
+ #include <fcntl.h>
+ #include <inttypes.h>
++#include <malloc.h>
++#include <stdbool.h>
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -17,6 +19,13 @@
+ 
+ #define EDGE        160
+ #define FRAME_BYTES (EDGE * EDGE * sizeof(uint16_t))
++#define BENCH_FRAMES 100
++
++#ifdef CONFIG_BK7258_GC9D01_DMA
++#  define LCD_TRANSPORT "dma"
++#else
++#  define LCD_TRANSPORT "poll"
++#endif
+ 
+ enum pattern_e
+ {
+@@ -66,11 +75,18 @@ static void draw_pattern(uint16_t *pixels, enum pattern_e pattern,
+     }
+ }
+ 
++static uint64_t elapsed_us(const struct timespec *before,
++                           const struct timespec *after)
++{
++  int64_t ns = ((int64_t)after->tv_sec - before->tv_sec) * INT64_C(1000000000);
++  ns += after->tv_nsec - before->tv_nsec;
++  return ns > 0 ? ns / 1000 : 0;
++}
++
+ static int timed_write(int fd, struct lcddev_area_s *area, uint64_t *duration)
+ {
+   struct timespec before;
+   struct timespec after;
+-  int64_t elapsed_ns;
+ 
+   if (clock_gettime(CLOCK_MONOTONIC, &before) < 0)
+     {
+@@ -87,9 +103,7 @@ static int timed_write(int fd, struct lcddev_area_s *area, uint64_t *duration)
+       return -1;
+     }
+ 
+-  elapsed_ns = ((int64_t)after.tv_sec - before.tv_sec) * INT64_C(1000000000);
+-  elapsed_ns += after.tv_nsec - before.tv_nsec;
+-  *duration = elapsed_ns / 1000;
++  *duration = elapsed_us(&before, &after);
+   return 0;
+ }
+ 
+@@ -97,7 +111,12 @@ int main(int argc, char *argv[])
+ {
+   static const char * const names[] = {"rgb", "checker", "motion",
+                                        "bench", "off"};
+-  static const unsigned int frames[] = {3, 1, 48, 100, 0};
++  static const unsigned int frames[] = {3, 1, 48, BENCH_FRAMES, 0};
++  struct timespec bench_start;
++  struct timespec cpu_start;
++  unsigned int heap_peak_before = 0;
++  uint64_t samples[BENCH_FRAMES];
++  bool have_cpu_clock = false;
+   struct fb_videoinfo_s info;
+   struct lcddev_area_s area =
+     {
+@@ -166,6 +185,11 @@ int main(int argc, char *argv[])
+       goto done;
+     }
+ 
++  if (pattern == PATTERN_BENCH)
++    {
++      heap_peak_before = mallinfo().usmblks;
++    }
++
+   pixels = malloc(FRAME_BYTES);
+   if (pixels == NULL)
+     {
+@@ -180,11 +204,26 @@ int main(int argc, char *argv[])
+       goto done;
+     }
+ 
++  if (pattern == PATTERN_BENCH)
++    {
++      draw_pattern(pixels, PATTERN_MOTION, 0);
++      have_cpu_clock = clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu_start) == 0;
++      if (clock_gettime(CLOCK_MONOTONIC, &bench_start) < 0)
++        {
++          perror("CLOCK_MONOTONIC");
++          goto done;
++        }
++    }
++
+   for (unsigned int frame = 0; frame < frames[pattern]; frame++)
+     {
+       uint64_t elapsed;
+ 
+-      draw_pattern(pixels, pattern, frame);
++      if (pattern != PATTERN_BENCH)
++        {
++          draw_pattern(pixels, pattern, frame);
++        }
++
+       if (timed_write(fd, &area, &elapsed) < 0)
+         {
+           perror("LCD frame write");
+@@ -195,7 +234,11 @@ int main(int argc, char *argv[])
+       shortest = elapsed < shortest ? elapsed : shortest;
+       longest = elapsed > longest ? elapsed : longest;
+ 
+-      if (pattern == PATTERN_RGB)
++      if (pattern == PATTERN_BENCH)
++        {
++          samples[frame] = elapsed;
++        }
++      else if (pattern == PATTERN_RGB)
+         {
+           printf("%s t4_ioctl_us=%" PRIu64 "\n",
+                  frame == 0 ? "red" : frame == 1 ? "green" : "blue",
+@@ -208,9 +251,46 @@ int main(int argc, char *argv[])
+         }
+     }
+ 
+-  printf("%s frames=%u frame_buffer_B=%zu min_us=%" PRIu64
++  if (pattern == PATTERN_BENCH)
++    {
++      struct timespec bench_end;
++      struct timespec cpu_end;
++      uint64_t wall_us;
++
++      if (clock_gettime(CLOCK_MONOTONIC, &bench_end) < 0)
++        {
++          perror("CLOCK_MONOTONIC");
++          goto done;
++        }
++
++      wall_us = elapsed_us(&bench_start, &bench_end);
++      if (have_cpu_clock && wall_us > 0 &&
++          clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu_end) == 0)
++        {
++          uint64_t cpu_us = elapsed_us(&cpu_start, &cpu_end);
++          printf("transport=%s wall_us=%" PRIu64 " thread_cpu_us=%" PRIu64
++                 "\n", LCD_TRANSPORT, wall_us, cpu_us);
++        }
++      else
++        {
++          printf("transport=%s wall_us=%" PRIu64 " thread_cpu=unavailable\n",
++                 LCD_TRANSPORT, wall_us);
++        }
++
++      printf("heap_peak_before_B=%u heap_peak_after_B=%u\n",
++             heap_peak_before, mallinfo().usmblks);
++
++      for (unsigned int frame = 0; frame < BENCH_FRAMES; frame++)
++        {
++          printf("frame=%u t4_ioctl_us=%" PRIu64 "\n", frame + 1,
++                 samples[frame]);
++        }
++    }
++
++  printf("%s transport=%s frames=%u frame_buffer_B=%zu min_us=%" PRIu64
+          " avg_us=%" PRIu64 " max_us=%" PRIu64 "\n",
+-         names[pattern], frames[pattern], (size_t)FRAME_BYTES, shortest,
++         names[pattern], LCD_TRANSPORT, frames[pattern],
++         (size_t)FRAME_BYTES, shortest,
+          total / frames[pattern], longest);
+   result = EXIT_SUCCESS;
+ 
+-- 
+2.51.0.windows.1
+
