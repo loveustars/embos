@@ -38,10 +38,10 @@
 
 | 编号 | 测试项 | 适用 | 状态 | 日志路径 |
 | :---: | :--- | :---: | :---: | :--- |
-| 1.1.1 | 系统内存管理测试（`cmocka_mm_test`） | 必测 | 未测试 | 待补 |
-| 1.1.2 | 系统调度测试（`cmocka_sched_test`） | 必测 | 未测试 | 待补 |
-| 1.1.3 | 系统调用测试（`cmocka_syscall_test`） | 必测 | 未测试 | 待补 |
-| 1.1.4 | 内核 `ostest` | 必测 | 未测试 | 待补 |
+| 1.1.1 | 系统内存管理测试（`cmocka_mm_test`） | 必测 | ✅ 真机通过 (8/8) | `modules/xushihao_kernel_xts/logs/xts_cmocka_mm.log` |
+| 1.1.2 | 系统调度测试（`cmocka_sched_test`） | 必测 | ✅ 真机通过 (16/16) | `modules/xushihao_kernel_xts/logs/xts_cmocka_sched.log` |
+| 1.1.3 | 系统调用测试（`cmocka_syscall_test`） | 必测 | ✅ 真机通过 (74/74) | `modules/xushihao_kernel_xts/logs/xts_cmocka_syscall_rerun.log` |
+| 1.1.4 | 内核 `ostest` | 必测 | ✅ 真机通过 | `modules/xushihao_kernel_xts/logs/xts_ostest.log` |
 | 1.1.6 | 内核内存测试 | 必测 | 未测试 | 待补 |
 | 2.1.x | 性能测试（按课题相关项） | 必测 | 未测试 | 待补 |
-| 3.1.x | 稳定性测试 | 必测 | 未测试 | 待补 |
+| 3.1.x | 稳定性测试 | 必测 | 现场确认通过（待补日志） | 待补 |
