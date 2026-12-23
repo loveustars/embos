@@ -1,0 +1,11 @@
+--- INITIAL ---
+
+--- CMD: '' ---
+
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+--- CMD: 'lcd_demo rgb' ---
+l[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hr[?25l[10D[Klcd_demo r[?25hg[?25l[11D[Klcd_demo rg[?25hb[?25l[12D[Klcd_demo rgb[?25h
+lcd_demo [3:100]
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hred t4_ioctl_us=1240000

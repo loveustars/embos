@@ -1,0 +1,44 @@
+cmdline: |/home/nick/.local/opt/bkfil/BEKEN_BKFIL_V2.1.11.8_20240509/bk_loader download -p 0 -b 921600 -s 0x11000 -i /home/nick/embos/firmware/p1_dma/bk7258_cp_app_crc.bin |
+bk_loader version 2.1.11.8: build @May  8 2024 23:15:55
+2026-12-23 22:07:13.462    Current port : /dev/ttyUSB0 + BaudRate : 115200 connect success
+2026-12-23 22:07:13.462    do_reset_signal
+2026-12-23 22:07:13.462    Getting Bus...
+2026-12-23 22:07:14.588    Getting Bus...
+2026-12-23 22:07:22.315    Gotten Bus...
+2026-12-23 22:07:22.324    Current Chip is : BK7236
+2026-12-23 22:07:22.694    [ 0 ] Read the last not aligned 4K data, align startAddr : 0x00040000
+2026-12-23 22:07:22.694    Read  successfully
+2026-12-23 22:07:22.722    Current baudrate : 921600 success
+2026-12-23 22:07:22.723    Unprotecting Flash
+2026-12-23 22:07:22.740    Unprotected Flash ->pass
+2026-12-23 22:07:22.741    [ 0 ] file_startAddr : 0x00011000
+2026-12-23 22:07:22.741    [ 0 ] file_path : /home/nick/embos/firmware/p1_dma/bk7258_cp_app_crc.bin
+2026-12-23 22:07:22.741    [ 0 ] file_length : 0x2f500 (189 KB)
+2026-12-23 22:07:22.741    [ 0 ] file_crc : 0xfd90ceb
+2026-12-23 22:07:22.741    Begin EraseFlash
+2026-12-23 22:07:22.743    Start 4K Erase
+2026-12-23 22:07:24.508    End 4K Erase
+2026-12-23 22:07:24.508    Start 64K Erase
+Erasing Flash ... 50%Erasing Flash ... 75%2026-12-23 22:07:24.955    End 64K Erase
+2026-12-23 22:07:24.955    Handling file end
+2026-12-23 22:07:25.113    Last 4K CRC_Verify ->pass
+2026-12-23 22:07:25.116    Handled file end
+2026-12-23 22:07:25.116    EraseFlash ->pass
+2026-12-23 22:07:25.118    [ 0 ] Begin write to flash...
+Writing Flash ... 0%Writing Flash ... 2%Writing Flash ... 4%Writing Flash ... 6%Writing Flash ... 8%Writing Flash ... 10%Writing Flash ... 12%Writing Flash ... 14%Writing Flash ... 16%Writing Flash ... 19%Writing Flash ... 21%Writing Flash ... 23%Writing Flash ... 25%Writing Flash ... 27%Writing Flash ... 29%Writing Flash ... 31%Writing Flash ... 33%Writing Flash ... 35%Writing Flash ... 38%Writing Flash ... 40%Writing Flash ... 42%Writing Flash ... 44%Writing Flash ... 46%Writing Flash ... 48%Writing Flash ... 50%Writing Flash ... 52%Writing Flash ... 54%Writing Flash ... 57%Writing Flash ... 59%Writing Flash ... 61%Writing Flash ... 63%Writing Flash ... 65%Writing Flash ... 67%Writing Flash ... 69%Writing Flash ... 71%Writing Flash ... 73%Writing Flash ... 76%Writing Flash ... 78%Writing Flash ... 80%Writing Flash ... 82%Writing Flash ... 84%Writing Flash ... 86%Writing Flash ... 88%Writing Flash ... 90%Writing Flash ... 92%Writing Flash ... 95%Writing Flash ... 97%Writing Flash ... 99%2026-12-23 22:07:28.113    WriteFlash ->pass
+2026-12-23 22:07:28.130    Enprotect pass
+2026-12-23 22:07:28.160    Boot_Reboot
+
+2026-12-23 22:07:28.234    Total Test Time : 5.919 s
+2026-12-23 22:07:28.234    Writing Flash OK                             
+
+2026-12-23 22:07:28.234    
+==============================================================
+     _             (done)
+    | |                 
+  __| | ___  _ __   ___ 
+ / _  |/ _ \|  _ \ / _ \
+| (_| | (_) | | | |  __/
+ \__,_|\___/|_| |_|\___|
+{All Finished Successfully}
+

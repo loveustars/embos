@@ -1,0 +1,6 @@
+[1/6] cd /home/nick/openvela/cmake_out/bk7258_p1_dma/libs/libc/misc && /usr/bin/cmake -E touch /home/nick/openvela/nuttx/libs/libc/misc/lib_utsname.c
+[2/6] cd /home/nick/openvela/nuttx && /usr/bin/cmake -DKCONFIG_CONFIG=/home/nick/openvela/cmake_out/bk7258_p1_dma/.defconfig.processed -DNUTTX_DIR=/home/nick/openvela/nuttx -DCMAKE_BINARY_DIR=/home/nick/openvela/cmake_out/bk7258_p1_dma -P /home/nick/openvela/nuttx/cmake/nuttx_generate_dts.cmake
+[3/6] Generating bin output directories
+[4/6] Building C object arch/CMakeFiles/arch.dir/home/nick/openvela/vendor/beken/chips/bk7258/bk7258_lcdspi.c.o
+[5/6] Linking C static library arch/libarch.a
+[6/6] Linking C executable nuttx

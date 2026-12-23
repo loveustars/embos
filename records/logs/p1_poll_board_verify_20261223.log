@@ -1,0 +1,56 @@
+--- INITIAL ---
+[2Knsh> [?25l[K[?25h
+NuttSh
+--- CMD: '' ---
+
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+--- CMD: 'uname -a' ---
+u[?25l[1D[Ku[?25hn[?25l[2D[Kun[?25ha[?25l[3D[Kuna[?25hm[?25l[4D[Kunam[?25he[?25l[5D[Kuname[?25h [?25l[6D[Kuname [?25h-[?25l[7D[Kuname -[?25ha[?25l[8D[Kuname -a[?25h
+NuttX 0.0.0 f882c6da3b Dec 23 2026 20:48:24 arm bk7258-devkit
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+--- CMD: 'ls /dev' ---
+l[?25l[1D[Kl[?25hs[?25l[2D[Kls[?25h [?25l[3D[Kls [?25h/[?25l[4D[Kls /[?25hd[?25l[5D[Kls /d[?25he[?25l[6D[Kls /de[?25hv[?25l[7D[Kls /dev[?25h
+/dev:
+ console
+ lcd0
+ null
+ ttyS0
+ zero
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+--- CMD: 'free' ---
+f[?25l[1D[Kf[?25hr[?25l[2D[Kfr[?25he[?25l[3D[Kfre[?25he[?25l[4D[Kfree[?25h
+nsh: free: command not found
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+--- CMD: 'help' ---
+h[?25l[1D[Kh[?25he[?25l[2D[Khe[?25hl[?25l[3D[Khel[?25hp[?25l[4D[Khelp[?25h
+help usage:  help [-v] [<cmd>]
+
+    .           cd          exit        mount       source      uptime      
+    [           cp          expr        mv          test        usleep      
+    ?           cmp         false       printf      time        watch       
+    alias       dirname     help        pwd         true        xd          
+    unalias     dd          hexdump     rm          truncate    
+    basename    dmesg       kill        rmdir       uname       
+    break       echo        ls          set         umount      
+    cat         exec        mkdir       sleep       unset       
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+--- CMD: 'lcd_demo rgb' ---
+l[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hr[?25l[10D[Klcd_demo r[?25hg[?25l[11D[Klcd_demo rg[?25hb[?25l[12D[Klcd_demo rgb[?25h
+nsh: lcd_demo: command not found
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+--- CMD: 'lcd_demo bench' ---
+l[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hb[?25l[10D[Klcd_demo b[?25he[?25l[11D[Klcd_demo be[?25hn[?25l[12D[Klcd_demo ben[?25hc[?25l[13D[Klcd_demo benc[?25hh[?25l[14D[Klcd_demo bench[?25h
+nsh: lcd_demo: command not found
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+--- CMD: 'lcd_demo checker' ---
+l[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hc[?25l[10D[Klcd_demo c[?25hh[?25l[11D[Klcd_demo ch[?25he[?25l[12D[Klcd_demo che[?25hc[?25l[13D[Klcd_demo chec[?25hk[?25l[14D[Klcd_demo check[?25he[?25l[15D[Klcd_demo checke[?25hr[?25l[16D[Klcd_demo checker[?25h
+nsh: lcd_demo: command not found
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
