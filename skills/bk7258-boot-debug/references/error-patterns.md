@@ -49,6 +49,8 @@
 - **验证**：`p1_poll` v4 烧录后双屏通电、主屏正常显示纯色与棋盘格（轮询基线 `1,250 ms/帧`）。
 
 ## E009：DMA 模式下进入 `bk7258_lcdspi_dma_begin()` 触发 HardFault
-- **现象**：`p1_dma` v4 跑 `lcd_demo checker` 时崩溃（`addr2line` 定位 `gc9d01_putarea`）；v5 加入 `1`/`2`/`3`/`4` 打点后精准停在 `12` 后 HardFault。
-- **根因**：在读 `DMACH(DMA_CTRL)` 之前未先置位 `DMA(DMA_CH_SECURE)` 与 `DMA(DMA_CH_PRIV)`，触发 Armv8-M 安全属性违例。
-- **修复**：将 `DMA(DMA_CH_SECURE) |= DMA_CH_BIT; DMA(DMA_CH_PRIV) |= DMA_CH_BIT;` 提前到读 `DMACH(DMA_CTRL)` 之前（`p1_dma` v6）。
+- **现象**：`p1_dma` v4–v6 跑 `lcd_demo checker` 时均崩溃（`addr2line` 定位 `gc9d01_putarea`）；v5/v6 加入 `1`/`2`/`3`/`4` 打点后精准停在 `12` 后 HardFault。
+- **反证过程**：v6 将 `DMA(DMA_CH_SECURE)`/`DMA(DMA_CH_PRIV)` 提前到读 `DMACH(DMA_CTRL)` 之前，**仍然停在 `12`**，从而证伪“安全属性顺序”假设。
+- **真正根因**：查实 `bk_avdk_smp/cp/include/soc/bk7258/dma_cap.h:22` 为 `#define SOC_DMA_CHAN_NUM_PER_UNIT 8`（BK7258 `DMA0` 仅有通道 **0..7**）；原 `Kconfig` 与 `p1-dma/defconfig` 硬编码 `CONFIG_BK7258_GC9D01_DMA_CHANNEL=11`，读 `DMACH(DMA_CTRL)` 直接越界访问 `0x45020300`。
+- **修复**：将 `Kconfig` 改为 `range 0 7` / `default 7`，`p1-dma/defconfig` 改为 `CONFIG_BK7258_GC9D01_DMA_CHANNEL=7`（`p1_dma` v7）。
+- **验证**：真机输出 `1234`，无 HardFault，`checker` **740 ms**、`rgb` 平均 **746.7 ms**（对比轮询 **1,250 ms**，**提速 1.69× / 耗时下降 40.8%**）。

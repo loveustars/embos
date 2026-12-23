@@ -1,0 +1,19 @@
+=== WAKE === '\r\n\x1b[2Knsh> \x1b[?25l\x1b[K\x1b[?25h\r\n\x1b[2Knsh> \x1b[?25l\x1b[K\x1b[?25h'
+=== CHECKER ===
+l[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hc[?25l[10D[Klcd_demo c[?25hh[?25l[11D[Klcd_demo ch[?25he[?25l[12D[Klcd_demo che[?25hc[?25l[13D[Klcd_demo chec[?25hk[?25l[14D[Klcd_demo check[?25he[?25l[15D[Klcd_demo checke[?25hr[?25l[16D[Klcd_demo checker[?25h
+lcd_demo [3:100]
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h12dump_assert_info: Current Version: NuttX  0.0.0 f882c6da3b-dirty Dec 23 2026 22:11:59 arm
+dump_assert_info: Assertion failed panic: at file: /arch/arm/src/arm_m/arm_hardfault.c:186 task: lcd_demo process: lcd_demo 0x2037f25
+up_dump_register: R0: 2806fee0 R1: 000000ba R2: 02038b34  R3: 00000000
+up_dump_register: R4: 0202da35 R5: 00000000 R6: 0000009f  R7: 00000000
+up_dump_register: R8: 00000000 R9: 00000000 R10: 00000000 R11: 28075970
+up_dump_register: R12: 00000000 SP: 2806fa60 LR: 02018b1d  PC: 02018b1d
+up_dump_register: xPSR: 60000003 BASEPRI: 00000080 CONTROL: 00000000
+up_dump_register: EXC_RETURN: 00000000
+dump_tasks:    PID GROUP PRI POLICY   TYPE    NPX STATE   EVENT      SIGMASK          STACKBASE  STACKSIZE   COMMAND
+dump_tasks:   ----   --- --- -------- ------- --- ------- ---------- ---------------- 0x2806f300      2048   irq
+dump_task:       0     0   0 FIFO     Kthread -   Ready              0000000000000000 0x28072068      2024   CPU0 IDLE
+dump_task:       2     2 100 FIFO     Task    -   Waiting Semaphore  0000000000000000 0x28074480      4048   nsh_main
+dump_task:       3     3 100 FIFO     Task    -   Running            0000000000000000 0x28075490      3016   lcd_demo checker
+
