@@ -1,0 +1,14 @@
+preview_e2e: opened video0+lcd0, lcd_buf=0x28078cc0
+preview_e2e: S_PARM rc=0 errno=0
+preview_e2e: S_FMT rc=0 errno=0
+preview_e2e: REQBUFS ok count=2
+preview_e2e: STREAMON ok
+
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hp[?25l[1D[Kp[?25hr[?25l[2D[Kpr[?25he[?25l[3D[Kpre[?25hv[?25l[4D[Kprev[?25hi[?25l[5D[Kprevi[?25he[?25l[6D[Kprevie[?25hw[?25l[7D[Kpreview[?25h_[?25l[8D[Kpreview_[?25he[?25l[9D[Kpreview_e[?25h2[?25l[10D[Kpreview_e2[?25he[?25l[11D[Kpreview_e2e[?25h [?25l[12D[Kpreview_e2e [?25h3[?25l[13D[Kpreview_e2e 3[?25h
+preview_e2e [6:100]
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hf=0 bytes=614400 t1_t2=540000us conv=2820000us lcd=310000us e2e=3670000us Y=19/115/254 px0=0x6c52
+f=1 bytes=614400 t1_t2=3840000us conv=2810000us lcd=310000us e2e=6960000us Y=19/115/254 px0=0x6c34

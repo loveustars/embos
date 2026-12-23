@@ -1,0 +1,15 @@
+
+[2Knsh> 
+=== lcd_demo checker /dev/lcd0 ===
+[?25l[K[?25h
+[2Knsh> [?25l[K[?25hl[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hc[?25l[10D[Klcd_demo c[?25hh[?25l[11D[Klcd_demo ch[?25he[?25l[12D[Klcd_demo che[?25hc[?25l[13D[Klcd_demo chec[?25hk[?25l[14D[Klcd_demo check[?25he[?25l[15D[Klcd_demo checke[?25hr[?25l[16D[Klcd_demo checker[?25h [?25l[17D[Klcd_demo checker [?25h/[?25l[18D[Klcd_demo checker /[?25hd[?25l[19D[Klcd_demo checker /d[?25he[?25l[20D[Klcd_demo checker /de[?25hv[?25l[21D[Klcd_demo checker /dev[?25h/[?25l[22D[Klcd_demo checker /dev/[?25hl[?25l[23D[Klcd_demo checker /dev/l[?25hc[?25l[24D[Klcd_demo checker /dev/lc[?25hd[?25l[25D[Klcd_demo checker /dev/lcd[?25h0[?25l[26D[Klcd_demo checker /dev/lcd0[?25h
+lcd_demo [3:100]
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hchecker transport=dma frames=1 frame_buffer_B=51200 min_us=310000 avg_us=310000 max_us=310000
+
+=== lcd_demo checker /dev/lcd1 ===
+l[?25l[1D[Kl[?25hc[?25l[2D[Klc[?25hd[?25l[3D[Klcd[?25h_[?25l[4D[Klcd_[?25hd[?25l[5D[Klcd_d[?25he[?25l[6D[Klcd_de[?25hm[?25l[7D[Klcd_dem[?25ho[?25l[8D[Klcd_demo[?25h [?25l[9D[Klcd_demo [?25hc[?25l[10D[Klcd_demo c[?25hh[?25l[11D[Klcd_demo ch[?25he[?25l[12D[Klcd_demo che[?25hc[?25l[13D[Klcd_demo chec[?25hk[?25l[14D[Klcd_demo check[?25he[?25l[15D[Klcd_demo checke[?25hr[?25l[16D[Klcd_demo checker[?25h [?25l[17D[Klcd_demo checker [?25h/[?25l[18D[Klcd_demo checker /[?25hd[?25l[19D[Klcd_demo checker /d[?25he[?25l[20D[Klcd_demo checker /de[?25hv[?25l[21D[Klcd_demo checker /dev[?25h/[?25l[22D[Klcd_demo checker /dev/[?25hl[?25l[23D[Klcd_demo checker /dev/l[?25hc[?25l[24D[Klcd_demo checker /dev/lc[?25hd[?25l[25D[Klcd_demo checker /dev/lcd[?25h1[?25l[26D[Klcd_demo checker /dev/lcd1[?25h
+lcd_demo [4:100]
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+=== preview_e2e 3 ===

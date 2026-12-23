@@ -82,3 +82,8 @@
 - **现象**：`preview_e2e 10` 返回 `Y=20/129/254`、`px0=0x9556 → 0x9d57`、`lcd=810 ms`，但实板 `lcd0` 用灯照仍全黑。
 - **根因**：`board_lcd_initialize()` 默认将 `lcd0` 置为 `DISPLAY_OFF` 且 `GPIO25` 背光关闭；`preview_e2e_main.c` 漏调 `ioctl(lfd, LCDDEVIO_SETPOWER, 1ul)`。
 - **验证**：先执行 `lcd_demo checker /dev/lcd0`（拉起 `DISPLAY_ON` + 背光）再跑 `preview_e2e 10`，**用户目视确认 `lcd0` 成功显示实时摄像头画面**；源码已补 `ioctl(lfd, LCDDEVIO_SETPOWER, 1ul)` 并去除慢速 960 B 整行拷贝。
+
+## E015：`bk_loader` 频繁 `LinkCheck Timeout` 与软件烧录评估
+- **现象**：CH340 `/dev/ttyUSB1` 下，`do_reset_signal` 无法稳定自动复位进 BootROM；经多轮对话调度或重试间隙按 `RST` 易错过 BootROM 下载窗口（数百 ms）。`921600` 下偶发 `Read last not aligned 4K Sector failed`。
+- **缓解**：① 改用 `-b 460800`；② 直接在本地终端单次运行 `bk_loader` 并短按 `RST`（零往返延迟）。
+- **后续软件烧录候选方案**：A. NSH `reboot_dl` 软复位触发（1–2 h，低风险）；B. 利用现有 `ota` 分区（`0x00451000`, `3,196 KB`）做 XMODEM/串口自升级（1–2 d）；C. 外接 SWD / CMSIS-DAP 调试器（半天）。

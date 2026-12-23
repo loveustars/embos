@@ -1,0 +1,51 @@
+From cd8f872474ed49296bd9368f528b3a3813234ec5 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 00:06:33 +0900
+Subject: [PATCH] perf(bk7258): speed up QSPI0/QSPI1 dividers (ckdiv 15->1, div
+ 4->1)
+
+---
+ chips/bk7258/bk7258_lcdspi.c | 11 ++++++-----
+ 1 file changed, 6 insertions(+), 5 deletions(-)
+
+diff --git a/chips/bk7258/bk7258_lcdspi.c b/chips/bk7258/bk7258_lcdspi.c
+index 86a5564..0c2aa19 100644
+--- a/chips/bk7258/bk7258_lcdspi.c
++++ b/chips/bk7258/bk7258_lcdspi.c
+@@ -62,7 +62,7 @@
+ 
+ #define QSPI_RESET_RELEASE  (1u << 0)
+ #define QSPI_ENABLED        (1u << 0)
+-#define QSPI_DIVIDER        (4u << 8)
++#define QSPI_DIVIDER        (1u << 8) /* Fast safe bring-up divider (was 4<<8) */
+ #define QSPI_CMD_START      (1u << 0)
+ #define QSPI_CMD_DONE       (1u << 2)
+ #define QSPI_CMD_FAIL       (1u << 4)
+@@ -225,11 +225,11 @@ void bk7258_lcdspi_initialize(void)
+   lcd_gpio_write(LCD_RESET, true);
+   lcd_gpio_write(LCD_DC, true);
+ 
+-  /* Retain the clock source selected by P0. Use conservative dividers
+-   * for the first panel bring-up. This block has no interrupt consumer.
++  /* Use a faster source clock divider (ckdiv=1 vs conservative 15)
++   * while retaining the clock source selected by P0.
+    */
+ 
+-  SYS(SYS_CLK_DIV) |= QSPI0_DIV_MASK;
++  SYS(SYS_CLK_DIV) = (SYS(SYS_CLK_DIV) & ~QSPI0_DIV_MASK) | (1u << 6);
+   SYS(SYS_DEV_CLK) |= QSPI0_CLK_ENABLE;
+   lcd_qspi_enable();
+   lcd_gpio_mux(LCD_SCK);
+@@ -289,7 +289,8 @@ void bk7258_lcdspi1_initialize(void)
+   SYS(0x10) &= ~(1u << 5);
+   SYS(0x0e) &= ~(1u << 7);
+   SYS(0x0f) &= ~(1u << 7);
+-  SYS(SYS_CLK_DIV_QSPI1) |= QSPI1_DIV_MASK;
++  SYS(SYS_CLK_DIV_QSPI1) = (SYS(SYS_CLK_DIV_QSPI1) & ~QSPI1_DIV_MASK) |
++                           (1u << 6);
+   SYS(SYS_DEV_CLK) |= QSPI1_CLK_ENABLE;
+   lcd_qspi_enable_base(QSPI1_BASE);
+   lcd_gpio_mux_func(LCD1_SCK, LCD1_QSPI1_MUX);
+-- 
+2.34.1
+

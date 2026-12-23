@@ -1,0 +1,24 @@
+cmdline: |/home/nick/.local/opt/bkfil/BEKEN_BKFIL_V2.1.11.8_20240509/bk_loader download -p 1 -b 460800 -s 0x11000 -i /home/nick/embos/firmware/w7_fast_e2e/bk7258_cp_app_crc.bin |
+bk_loader version 2.1.11.8: build @May  8 2024 23:15:55
+2026-12-24 00:00:40.533    Current port : /dev/ttyUSB1 + BaudRate : 115200 connect success
+2026-12-24 00:00:40.533    do_reset_signal
+2026-12-24 00:00:40.533    Getting Bus...
+2026-12-24 00:00:41.659    Getting Bus...
+2026-12-24 00:00:56.659    LinkCheck Timeout
+2026-12-24 00:00:56.659    GetBus fail!
+2026-12-24 00:00:56.660    Total Test Time : 0.001 s
+2026-12-24 00:00:56.691    Boot_Reboot
+
+2026-12-24 00:00:56.783    Writing Flash Failed, code 0                
+
+2026-12-24 00:00:56.783    
+==============================================================
+				   (warning)
+	                         (_)            
+	__      ____ _ _ __ _ __  _ _ __   __ _ 
+	\ \ /\ / / _` | '__| '_ \| | '_ \ / _` |
+	 \ V  V / (_| | |  | | | | | | | | (_| |
+	  \_/\_/ \__,_|_|  |_| |_|_|_| |_|\__, |
+	                                   __/ |
+	                                  |___/ 
+
