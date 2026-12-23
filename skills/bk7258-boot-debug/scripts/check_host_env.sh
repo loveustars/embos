@@ -37,8 +37,11 @@ echo "=== Serial Check ==="
 if [ -e "$SERIAL_PORT" ]; then
   ls -la "$SERIAL_PORT"
   echo "OK   serial_node: $SERIAL_PORT"
+elif AUTO_PORT="$(ls /dev/ttyUSB* 2>/dev/null | head -n 1)" && [ -n "$AUTO_PORT" ]; then
+  ls -la "$AUTO_PORT"
+  echo "OK   serial_node: $AUTO_PORT (auto-detected)"
 else
-  echo "MISS serial_node: $SERIAL_PORT"
+  echo "MISS serial_node: /dev/ttyUSB*"
 fi
 
 if id -nG 2>/dev/null | grep -qw dialout; then
