@@ -1,0 +1,972 @@
+From c8cfebfa5dfee736b054538ea614265e29310505 Mon Sep 17 00:00:00 2001
+From: Hongbo Li <2971233961@qq.com>
+Date: Mon, 21 Dec 2026 17:05:59 +0800
+Subject: [PATCH] =?UTF-8?q?[bk7258=5Fdvp]=20=E6=B7=BB=E5=8A=A0=20P2=20?=
+ =?UTF-8?q?=E6=91=84=E5=83=8F=E5=A4=B4=20YUV=5FBUF=20=E6=8E=A5=E6=94=B6?=
+ =?UTF-8?q?=E3=80=81=E8=BD=AF=E4=BB=B6=20I2C=20=E4=B8=8E=E6=9D=BF=E7=BA=A7?=
+ =?UTF-8?q?=E6=B3=A8=E5=86=8C=E9=A9=B1=E5=8A=A8?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../bk7258/bk7258-devkit/src/bk7258_camera.c  | 138 +++++
+ chips/bk7258/CMakeLists.txt                   |   9 +
+ chips/bk7258/Kconfig                          |  16 +
+ chips/bk7258/bk7258_camera_plat.h             | 113 ++++
+ chips/bk7258/bk7258_dvp.c                     | 536 ++++++++++++++++++
+ chips/bk7258/bk7258_i2c_bitbang.c             |  90 +++
+ 6 files changed, 902 insertions(+)
+ create mode 100644 boards/bk7258/bk7258-devkit/src/bk7258_camera.c
+ create mode 100644 chips/bk7258/bk7258_camera_plat.h
+ create mode 100644 chips/bk7258/bk7258_dvp.c
+ create mode 100644 chips/bk7258/bk7258_i2c_bitbang.c
+
+diff --git a/boards/bk7258/bk7258-devkit/src/bk7258_camera.c b/boards/bk7258/bk7258-devkit/src/bk7258_camera.c
+new file mode 100644
+index 0000000..a537e9c
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/src/bk7258_camera.c
+@@ -0,0 +1,138 @@
++// AI-assisted: DevKit 相机供电、复用、探测与 V4L2 注册，已人工校验
++#include <nuttx/config.h>
++#include <nuttx/arch.h>
++#include <nuttx/video/v4l2_cap.h>
++#include <errno.h>
++#include "bk7258_camera_plat.h"
++
++/* Board bring-up is serialized. Later calls run under capture lock_open_num.
++ * No PWDN pin. Never enable DVP_DIAG_DEBUG GPIO2/3/4/5/44/45/46 (LCD1).
++ */
++
++static struct gc2145_s sensor;
++static bool claimed;
++static bool powered;
++static bool reset_owned;
++static bool clocked;
++
++static void power_off(void)
++{
++  if (clocked)
++    {
++      bk7258_camera_cis_off();
++      clocked = false;
++    }
++
++  if (reset_owned)
++    {
++      bk7258_camera_output(CAM_RESET_PIN, false);
++      reset_owned = false;
++    }
++
++  if (powered)
++    {
++      bk7258_camera_output(CAM_POWER_PIN, false);
++      powered = false;
++    }
++
++  if (claimed)
++    {
++      bk7258_camera_release();
++      claimed = false;
++    }
++}
++
++static int power_on(struct i2c_master_s **bus)
++{
++  /* usr_gpio_cfg.h:49-61,71. GPIO29..39 in ascending order. */
++  static const enum bk_cam_mux dvp[] =
++    {
++      CAM_PCLK, CAM_HSYNC, CAM_VSYNC, CAM_D0, CAM_D1, CAM_D2,
++      CAM_D3, CAM_D4, CAM_D5, CAM_D6, CAM_D7
++    };
++
++  int ret = bk7258_camera_claim();
++  if (ret < 0)
++    {
++      return ret;
++    }
++
++  claimed = true;
++  ret = bk7258_camera_mux(CAM_POWER_PIN, CAM_GPIO); /* remove LCD_R1 */
++  if (ret == 0)
++    {
++      powered = true;
++      ret = bk7258_camera_output(CAM_POWER_PIN, true);
++    }
++
++  if (ret == 0)
++    {
++      ret = bk7258_camera_mux(CAM_RESET_PIN, CAM_GPIO); /* remove I2S1_MCLK */
++    }
++
++  if (ret == 0)
++    {
++      reset_owned = true;
++      ret = bk7258_camera_output(CAM_RESET_PIN, false);
++    }
++
++  if (ret == 0)
++    {
++      bk7258_camera_reset_delay();
++      ret = bk7258_camera_output(CAM_RESET_PIN, true);
++    }
++
++  if (ret == 0)
++    {
++      up_mdelay(10); /* bk_dvp.c:1487-1495 */
++      for (unsigned int i = 0; i < sizeof(dvp) / sizeof(dvp[0]); i++)
++        {
++          ret = bk7258_camera_mux(CAM_PCLK_PIN + i, dvp[i]);
++          if (ret < 0)
++            {
++              break;
++            }
++        }
++    }
++
++  if (ret == 0)
++    {
++      ret = bk7258_camera_mux(CAM_XCLK_PIN, CAM_CIS_AUXS);
++    }
++
++  if (ret == 0)
++    {
++      ret = bk7258_camera_cis_on(3, 19); /* dvp_common.c:28-69, 24 MHz */
++    }
++
++  if (ret == 0)
++    {
++      clocked = true;
++      bk7258_camera_xclk_settle();
++      ret = bk7258_camera_i2c(bus);
++    }
++
++  /* Sensor always calls power_off on failure, including partial setup. */
++  return ret;
++}
++
++int bk7258_camera_initialize(void)
++{
++  static bool registered;
++  static struct imgsensor_s *sensors[] = { &sensor.sensor };
++  if (registered)
++    {
++      return 0;
++    }
++
++  int ret = gc2145_bind(&sensor, power_on, power_off);
++  if (ret < 0)
++    {
++      return ret;
++    }
++
++  /* capture_register probes is_available() before creating the node. */
++  ret = capture_register("/dev/video0", bk7258_dvp_bind(&sensor), sensors, 1);
++  registered = ret == 0;
++  return ret;
++}
+diff --git a/chips/bk7258/CMakeLists.txt b/chips/bk7258/CMakeLists.txt
+index 66a9fb1..a9af486 100644
+--- a/chips/bk7258/CMakeLists.txt
++++ b/chips/bk7258/CMakeLists.txt
+@@ -5,5 +5,14 @@ if(CONFIG_ARCH_CHIP_BK7258)
+       beken_lowputc.c
+       beken_start.c)
+ 
++
++  if(CONFIG_BK7258_DVP)
++    list(APPEND SRCS bk7258_dvp.c)
++  endif()
++
++  if(CONFIG_BK7258_CAMERA)
++    list(APPEND SRCS bk7258_i2c_bitbang.c)
++  endif()
++
+   target_sources(arch PRIVATE ${SRCS})
+ endif()
+diff --git a/chips/bk7258/Kconfig b/chips/bk7258/Kconfig
+index 543bff5..6641f55 100644
+--- a/chips/bk7258/Kconfig
++++ b/chips/bk7258/Kconfig
+@@ -20,4 +20,20 @@ config BK7258_EARLY_SERIAL
+ 	bool "Enable early UART0 A/B/C boot markers"
+ 	default y
+ 
++
++config BK7258_DVP
++	bool "BK7258 AP YUV_BUF (P0 platform hooks required)"
++	depends on VIDEO_GC2145 && ARCH_ARMV8M && !SMP
++	default n
++
++config BK7258_CAMERA_MMAP
++	bool "Use isolated PSRAM allocator for MMAP"
++	depends on BK7258_DVP
++	default y
++
++config BK7258_CAMERA
++	bool "Register DevKit camera on /dev/video0"
++	depends on BK7258_DVP && I2C_BITBANG && !I2C_BITBANG_NO_DELAY
++	default n
++
+ endif # ARCH_CHIP_BK7258
+diff --git a/chips/bk7258/bk7258_camera_plat.h b/chips/bk7258/bk7258_camera_plat.h
+new file mode 100644
+index 0000000..3b151c8
+--- /dev/null
++++ b/chips/bk7258/bk7258_camera_plat.h
+@@ -0,0 +1,113 @@
++// AI-assisted: BK7258 相机 P0 平台契约与引脚约束，已人工校验
++#pragma once
++#include <nuttx/config.h>
++#include <stdint.h>
++#include <stdbool.h>
++#include <sys/time.h>
++#include <time.h>
++#include <nuttx/video/imgdata.h>
++#include <nuttx/video/gc2145.h>
++
++#ifdef CONFIG_SMP
++#  error "P2 requires a single NuttX CPU and exclusive AP ownership"
++#endif
++
++/* DevKit beken_genie VGA probe (2026-12-15), SOC_ADDR_OFFSET = 0.
++ * YUV_BUF 0x48020000 + 0x0c DEV_STATUS read 0x00000000 three times
++ * during capture. Zero cannot establish idle or completion of writes.
++ * SYS_CTRL 0x44010000   before       running      after close
++ *               +0x28   0x0000000c   0x0027800c   0x0027800c
++ *               +0x30   0xc70a8095   0xdf0a8095   0xcf0a8095
++ *               +0x34   0x00000000   0x00000209   0x00000000
++ *               +0x40   0x60000480   0x60002500   0x60002580
++ * Reference only. Never replay entire shared registers. Confirm the
++ * NuttX security domain before binding the BSP address offset.
++ */
++
++/* TODO(P0): strong BSP hooks only. No guessed address, IRQ or DMA fallback.
++ * reg_base.h:19-28 SPE=0, non-SPE=0x10000000. icu_map.h:88 external
++ * source 58, Group1. Map it to a NuttX IRQ, not a raw NVIC index.
++ */
++uintptr_t bk7258_camera_soc_offset(void);
++int bk7258_camera_irq(unsigned int source);
++#ifndef SOC_ADDR_OFFSET
++#  define SOC_ADDR_OFFSET bk7258_camera_soc_offset() /* reg_base.h:19-28 */
++#endif
++#ifndef BK7258_IRQ_YUVB
++#  define BK7258_IRQ_YUVB bk7258_camera_irq(58) /* icu_map.h:88 */
++#endif
++
++/* Logical functions, NOT hardware mux encodings. TODO(P0): reserve only
++ * these pins, save/restore previous owners, reject conflicts atomically.
++ * Never enable DVP_DIAG_DEBUG GPIO2/3/4/5/44/45/46 (LCD1 conflict).
++ */
++enum bk_cam_mux
++{
++  CAM_GPIO, CAM_CIS_AUXS, CAM_PCLK, CAM_HSYNC, CAM_VSYNC,
++  CAM_D0, CAM_D1, CAM_D2, CAM_D3, CAM_D4, CAM_D5, CAM_D6, CAM_D7
++};
++
++enum bk_cam_pin
++{
++  CAM_XCLK_PIN = 27, CAM_RESET_PIN = 28, CAM_PCLK_PIN = 29,
++  CAM_SCL_PIN = 42, CAM_SDA_PIN = 43, CAM_POWER_PIN = 49
++};
++
++int bk7258_camera_claim(void);
++void bk7258_camera_release(void);
++int bk7258_camera_mux(unsigned int pin, enum bk_cam_mux func);
++int bk7258_camera_output(unsigned int pin, bool high);
++int bk7258_camera_od_init(unsigned int pin);
++void bk7258_camera_od_release(unsigned int pin, bool release);
++bool bk7258_camera_input(unsigned int pin);
++
++/* TODO(P0): measure RESET low and XCLK settle time on the board. */
++void bk7258_camera_reset_delay(void);
++void bk7258_camera_xclk_settle(void);
++int bk7258_camera_cis_on(unsigned int sel, unsigned int div);
++void bk7258_camera_cis_off(void);
++
++/* TODO(P0): atomic acquire/rollback of VIDP power, YUVBUF and shared H264
++ * gates, CPU/PSRAM vote and AP IRQ routing. Start with NVIC line masked.
++ * yuv_buf_driver.c:49-60,112-120. Release only our votes.
++ */
++int bk7258_camera_yuv_on(void);
++void bk7258_camera_yuv_off(void);
++
++/* TODO(P0): IRQ-safe, nonblocking hooks. idle includes outstanding PSRAM
++ * writes. fence MUST block this bus master and drain all outstanding writes
++ * before returning, or fail-stop the system. Upper close ignores errors.
++ * clear_pending must clear the mapped NVIC pending bit, not the peripheral.
++ */
++bool bk7258_camera_yuv_idle(void);
++void bk7258_camera_fence(uintptr_t target, size_t bytes);
++void bk7258_camera_clear_pending(int irq);
++/* TODO(P0): verify ISR safety and tick precision. Same epoch as app T2. */
++#ifndef BK7258_CAMERA_CUSTOM_TIME
++static inline int bk7258_camera_gettime(struct timeval *tv)
++{
++  struct timespec ts;
++  int ret = clock_gettime(CLOCK_MONOTONIC, &ts);
++  if (ret == 0)
++    {
++      tv->tv_sec = ts.tv_sec;
++      tv->tv_usec = ts.tv_nsec / 1000;
++    }
++
++  return ret;
++}
++#else
++int bk7258_camera_gettime(struct timeval *tv);
++#endif
++
++/* TODO(P0): identity-mapped DMA PSRAM only. Check the entire half-open
++ * interval, ownership and aliases. Allocator metadata outside payload
++ * cache lines. No sleeping in alloc/free (REQBUFS runs IRQ-masked).
++ */
++bool bk7258_camera_addr_is_dma_valid(uintptr_t start, size_t bytes);
++void *bk7258_camera_psram_alloc(size_t alignment, size_t bytes);
++void bk7258_camera_psram_free(void *ptr);
++
++int bk7258_camera_i2c(struct i2c_master_s **bus);
++struct imgdata_s *bk7258_dvp_bind(struct gc2145_s *sensor);
++int bk7258_camera_initialize(void);
+diff --git a/chips/bk7258/bk7258_dvp.c b/chips/bk7258/bk7258_dvp.c
+new file mode 100644
+index 0000000..5959294
+--- /dev/null
++++ b/chips/bk7258/bk7258_dvp.c
+@@ -0,0 +1,536 @@
++// AI-assisted: BK7258 YUV_BUF 纯 UYVY 接收与安全停流，已人工校验
++/* BK7258 AP, bk_avdk_smp 398cab28. No JPEG, H264 or general DMA.
++ * One CPU, normal maskable IRQ, no deferred completion or blocking I2C.
++ */
++
++#include <nuttx/config.h>
++#include <nuttx/arch.h>
++#include <nuttx/irq.h>
++#include <nuttx/cache.h>
++#include <errno.h>
++#include "bk7258_camera_plat.h"
++
++#define YUV_BASE     0x48020000u /* reg_base.h:108 + SOC_ADDR_OFFSET */
++#define GLOBAL       0x08u       /* yuv_buf_struct.h:28-36 */
++#define RESET_N      (1u << 0)   /* yuv_buf_struct.h:31, yuv_buf_ll.h:28-41 */
++#define CLKG_BYPASS  (1u << 1)   /* yuv_buf_struct.h:32, yuv_buf_ll.h:42 */
++#define CTRL         0x10u       /* yuv_buf_reg.h:23 */
++#define ENABLE       (1u << 0)   /* yuv_buf_struct.h:44, yuv_buf_ll.h:50-58 */
++/* SDK sensor selector 0, kept as probed. PSRAM byte order is U Y V Y. */
++#define INPUT_YUYV   (0u << 2)   /* yuv_buf_struct.h:46, hal_yuv_buf_types.h:25 */
++#define EDGE_DETECT  (1u << 9)   /* yuv_buf_struct.h:52, yuv_buf_hal.c:58 */
++/* CTRL[11:10] yuv_buf_struct.h:53, yuv_buf_reg.h:25-28.
++ * hal_yuv_buf_types.h:39 YUV_MCLK_DIV_6 = 1. DevKit CTRL = 0x00080601.
++ */
++#define MCLK_DIV6    (1u << 10)
++#define SOI_POS      (1u << 19)  /* yuv_buf_struct.h:61, yuv_buf_ll.h:105-108 */
++#define PIXEL        0x14u       /* yuv_buf_struct.h:67-75 */
++#define Y_SHIFT      8u          /* yuv_buf_struct.h:70-71 */
++#define BLOCK_SHIFT  16u         /* yuv_buf_struct.h:72, yuv_buf_hal.c:34 */
++#define EM_BASE      0x20u       /* yuv_buf_struct.h:99-100, yuv_buf_ll.h:95-98 */
++#define INT_EN       0x24u       /* yuv_buf_struct.h:102-117 */
++#define INT_STATUS   0x28u       /* yuv_buf_reg.h:30, yuv_buf_ll.h:235-243 */
++#define VSYNC_NEG    (1u << 0)   /* yuv_buf_struct.h:105,122 */
++#define YUV_ARV      (1u << 1)   /* yuv_buf_struct.h:106,123 */
++#define FIFO_FULL    (1u << 4)   /* yuv_buf_struct.h:109,126 */
++#define SENSOR_ERR   (1u << 6)   /* yuv_buf_struct.h:111,128 */
++#define H264_ERR     (1u << 7)   /* yuv_buf_struct.h:112,129 */
++#define ENCODER_SLOW (1u << 8)   /* yuv_buf_struct.h:113,130 */
++#define INT_MASKS    0x2cu       /* yuv_buf_struct.h:136-147 */
++#define ERR_MASKS    (15u << 2)  /* yuv_buf_struct.h:139-143, yuv_buf_hal.c:208-215 */
++#define EMR_BASE     0x30u       /* yuv_buf_struct.h:149-150, yuv_buf_ll.h:315-318 */
++#define RESIZE       0x34u       /* yuv_buf_struct.h:152-161 */
++#define RX_SHIFT     1u          /* yuv_buf_struct.h:156 */
++#define RY_SHIFT     9u          /* yuv_buf_struct.h:157 */
++#define ERRORS (FIFO_FULL | SENSOR_ERR | H264_ERR | ENCODER_SLOW) /* yuv_buf_struct.h:126-130 */
++
++#define LINE 32u
++#define IDLE_POLLS 128u /* Bounded ISR poll budget. Calibrate with P0. */
++
++enum stream_state_e { OFF, RUNNING, STOPPING };
++enum buf_state_e { IDLE, ARMED, WRITING };
++
++struct dvp_s
++{
++  struct imgdata_s data;
++  struct gc2145_s *sensor;
++  uintptr_t base;
++  int irq;
++  bool online;
++  bool fault;
++  bool recovering;
++  bool publishing;
++  enum stream_state_e stream_state;
++  enum buf_state_e buf_state;
++  uint32_t generation;
++  uint32_t target_generation;
++  uintptr_t target;
++  uint32_t bytes;
++  imgdata_format_t format;
++  imgdata_capture_t complete;
++  void *arg;
++  struct timeval eof;
++  struct timeval published;
++};
++
++static inline uint32_t rd(struct dvp_s *d, unsigned int offset)
++{
++  return *(volatile uint32_t *)(d->base + offset);
++}
++
++static inline void wr(struct dvp_s *d, unsigned int offset, uint32_t value)
++{
++  *(volatile uint32_t *)(d->base + offset) = value;
++}
++
++static void reset_yuv(struct dvp_s *d)
++{
++  uint32_t v = rd(d, GLOBAL);
++  wr(d, GLOBAL, v & ~RESET_N);
++  wr(d, GLOBAL, v | RESET_N);
++  wr(d, GLOBAL, v | RESET_N | CLKG_BYPASS);
++}
++
++static int layout(uint8_t n, const imgdata_format_t *f, uint32_t *bytes)
++{
++  if (n != 1 || !f || f->pixelformat != IMGDATA_PIX_FMT_UYVY)
++    {
++      return -EINVAL;
++    }
++
++  uint32_t w = f->width;
++  uint32_t h = f->height;
++  if (!w || !h || (w & 7) || (h & 7) || w / 8 > 255 || h / 8 > 255 ||
++      w > UINT32_MAX / 2 || h > UINT32_MAX / (w * 2) ||
++      w != 640 || h != 480)
++    {
++      return -EINVAL;
++    }
++
++  *bytes = w * 2 * h;
++  return 0;
++}
++
++static int validate(struct imgdata_s *data, uint8_t n, imgdata_format_t *f,
++                    imgdata_interval_t *t)
++{
++  uint32_t bytes;
++  (void)data;
++  if (!t || t->numerator != 1 || t->denominator != CONFIG_VIDEO_GC2145_FPS)
++    {
++      return -EINVAL;
++    }
++
++  return layout(n, f, &bytes);
++}
++
++static bool valid_range(uintptr_t addr, uint32_t bytes)
++{
++  return addr && bytes && !((addr | bytes) & (LINE - 1)) &&
++         addr <= UINT32_MAX - bytes &&
++         bk7258_camera_addr_is_dma_valid(addr, bytes);
++}
++
++static void forget(struct dvp_s *d)
++{
++  d->buf_state = IDLE;
++  d->target = 0;
++  d->bytes = 0;
++}
++
++static int set_buf(struct imgdata_s *data, uint8_t n, imgdata_format_t *f,
++                   uint8_t *ptr, uint32_t size)
++{
++  struct dvp_s *d = (struct dvp_s *)data;
++  uintptr_t addr = (uintptr_t)ptr;
++  uint32_t bytes;
++  irqstate_t flags = enter_critical_section();
++  int ret = -EINVAL;
++
++  if (!d->online || d->fault || d->stream_state == STOPPING ||
++      d->buf_state == WRITING ||
++      (d->stream_state == RUNNING && !d->publishing))
++    {
++      goto out;
++    }
++
++  /* Invalidate any stale arm even when the upper half ignores errors. */
++  forget(d);
++  if (layout(n, f, &bytes) < 0 || size < bytes || addr > UINT32_MAX - size ||
++      !valid_range(addr, bytes))
++    {
++      goto out;
++    }
++
++  d->target = addr;
++  d->bytes = bytes;
++  d->buf_state = ARMED;
++  ret = 0;
++out:
++  leave_critical_section(flags);
++  return ret;
++}
++
++static bool idle(void)
++{
++  for (unsigned int i = 0; i < IDLE_POLLS; i++)
++    {
++      if (bk7258_camera_yuv_idle())
++        {
++          return true;
++        }
++    }
++
++  return false;
++}
++
++/* No second status read in the ISR. Reset removes residual latched events.
++ * After timeout, never publish or recycle the target in this open session.
++ */
++
++static int drain(struct dvp_s *d)
++{
++  wr(d, INT_EN, 0);
++  up_disable_irq(d->irq);
++  wr(d, CTRL, rd(d, CTRL) & ~ENABLE);
++  if (!idle())
++    {
++      reset_yuv(d);
++      if (!idle())
++        {
++          bk7258_camera_fence(d->target, d->bytes);
++        }
++
++      /* Reset clears peripheral status. Do not read INT_STATUS twice
++       * from the ISR, even on a timeout. */
++      d->fault = true;
++      d->stream_state = STOPPING;
++      bk7258_camera_clear_pending(d->irq);
++      return -ETIMEDOUT;
++    }
++
++  return 0;
++}
++
++static void configure(struct dvp_s *d, const imgdata_format_t *f)
++{
++  uint32_t x = f->width / 8;
++  uint32_t y = f->height / 8;
++
++  /* yuv_buf_hal.c:28-63. Active-high HS/VS, no reversal or encoder. */
++  wr(d, CTRL, INPUT_YUYV | EDGE_DETECT | MCLK_DIV6 | SOI_POS);
++  wr(d, PIXEL, x | (y << Y_SHIFT) | ((x * y / 2) << BLOCK_SHIFT));
++  wr(d, RESIZE, (x << RX_SHIFT) | (y << RY_SHIFT));
++  wr(d, INT_MASKS, ERR_MASKS);
++}
++
++static int arm_target(struct dvp_s *d)
++{
++  if (!d->online || d->fault || !gc2145_ready(d->sensor) ||
++      d->stream_state != RUNNING || d->buf_state != ARMED ||
++      !valid_range(d->target, d->bytes))
++    {
++      return -EINVAL;
++    }
++
++  up_flush_dcache(d->target, d->target + d->bytes);
++  wr(d, EM_BASE, (uint32_t)d->target);
++  wr(d, EMR_BASE, (uint32_t)d->target);
++  if (rd(d, EM_BASE) != d->target || rd(d, EMR_BASE) != d->target)
++    {
++      return -EIO;
++    }
++
++  d->target_generation = d->generation;
++  d->buf_state = WRITING;
++  bk7258_camera_clear_pending(d->irq);
++  wr(d, INT_EN, VSYNC_NEG | YUV_ARV | ERRORS);
++  wr(d, CTRL, rd(d, CTRL) | ENABLE);
++  up_enable_irq(d->irq);
++  return 0;
++}
++
++/* Called with normal IRQs excluded. A close after a failed drain is safe
++ * only because the platform fence guarantees no remaining master access.
++ */
++
++static int halt(struct dvp_s *d)
++{
++  d->stream_state = STOPPING;
++  d->complete = NULL;
++  d->arg = NULL;
++  d->recovering = false;
++  if (d->fault || drain(d) < 0)
++    {
++      return -ETIMEDOUT;
++    }
++
++  if (!d->publishing)
++    {
++      wr(d, INT_STATUS, rd(d, INT_STATUS));
++    }
++
++  reset_yuv(d);
++  bk7258_camera_clear_pending(d->irq);
++  forget(d);
++  d->stream_state = OFF;
++  return 0;
++}
++
++static int stop(struct imgdata_s *data)
++{
++  struct dvp_s *d = (struct dvp_s *)data;
++  irqstate_t flags = enter_critical_section();
++  int ret = d->online ? halt(d) : 0;
++  leave_critical_section(flags);
++  return ret;
++}
++
++static int start(struct imgdata_s *data, uint8_t n, imgdata_format_t *f,
++                 imgdata_interval_t *t, imgdata_capture_t cb, void *arg)
++{
++  struct dvp_s *d = (struct dvp_s *)data;
++  irqstate_t flags = enter_critical_section();
++  int ret = -EINVAL;
++  if (!d->online || d->fault || d->stream_state != OFF || d->publishing)
++    {
++      ret = -EBUSY;
++      goto out;
++    }
++
++  if (!cb || d->buf_state != ARMED || !gc2145_ready(d->sensor) ||
++      validate(data, n, f, t) < 0)
++    {
++      forget(d);
++      goto out;
++    }
++
++  d->generation++;
++  d->complete = cb;
++  d->arg = arg;
++  d->format = *f;
++  d->recovering = false;
++  reset_yuv(d);
++  configure(d, f);
++  wr(d, INT_STATUS, rd(d, INT_STATUS));
++  d->stream_state = RUNNING;
++  ret = arm_target(d);
++  if (ret < 0)
++    {
++      halt(d);
++    }
++
++out:
++  leave_critical_section(flags);
++  return ret;
++}
++
++static int bk7258_yuvb_isr(int irq, void *context, void *arg)
++{
++  struct dvp_s *d = arg;
++  (void)context;
++  irqstate_t flags = enter_critical_section();
++  if (!d->online || irq != d->irq)
++    {
++      goto out;
++    }
++
++  uint32_t status = rd(d, INT_STATUS);
++  wr(d, INT_STATUS, status);
++  uint32_t gen = d->target_generation;
++  if (d->stream_state != RUNNING || d->buf_state != WRITING ||
++      gen != d->generation || !d->complete)
++    {
++      goto out;
++    }
++
++  /* An error wins even when EOF and VSYNC are in the same snapshot.
++   * Keep only the next falling edge enabled. No VSYNC: STREAMOFF can
++   * always drain/reset without depending on the sensor.
++   */
++
++  bool bad = d->recovering;
++  if (!bad && (status & ERRORS))
++    {
++      if (drain(d) == 0)
++        {
++          d->recovering = true;
++          wr(d, INT_EN, VSYNC_NEG);
++          up_enable_irq(d->irq);
++        }
++
++      goto out;
++    }
++
++  if (!(status & (bad ? VSYNC_NEG : YUV_ARV)))
++    {
++      goto out;
++    }
++
++  /* T1 denotes the observed EOF interrupt, not the publication time.
++   * An error without EOF has no timestamp. */
++  d->eof = (struct timeval){0};
++  if (!bad && bk7258_camera_gettime(&d->eof) < 0)
++    {
++      bad = true;
++    }
++
++  if (drain(d) < 0)
++    {
++      goto out;
++    }
++
++  d->recovering = false;
++  if (bad)
++    {
++      reset_yuv(d);
++      configure(d, &d->format);
++    }
++
++  up_invalidate_dcache(d->target, d->target + d->bytes);
++  uint32_t used = bad ? 0 : d->bytes;
++  imgdata_capture_t cb = d->complete;
++  void *cookie = d->arg;
++  forget(d);
++  d->publishing = true;
++  d->published = (struct timeval){0};
++  bk7258_camera_gettime(&d->published);
++  leave_critical_section(flags);
++
++  /* Single AP IRQ context, source masked. complete_capture may call
++   * set_buf or stop synchronously. Never hold a lower-half lock here.
++   */
++  int ret = cb(bad ? 1 : 0, used, &d->eof, cookie);
++
++  flags = enter_critical_section();
++  if (d->generation == gen && d->stream_state == RUNNING)
++    {
++      if (ret < 0 || d->buf_state != ARMED || arm_target(d) < 0)
++        {
++          halt(d);
++        }
++    }
++
++  d->publishing = false;
++out:
++  leave_critical_section(flags);
++  return 0;
++}
++
++static int init_data(struct imgdata_s *data)
++{
++  struct dvp_s *d = (struct dvp_s *)data;
++  uintptr_t offset = SOC_ADDR_OFFSET;
++  int ret = -EINVAL;
++  d->irq = BK7258_IRQ_YUVB;
++  if ((offset != 0 && offset != 0x10000000u) || d->irq < 0 ||
++      d->irq >= NR_IRQS || !gc2145_ready(d->sensor))
++    {
++      goto fail;
++    }
++
++#ifdef CONFIG_ARCH_DCACHE
++  if (up_get_dcache_linesize() != LINE)
++    {
++      goto fail;
++    }
++#endif
++
++  d->base = YUV_BASE + offset;
++  ret = bk7258_camera_yuv_on();
++  if (ret < 0)
++    {
++      goto fail;
++    }
++
++  up_disable_irq(d->irq);
++  reset_yuv(d);
++  wr(d, INT_EN, 0);
++  wr(d, INT_STATUS, rd(d, INT_STATUS));
++  bk7258_camera_clear_pending(d->irq);
++  ret = irq_attach(d->irq, bk7258_yuvb_isr, d);
++  if (ret < 0)
++    {
++      bk7258_camera_yuv_off();
++      goto fail;
++    }
++
++  forget(d);
++  d->stream_state = OFF;
++  d->fault = false;
++  d->online = true;
++  return 0;
++
++fail:
++  /* Offline capture_open does not undo sensor init on IMGDATA_INIT error. */
++  d->sensor->sensor.ops->uninit(&d->sensor->sensor);
++  return ret;
++}
++
++static int uninit_data(struct imgdata_s *data)
++{
++  struct dvp_s *d = (struct dvp_s *)data;
++  int ret = stop(data);
++  if (d->online)
++    {
++      d->online = false;
++      irq_detach(d->irq);
++      bk7258_camera_yuv_off();
++    }
++
++  return ret;
++}
++
++#ifdef CONFIG_BK7258_CAMERA_MMAP
++static void *alloc_buf(struct imgdata_s *data, uint32_t align, uint32_t size)
++{
++  struct dvp_s *d = (struct dvp_s *)data;
++  if (!d->online || d->fault || !size || align > LINE ||
++      (align != 0 && (align & (align - 1)) != 0) ||
++      size % (640u * 480u * 2u))
++    {
++      return NULL;
++    }
++
++  void *ptr = bk7258_camera_psram_alloc(LINE, size);
++  if (ptr && !valid_range((uintptr_t)ptr, size))
++    {
++      bk7258_camera_psram_free(ptr);
++      return NULL;
++    }
++
++  return ptr;
++}
++
++static void free_buf(struct imgdata_s *data, void *ptr)
++{
++  struct dvp_s *d = (struct dvp_s *)data;
++  if (ptr && d->stream_state == OFF && !d->fault)
++    {
++      bk7258_camera_psram_free(ptr);
++    }
++
++  /* On timeout quarantine the entire MMAP pool until board reset. */
++}
++#endif
++
++static const struct imgdata_ops_s ops =
++{
++  .init = init_data,
++  .uninit = uninit_data,
++  .validate_frame_setting = validate,
++  .set_buf = set_buf,
++  .start_capture = start,
++  .stop_capture = stop,
++#ifdef CONFIG_BK7258_CAMERA_MMAP
++  .alloc = alloc_buf,
++  .free = free_buf,
++#endif
++};
++
++struct imgdata_s *bk7258_dvp_bind(struct gc2145_s *sensor)
++{
++  static struct dvp_s dev = { .data = { .ops = &ops } };
++  dev.sensor = sensor;
++  return &dev.data;
++}
+diff --git a/chips/bk7258/bk7258_i2c_bitbang.c b/chips/bk7258/bk7258_i2c_bitbang.c
+new file mode 100644
+index 0000000..6deac1e
+--- /dev/null
++++ b/chips/bk7258/bk7258_i2c_bitbang.c
+@@ -0,0 +1,90 @@
++// AI-assisted: GPIO42/43 开漏软件 I²C 下半部，已人工校验
++#include <nuttx/config.h>
++#include <errno.h>
++#include <nuttx/i2c/i2c_bitbang.h>
++#include "bk7258_camera_plat.h"
++
++#if !defined(CONFIG_I2C_BITBANG) || defined(CONFIG_I2C_BITBANG_NO_DELAY)
++#  error "Camera requires timed I2C bitbang"
++#endif
++
++/* High means release, never drive against the slave's ACK. */
++
++static void scl(struct i2c_bitbang_lower_dev_s *lower, bool high)
++{
++  (void)lower;
++  bk7258_camera_od_release(CAM_SCL_PIN, high);
++}
++
++static void sda(struct i2c_bitbang_lower_dev_s *lower, bool high)
++{
++  (void)lower;
++  bk7258_camera_od_release(CAM_SDA_PIN, high);
++}
++
++static bool read_scl(struct i2c_bitbang_lower_dev_s *lower)
++{
++  (void)lower;
++  return bk7258_camera_input(CAM_SCL_PIN);
++}
++
++static bool read_sda(struct i2c_bitbang_lower_dev_s *lower)
++{
++  (void)lower;
++  return bk7258_camera_input(CAM_SDA_PIN);
++}
++
++static void release_lines(struct i2c_bitbang_lower_dev_s *lower)
++{
++  sda(lower, true);
++  scl(lower, true);
++}
++
++static const struct i2c_bitbang_lower_ops_s ops =
++{
++  .initialize = release_lines,
++  .set_scl = scl, .get_scl = read_scl,
++  .set_sda = sda, .get_sda = read_sda
++};
++
++int bk7258_camera_i2c(struct i2c_master_s **bus)
++{
++  /* Dedicated bus. No uninitialize in this bitbang API. Reuse across opens. */
++  static struct i2c_bitbang_lower_dev_s lower = { .ops = &ops };
++  static struct i2c_master_s *master;
++  const unsigned int pins[] = { CAM_SCL_PIN, CAM_SDA_PIN };
++
++  if (!bus)
++    {
++      return -EINVAL;
++    }
++
++  *bus = NULL;
++  for (unsigned int i = 0; i < 2; i++)
++    {
++      int ret = bk7258_camera_mux(pins[i], CAM_GPIO); /* drop LCD_G2/B7 */
++      if (ret == 0)
++        {
++          ret = bk7258_camera_od_init(pins[i]);
++        }
++
++      if (ret < 0)
++        {
++          return ret;
++        }
++    }
++
++  release_lines(&lower);
++  if (!read_scl(&lower) || !read_sda(&lower))
++    {
++      return -EBUSY;
++    }
++
++  if (!master)
++    {
++      master = i2c_bitbang_initialize(&lower);
++    }
++
++  *bus = master;
++  return master ? 0 : -ENOMEM;
++}
+-- 
+2.39.5 (Apple Git-154)
+

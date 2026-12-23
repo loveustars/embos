@@ -1,0 +1,1528 @@
+==================== STEP 1: psram_state & memshow ====================
+Command exited with code 0.
+
+Command output:
+=== INIT ===
+(8):driver_init end
+
+sensor:W(8):uncali sdmadc value:[0 0]
+
+cal:
+
+=== CMD: psram_state ===
+psram_state
+
+
+Psram heap used count is 61.
+tick       addr         size   line    func                               task            
+--------   ----------   ----   -----   --------------------------------   ----------------
+0          0x60b00020   1536   824     xTaskCreate_ex                     NA              
+
+0          0x60b00648   112    829     xTaskCreate_ex                     NA              
+
+0          0x60b006e0   1536   824     xTaskCreate_ex                     main            
+
+0          0x60b00d08   112    829     xTaskCreate_ex                     main            
+
+0          0x60b00da0   1536   824     xTaskCreate_ex                     main            
+
+0          0x60b013c8   112    829     xTaskCreate_ex                     main            
+
+0          0x60b01460   32     17      tls_mbedtls_mem_calloc             main            
+
+0          0x60b014a8   4096   824     xTaskCreate_ex                     main            
+
+0          0x60b024d0   112    829     xTaskCreate_ex                     main            
+
+0          0x60b02568   1024   824     xTaskCreate_ex                     main            
+
+0          0x60b02990   112    829     xTaskCreate_ex                     main            
+
+0          0x60b02a28   1536   824     xTaskCreate_ex                     main            
+
+0          0x60b03050   112    829     xTaskCreate_ex                     main            
+
+0          0x60b041a8   3072   824     xTaskCreate_ex                     main            
+
+0          0x60b04dd0   112    829     xTaskCreate_ex                     main            
+
+0          0x60b04e68   512    824     xTaskCreate_ex                     main            
+
+0          0x60b05090   112    829     xTaskCreate_ex                     main            
+
+0          0x60b05128   3072   824     xTaskCreate_ex                     main            
+
+0          0x60b05d50   112    829     xTaskCreate_ex                     main            
+
+0          0x60b05de8   1536   824     xTaskCreate_ex                     main            
+
+0          0x60b06410   112    829     xTaskCreate_ex                     main            
+
+0          0x60b064a8   1024   824     xTaskCreate_ex                     gsensor_demo    
+
+0          0x60b068d0   112    829     xTaskCreate_ex                     gsensor_demo    
+
+0          0x60b06968   2048   824     xTaskCreate_ex                     main            
+
+0          0x60b07190   112    829     xTaskCreate_ex                     main            
+
+3          0x60b07228   2048   824     xTaskCreate_ex                     main            
+
+3          0x60b07a50   112    829     xTaskCreate_ex                     main            
+
+3          0x60b07ae8   2048   824     xTaskCreate_ex                     main            
+
+3          0x60b08310   112    829     xTaskCreate_ex                     main            
+
+3          0x60b083a8   4096   824     xTaskCreate_ex                     main            
+
+3          0x60b093d0   112    829     xTaskCreate_ex                     main            
+
+3          0x60b09468   3840   473     audio_tras_init                    main            
+
+3          0x60b0a390   8192   824     xTaskCreate_ex                     main            
+
+3          0x60b0c3b8   112    829     xTaskCreate_ex                     main            
+
+3          0x60b0c450   640    296     aud_tras_main                      audio_tras      
+
+3          0x60b0c6f8   2048   824     xTaskCreate_ex                     main            
+
+3          0x60b0cf20   112    829     xTaskCreate_ex                     main            
+
+3          0x60b0cfb8   44     81      audio_tras_malloc                  main            
+
+3          0x60b0d008   3204   81      audio_tras_malloc                  main            
+
+3          0x60b0dcb0   2048   824     xTaskCreate_ex                     main            
+
+3          0x60b0e4d8   112    829     xTaskCreate_ex                     main            
+
+3          0x60b0e570   640    81      audio_tras_malloc                  aud_tras        
+
+3          0x60b0e818   28     98      audio_intf_malloc                  main            
+
+3          0x60b0e858   8      98      audio_intf_malloc                  main            
+
+3          0x60b0e888   640    98      audio_intf_malloc                  main            
+
+3          0x60b0eb30   640    98      audio_intf_malloc                  main            
+
+3          0x60b0edd8   9604   98      audio_intf_malloc                  main            
+
+3          0x60b11380   28     98      audio_intf_malloc                  main            
+
+3          0x60b113c0   4096   824     xTaskCreate_ex                     main            
+
+3          0x60b123e8   112    829     xTaskCreate_ex                     main            
+
+3          0x60b127b0   4096   824     xTaskCreate_ex                     main            
+
+3          0x60b137d8   112    829     xTaskCreate_ex                     main            
+
+3          0x60b13870   12     21      bt_comm_list_new                   main            
+
+3          0x60b030e8   4096   824     xTaskCreate_ex                     main            
+
+3          0x60b04110   112    829     xTaskCreate_ex                     main            
+
+3          0x60b13b38   2048   824     xTaskCreate_ex                     main            
+
+3          0x60b14360   112    829     xTaskCreate_ex                     main            
+
+3          0x60b143f8   1536   824     xTaskCreate_ex                     main            
+
+3          0x60b14a20   112    829     xTaskCreate_ex                     main            
+
+30         0x60b14ab8   7168   824     xTaskCreate_ex                     cli             
+
+30         0x60b12480   112    829     xTaskCreate_ex                     cli             
+
+
+
+$
+
+$
+
+=== CMD: cpu1 psram_state ===
+cpu1 psram_state
+
+
+
+
+$Psram heap used count is 30.
+tick       addr         size   line    func                               task            
+--------   ----------   ----   -----   --------------------------------   ----------------
+0          0x60d00020   1536   824     xTaskCreate_ex                     NA              
+
+0          0x60d00648   104    829     xTaskCreate_ex                     NA              
+
+0          0x60d006d8   1536   824     xTaskCreate_ex                     main            
+
+0          0x60d00d00   104    829     xTaskCreate_ex                     main            
+
+0          0x60d00d90   3072   824     xTaskCreate_ex                     main            
+
+0          0x60d019b8   104    829     xTaskCreate_ex                     main            
+
+0          0x60d01a48   512    824     xTaskCreate_ex                     main            
+
+0          0x60d01c70   104    829     xTaskCreate_ex                     main            
+
+0          0x60d01d00   4096   824     xTaskCreate_ex                     main            
+
+0          0x60d02d28   104    829     xTaskCreate_ex                     main            
+
+0          0x60d02db8   4096   824     xTaskCreate_ex                     main            
+
+0          0x60d03de0   104    829     xTaskCreate_ex                     main            
+
+0          0x60d03e70   4096   824     xTaskCreate_ex                     main            
+
+0          0x60d04e98   104    829     xTaskCreate_ex                     main            
+
+0          0x60d04f28   104    206     prompt_tone_play_create            aud_tras_drv    
+
+0          0x60d04fb8   32     74      audio_source_create                aud_tras_drv    
+
+0          0x60d05000   28     84      audio_codec_create                 aud_tras_drv    
+
+0          0x60d05040   40     101     wav_codec_open                     aud_tras_drv    
+
+0          0x60d05090   72     481     vfs_source_open                    aud_tras_drv    
+
+0          0x60d05100   640    367     vfs_data_read_task_init            aud_tras_drv    
+
+0          0x60d053a8   2048   824     xTaskCreate_ex                     aud_tras_drv    
+
+0          0x60d05bd0   104    829     xTaskCreate_ex                     aud_tras_drv    
+
+0          0x60d05c60   2048   824     xTaskCreate_ex                     main            
+
+0          0x60d06488   104    829     xTaskCreate_ex                     main            
+
+1          0x60d06518   2048   824     xTaskCreate_ex                     media_ui_task   
+
+1          0x60d06d40   104    829     xTaskCreate_ex                     media_ui_task   
+
+1          0x60d06dd0   4176   41      psram_malloc_wrapper               media_ui_task   
+
+1          0x60d07e48   30720   146     bk_avi_play_open                   media_ui_task   
+
+1          0x60d0f670   102400   153     bk_avi_play_open                   media_ui_task   
+
+1          0x60d28698   102400   162     bk_avi_play_open                   media_ui_task   
+
+
+
+$cpu1:tras_drv:W(27720):aud_tras_dec, 3114, speaker rb is empty, fill data again
+
+
+
+$
+
+=== CMD: memshow ===
+memshow
+
+
+name    total   free    minimum   peak 
+
+heap	127944	58088	53216	74728
+
+psram	2097152	2006608	2006608	90544
+
+
+
+$
+
+$
+
+=== CMD: cpu1 memshow ===
+cpu1 memshow
+
+
+
+
+$name    total   free    minimum   peak 
+
+heap	184928	126160	125376	59552
+
+psram	3145728	2877760	2775320	370408
+
+
+
+$
+
+$
+
+=== CMD: media ===
+media
+
+
+mcli:E(32656):media_cli_test_cmd param error cmd
+
+CMDRSP:ERROR
+
+
+
+$
+
+$
+
+=== CMD: mut ===
+mut
+
+
+CPU0 Current regs:
+
+0 r0 x 0x0
+
+1 r1 x 0x20377c1
+
+2 r2 x 0x1
+
+3 r3 x 0x60b16640
+
+4 r4 x 0x60b16640
+
+5 r5 x 0x28005460
+
+6 r6 x 0x88
+
+7 r7 x 0x1
+
+8 r8 x 0x20f6f99
+
+9 r9 x 0x280054f7
+
+10 r10 x 0x10101010
+
+11 r11 x 0x2
+
+12 r12 x 0x12121212
+
+14 sp x 0x60b16618
+
+15 lr x 0x20f6fad
+
+16 pc x 0x20d7b90
+
+17 xpsr x 0x81000000
+
+18 msp x 0x2803c700
+
+19 psp x 0x60b165f8
+
+20 primask x 0x0
+
+21 basepri x 0x0
+
+22 faultmask x 0x0
+
+23 fpscr x 0x0
+
+30 CPU0 xPSR x 0x20000004
+
+31 LR x 0xfffffffd
+
+32 control x 0xc
+
+40 MMFAR x 0x0
+
+41 BFAR x 0x0
+
+42 CFSR x 0x82
+
+43 HFSR x 0x0
+
+MemFault
+
+build time => Jul  6 2026 16:59:28 !
+
+
+
+Firmware name: app, hardware version: V1.0.0, software version: V1.0.0
+
+Fault on thread shell_handle
+
+===== Thread stack information =====
+
+  addr: 60b16618    data: 00000001
+
+  addr: 60b1661c    data: 28005460
+
+  addr: 60b16620    data: 28009b4c
+
+  addr: 60b16624    data: 00000088
+
+  addr: 60b16628    data: 020f6f99
+
+  addr: 60b1662c    data: 0213d10b
+
+  addr: 60b16630    data: 00000003
+
+  addr: 60b16634    data: a5a5a5a5
+
+  addr: 60b16638    data: a5a5a5a5
+
+  addr: 60b1663c    data: 00000001
+
+  addr: 60b16640    data: 280054f5
+
+  addr: 60b16644    data: 00000000
+
+  addr: 60b16648    data: 00000000
+
+  addr: 60b1664c    data: 00000000
+
+  addr: 60b16650    data: 00000000
+
+  addr: 60b16654    data: 00000000
+
+  addr: 60b16658    data: 00000000
+
+  addr: 60b1665c    data: 00000000
+
+  addr: 60b16660    data: 00000000
+
+  addr: 60b16664    data: 00000000
+
+  addr: 60b16668    data: 00000000
+
+  addr: 60b1666c    data: 00000000
+
+  addr: 60b16670    data: 00000000
+
+  addr: 60b16674    data: 00000000
+
+  addr: 60b16678    data: 00000000
+
+  addr: 60b1667c    data: 00000000
+
+  addr: 60b16680    data: 08080808
+
+  addr: 60b16684    data: 04040404
+
+  addr: 60b16688    data: 05050505
+
+  addr: 60b1668c    data: 06060606
+
+  addr: 60b16690    data: 07070707
+
+  addr: 60b16694    data: 08080808
+
+  addr: 60b16698    data: 09090909
+
+  addr: 60b1669c    data: 10101010
+
+  addr: 60b166a0    data: 11111111
+
+  addr: 60b166a4    data: 0213d137
+
+  addr: 60b166a8    data: 03030303
+
+  addr: 60b166ac    data: 02138899
+
+  addr: 60b166b0    data: a5a5a5a5
+
+  addr: 60b166b4    data: a5a5a5a5
+
+====================================
+
+Memory management fault is caused by data access violation
+
+The memory management fault occurred address is 00000000
+
+Show more call stack info by run: arm-none-eabi-addr2line -e app.elf -a -f 00000000 
+
+(8):driver_init end
+
+sensor:W(10):uncali sdmadc value:[0 0]
+
+cal:W(18):temp in otp is:563
+
+(104):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(106):rf_partition_start_addr=7fe000
+
+(108):rf_partition_start_addr=7fe000
+
+rwnx_cal_set_rfconfig(0x101) phy on; rf off
+
+mac:E(116):get_base_mac_record, read flash failed.
+
+mac:E(116):get_base_mac_record, read flash failed.
+
+(126):rf_partition_start_addr=7fe000
+
+(126):rf_partition_start_addr=7fe000
+
+(126):rf_partition_start_addr=7fe000
+
+bt:E(186):BT_smp_set_local_identity_addr:[SMP] Received Set Local ID Address :- ADDR: C8:47:8C:AD:B6:EC, TYPE: 00
+
+
+bt:E(188):gatt_init:size gatt_ctx 60 count 1
+
+bt:E(190):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0004
+
+
+bt:E(190):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0000
+
+
+bt:E(190):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0004
+
+
+(384):user app entry(0x20e71e1)
+
+wakeup
+
+
+
+$(386):SL_Read_Reg = 17
+
+PSRAM:W(388):bk_psram_id_auto_detect, 8 ret:0 read error
+
+hal:W(388):[gpio_log]:gpio:52 was busy: device num:0x98!
+
+hal:E(388):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+media_ap:W(394):media app thread startup complete
+
+media_ap:W(394):media_app_mailbox_init sema ok 0x2802e1e8
+
+media_ap:W(394):media_app_mailbox_message_handle
+
+media_ap:W(394):mailbox app thread startup complete
+
+key_serv:W(396):volume mute flag flash read, len=0, muted=0
+
+key_serv:W(398):volume flash read, len=0, volume=5
+
+key_serv:E(398):read volume config fail, use default config volume_size:0
+
+(398):boot_cp1 2 0 0x0 [0][0x28008d74]E_1
+
+(398):boot_cp1 2 0 0x0 [0]E_2
+
+(398):reset_cpu1_core at: 022b0000, start=1
+
+cpu1:(0):driver_init end
+
+(404):cpu0 receive the cpu1 boot success event [1]
+
+cpu1:(0):cp1 vote freq_B[53685215482]
+
+cpu1:(0):cp1 vote freq_E[53685215482]
+
+wakeup
+
+cpu1:media_ma:W(2):media_major_mailbox_init
+
+cpu1:media_ma:W(2):media_major_mailbox_message_handle
+
+(406):cp1 rev 0xffffffffffffefff 1 0 4
+
+cpu1:(2):cp1 send data 0
+
+cpu1:(2):cp1 vote psram_P B:0
+
+cpu1:(2):cp1 vote psram_P E
+
+cpu1:media_ma:W(2):mailboxs major thread startup complete
+
+cpu1:(2):cp1 vote ctr_extLdo
+
+media_ap:W(406):cpu1 start up
+
+cpu1:(4):audio_para_init ok
+
+cpu1:(4):aec_init
+
+cpu1:(6):eq_coe_ptr->filters = 2 id:0
+
+cpu1:(6):eq_coe_ptr->globle_gain = 18350
+
+cpu1:(6):eq_para[0].a[0] = 1668050
+
+cpu1:(6):eq_para[1].b[2] = 799312
+
+cpu1:(6):eq_coe_ptr->filters = 2 id:1
+
+cpu1:(6):eq_coe_ptr->globle_gain = 18350
+
+cpu1:(6):eq_para[0].a[0] = 1668050
+
+cpu1:(6):eq_para[1].b[2] = 799312
+
+aud_intf:E(410):bk_aud_intf_voc_start:status:1,size:6400
+
+(422):boot_cp1 2 0 0x4 [0][0x28008d74]E_1
+
+(422):boot_cp1 2 0 0x4 [0]E_2
+
+db-core:E(422):bk_genie_core_init success
+
+(422):lvgl_app_deinit has deinited or init failed
+
+main:W(422):convoai has not started. just return
+
+bkmodem:E(422):bk modem already close, no need close again
+
+db-bd:W(422):bk_genie_boarding_init141
+
+bt:E(422):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0000
+
+
+bt:E(422):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0004
+
+
+bt:E(422):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x000E
+
+
+bt:E(422):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0004
+
+
+bt:E(422):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0004
+
+
+bt:E(422):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0004
+
+
+bt:E(422):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0004
+
+
+bt:E(422):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0004
+
+
+bt:E(422):gatt_db_dyn_search_and_add_uuid:[GATT] Match Found for UUID. At offset: 0x0004
+
+
+bt:E(424):BT_dbase_change_attr_value:[SDDB] Record: (0x00090005) AttrID: (0x0200) NOT PRESENT
+
+
+bt:E(424):BT_dbase_change_attr_value:[SDDB] Record: (0x00090005) AttrID: (0x0208) NOT PRESENT
+
+
+bt:E(424):BT_dbase_change_attr_value:[SDDB] Record: (0x00090005) AttrID: (0x020B) NOT PRESENT
+
+
+app_evt:W(424):APP_EVT_NETWORK_PROVISIONING
+
+cpu1:rt_play:W(22):prompt_tone_play_stop, 551, prompt_tone_play already stop
+
+cpu1:(22):cp1 vote ctr_extLdo
+
+media_ap:W(426):media_app_lvgl_switch_ui complete 0
+
+bk-gen:E(464):dm_ble_gap_common_cb:set adv disable err 66
+
+bk-gen:E(470):dm_ble_gap_common_cb:remove adv set err 66
+
+(496):INITED
+
+(496):key_item_configure
+
+(496):key_item_configure
+
+(496):key_item_configure
+
+(496):Battery monitor initialized.
+
+(496):Battery info: Type=0, MinVolt=3000, MaxVolt=4100
+
+(496):Device is charging...
+
+app_evt:W(496):APP_EVT_CHARGING
+
+(500):Supply voltage: 4357 mV
+
+cpu1:sd_card:W(390):card ver=1.0,block_len=1024, block_nr= 123904, total_size = 126877696.
+
+cpu1:(390):components/bk_usb/CherryUSB/class/msc/usbd_msc.c ,line:1153,block_num:247808,block_size:200
+
+cpu1:(390):cp1 vote freq_B[53685227926]
+
+cpu1:(390):cp1 vote freq_E[53685227926]
+
+cpu1:(394):fmt=2
+
+cpu1:(394):fmt2=0
+
+cpu1:(450):usbd suspend int triggered
+
+
+
+=== CMD: cpu1 video_dump ===
+cpu1 video_dump
+
+
+
+
+$
+
+$
+
+$
+
+
+==================== STEP 2: idle GPIO & SYS_CTRL ====================
+Command exited with code 0.
+
+Command output:
+=== INIT ===
+hrt:E(2404):IPC retry to start core1
+
+cpu1:(6478):cp1 vote ctr_e
+
+=== CMD: memdump 0x44000400 0x100 ===
+memdump 0x44000400 0x100
+
+
+(38692):dump,address: 0x44000400 size: 0x00000100
+
+(38692):00000000: (38692):78 (38692):03 (38692):00 (38692):00 (38692):78 (38692):03 (38692):15 (38692):00 (38692):78 (38692):03 (38692):11 (38692):00 (38692):78 (38692):03 (38692):11 (38692):00 (38692): (38692):x(38692):.(38692):.(38692):.(38692):x(38692):.(38692):.(38692):.(38692):x(38692):.(38692):.(38692):.(38692):x(38692):.(38692):.(38692):.(38692):
+
+(38692):00000010: (38692):78 (38692):03 (38692):11 (38692):00 (38692):0B (38692):00 (38692):01 (38692):00 (38692):03 (38692):00 (38692):00 (38692):00 (38692):5A (38692):00 (38692):05 (38692):00 (38692): (38692):x(38692):.(38692):.(38692):.(38692):.(38692):.(38692):.(38692):.(38692):.(38692):.(38692):.(38692):.(38692):Z(38692):.(38692):.(38692):.(38692):
+
+(38692):00000020: (38692):3D (38692):00 (38692):15 (38694):00 (38694):58 (38694):00 (38694):05 (38694):00 (38694):78 (38694):00 (38694):15 (38694):00 (38694):78 (38694):00 (38694):03 (38694):00 (38694): (38694):=(38694):.(38694):.(38694):.(38694):X(38694):.(38694):.(38694):.(38694):x(38694):.(38694):.(38694):.(38694):x(38694):.(38694):.(38694):.(38694):
+
+(38694):00000030: (38694):3D (38694):0C (38694):15 (38694):00 (38694):3D (38694):00 (38694):15 (38694):00 (38694):48 (38694):03 (38694):07 (38694):00 (38694):48 (38694):01 (38694):05 (38694):00 (38694): (38694):=(38694):.(38694):.(38694):.(38694):=(38694):.(38694):.(38694):.(38694):H(38694):.(38694):.(38694):.(38694):H(38694):.(38694):.(38694):.(38694):
+
+(38694):00000040: (38694):48 (38694):01 (38694):05 (38694):00 (38694):48 (38694):01 (38694):05 (38694):00 (38694):48 (38694):01 (38694):05 (38694):00 (38694):48 (38694):01 (38694):05 (38694):00 (38694): (38694):H(38694):.(38694):.(38694):.(38694):H(38694):.(38694):.(38694):.(38694):H(38694):.(38694):.(38694):.(38694):H(38694):.(38694):.(38694):.(38694):
+
+(38694):00000050: (38694):78 (38694):03 (38694):15 (38694):00 (38694):78 (38694):03 (38694):15 (38694):00 (38694):48 (38694):01 (38694):03 (38694):00 (38694):58 (38694):01 (38694):03 (38694):00 (38694): (38694):x(38694):.(38694):.(38694):.(38696):x(38696):.(38696):.(38696):.(38696):H(38696):.(38696):.(38696):.(38696):X(38696):.(38696):.(38696):.(38696):
+
+(38696):00000060: (38696):58 (38696):01 (38696):03 (38696):00 (38696):4A (38696):01 (38696):03 (38696):00 (38696):3D (38696):00 (38696):15 (38696):00 (38696):48 (38696):00 (38696):03 (38696):00 (38696): (38696):X(38696):.(38696):.(38696):.(38696):J(38696):.(38696):.(38696):.(38696):=(38696):.(38696):.(38696):.(38696):H(38696):.(38696):.(38696):.(38696):
+
+(38696):00000070: (38696):48 (38696):00 (38696):03 (38696):00 (38696):48 (38696):00 (38696):05 (38696):00 (38696):48 (38696):00 (38696):05 (38696):00 (38696):48 (38696):00 (38696):05 (38696):00 (38696): (38696):H(38696):.(38696):.(38696):.(38696):H(38696):.(38696):.(38696):.(38696):H
+
+$(38696):.(38696):.(38696):.(38696):H(38696):.(38696):.(38696):.(38696):
+
+(38696):00000080: (38696):48 (38696):00 (38696):05 (38696):00 (38696):48 (38696):00 (38696):05 (38696):00 (38696):48 (38696):00 (38696):05 (38696):00 (38696):48 (38696):00 (38696):05 (38696):00 (38696): (38696):H(38696):.(38696):.(38696):.(38696):H(38696):.(38696):.(38696):.(38696):H(38696):.(38696):.(38696):.(38696):H(38696):.(38696):.(38696):.(38696):
+
+(38696):00000090: (38696):48 (38696):00 (38698):05 (38698):00 (38698):48 (38698):00 (38698):05 (38698):00 (38704):48 (38704):00 (38704):05 (38704):00 (38704):48 (38704):00 (38704):05 (38712):00 (38712): (38712):H(38712):.(38712):.(38712):.(38712):H(38712):.(38712):.(38712):.(38712):H(38722):.(38722):.(38722):.(38722):H(38722):.(38722):.(38722):.(38722):
+
+(38722):000000A0: (38722):03 (38722):00 (38730):00 (38730):00 (38730):01 (38730):00 (38730):03 (38730):00 (38730):48 (38730):01 (38730):03 (38738):00 (38738):48 (38738):01 (38738):03 (38738):00 (38738): (38746):.(38746):.(38746):.(38746):.(38746):.(38746):.(38746):.(38748):.(38748):H(38748):.(38748):.(38748):.(38756):H(38756):.(38756):.(38756):.(38756):
+
+(38756):000000B0: (38756):48 (38756):01 (38756):03 (38756):00 (38764):4A (38764):01 (38764):03 (38764):00 (38764):48 (38764):01 (38764):03 (38764):00 (38764):48 (38772):01 (38772):03 (38772):00 (38772): (38772):H(38772):.(38772):.(38782):.(38782):J(38782):.(38782):.(38790):.(38790):H(38790):.(38790):.(38790):.(38790):H(38790):.(38790):.(38790):.(38790):
+
+(38790):000000C0: (38790):3D (38790):0C (38790):15 (38790):00 (38798):48 (38798):01 (38798):03 (38798):00 (38798):23 (38798):01 (38798):00 (38806):00 (38806):0D (38806):00 (38806):05 (38806):00 (38806): (38806):=(38816):.(38816):.(38816):.(38816):H(38816):.(38816):.(38816):.(38816):#(38816):.(38816):.(38816):.(38816):.(38816):.(38816):.(38816):.(38816):
+
+(38824):000000D0: (38824):01 (38824):00 (38824):03 (38824):00 (38824):09 (38832):01 (38832):01 (38832):00 (38832):09 (38832):01 (38832):01 (38832):00 (38842):09 (38842):01 (38842):01 (38842):00 (38842): (38842):.(38842):.(38842):.(38842):.(38842):.(38842):.(38842):.(38842):.(38842):.(38842):.(38848):.(38848):.(38848):.(38848):.(38848):.(38848):.(38848):
+
+(38848):000000E0: (38860):00 (38860):00 (38860):00 (38860):00 (38860):00 (38860):00 (38860):00 (38860):00 (38860):00 (38860):00 (38860):00 (38860):00 (38860):00 (38866):00 (38866):00 (38866):00 (38866): (38866):.(38866):.(38866):.(38876):.(38876):.(38876):.(38876):.(38876):.(38876):.(38876):.(38876):.(38876):.(38876):.(38876):.(38876):.(38876):.(38876):
+
+(38876):000000F0: (38876):00 (38886):00 (38886):00 (38886):00 (38886):00 (38886):00 (38886):00 (38886):00 (38886):00 (38886):00 (38894):00 (38894):00 (38894):00 (38894):00 (38894):00 (38894):00 (38912): (38912):.(38912):.(38912):.(38912):.(38912):.(38912):.(38912):.(38920):.(38920):.(38920):.(38920):.(38920):.(38920):.(38920):.(38920):.(38920):.(38920):
+
+
+
+$
+
+=== CMD: cpu1 memdump 0x44000400 0x100 ===
+cpu1 memdump 0x44000400 0x100
+
+
+
+
+$cpu1:(39220):dump,address: 0x44000400 size: 0x00000100
+
+cpu1:(39220):00000000: 
+
+$cpu1:(39220):78 cpu1:(39220):03 cpu1:(39220):00 cpu1:(39220):00 cpu1:(39220):78 cpu1:(39220):03 cpu1:(39220):15 cpu1:(39220):00 cpu1:(39220):78 cpu1:(39220):03 cpu1:(39220):11 cpu1:(39220):00 cpu1:(39220):78 cpu1:(39220):03 cpu1:(39220):11 cpu1:(39220):00 cpu1:(39220): cpu1:(39220):xcpu1:(39220):.cpu1:(39220):.cpu1:(39220):.cpu1:(39220):xcpu1:(39220):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):xcpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):xcpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):
+
+cpu1:(39222):00000010: cpu1:(39222):78 cpu1:(39222):03 cpu1:(39222):11 cpu1:(39222):00 cpu1:(39222):0B cpu1:(39222):00 cpu1:(39222):01 cpu1:(39222):00 cpu1:(39222):03 cpu1:(39222):00 cpu1:(39222):00 cpu1:(39222):00 cpu1:(39222):5A cpu1:(39222):00 cpu1:(39222):05 cpu1:(39222):00 cpu1:(392
+
+INSRT:cpu1:(39228):.cpu1:(39228):Jcpu1:(39228):.cpu1:(39228):.cpu1:(39228):.
+
+INSRT:cpu1:(39244):00 22): cpu1:(39222):xcpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):Zcpu1:(39222):.cpu1:(39222):.cpu1:(39222):.cpu1:(39222):
+
+cpu1:(39222):00000020: cpu1:(39222):3D cpu1:(39222):00 cpu1:(39222):15 cpu1:(39222):00 cpu1:(39222):58 cpu1:(39222):00 cpu1:(39222):05 cpu1:(39222):00 cpu1:(39222):78 cpu1:(39222):00 cpu1:(39222):15 cpu1:(39222):00 cpu1:(39222):78 cpu1:(39224):00 cpu1:(39224):00 cpu1:(39224):00 cpu1:(39224): cpu1:(39224):=cpu1:(39224):.cpu1:(39224):.cpu1:(39224):.cpu1:(39224):Xcpu1:(39224):.cpu1:(39224):.cpu1:(39224):.cpu1:(39224):xcpu1:(39224):.cpu1:(39224):.cpu1:(392
+
+INSRT:cpu1:(39228):00 cpu1:(39228):05 cpu1:(39228):00 cpu1:(39228):48 cpu1:(39228):00 cpu1:(39228):05 cpu1:(39228):00 cpu1:(39228):48 
+
+INSRT:cpu1:(39322):.24):.cpu1:(39224):xcpu1:(39224):.cpu1:(39224):.cpu1:(39224):.cpu1:(39224):
+
+cpu1:(39224):00000030: cpu1:(39224):3D cpu1:(39224):0C cpu1:(39224):15 cpu1:(39224):00 cpu1:(39224):3D cpu1:(39224):00 cpu1:(39224):15 cpu1:(39224):00 cpu1:(39224):48 cpu1:(39224):03 cpu1:(39224):07 cpu1:(39224):00 cpu1:(39224):48 cpu1:(39224):01 cpu1:(39224):05 cpu1:(39224):00 cpu1:(39224): cpu1:(39224):=cpu1:(39224):.cpu1:(39224):.cpu1:(39224):.cpu1:(39224):=cpu1:(39224):.cpu1:(39224):.cpu1:(39224):.cpu1:(39224):Hcpu1:(39224):.cpu1:(39224):.cpu1:(39224):.cpu1:(39224):Hcpu1:(39224):.cpu1:(39224):.cpu1:(39224):.cpu1:(39224):
+
+cpu1:(39224):00000040: cpu1:(39224):48 cpu1:(39224):01 cpu1:(39224):05 cpu1:(39224):00 cpu1:(39224):48 cpu1:(39224):01 cpu1:(39226):05 cpu1:(39226):00 cpu1:(39226):48 cpu1:(39226):01 cpu1:(39226):05 cpu1:(39226):00 cpu1:(39226):48 cpu1:(39226):01 cpu1:(39226):05 cpu1:(39226):00 cpu1:(39226): cpu1:(39226):Hcpu1:(39226):.cpu1:(39226):.cpu1:(39226):.cpu1:(39226):Hcpu1:(39226):.cpu1:(39226):.cpu1:(39226):.cpu1:(39226):Hcpu1:(39226):.cpu1:(39226):.cpu1:(39226):.cpu1:(39226):Hcpu1:(39226):.cpu1:(39226):.cpu1:(39226):.cpu1:(39226):
+
+cpu1:(39226):00000050: cpu1:(39226):78 cpu1:(39226):03 cpu1:(39226):15 cpu1:(39226):00 cpu1:(39226):78 cpu1:(39226):03 cpu1:(39226):15 cpu1:(39226):00 cpu1:(39226):48 cpu1:(39226):01 cpu1:(39226):03 cpu1:(39226):00 cpu1:(39226):58 cpu1:(39226):01 cpu1:(39226):03 cpu1:(39226):00 cpu1:(39226): cpu1:(39226):xcpu1:(39226):.cpu1:(39226):.cpu1:(39226):.cpu1:(39226):xcpu1:(39226):.cpu1:(39226):.cpu1:(39226):.cpu1:(39226):Hcpu1:(39226):.cpu1:(39226):.cpu1:(39226):.cpu1:(39226):Xcpu1:(39226):.cpu1:(39226):.cpu1:(39226):.cpu1:(39228):
+
+cpu1:(39228):00000060: cpu1:(39228):58 cpu1:(39228):01 cpu1:(39228):03 cpu1:(39228):00 cpu1:(39228):4A cpu1:(39228):01 cpu1:(39228):03 cpu1:(39228):00 cpu1:(39228):3D cpu1:(39228):00 cpu1:(39228):15 cpu1:(39228):00 cpu1:(39228):48 cpu1:(39228):00 cpu1:(39228):03 cpu1:(39228):00 cpu1:(39228): cpu1:(39228):Xcpu1:(39228):.cpu1:(39228):.cpu1:(39228):=cpu1:(39228):.cpu1:(39228):.cpu1:(39228):.cpu1:(39228):Hcpu1:(39228):.cpu1:(39228):.cpu1:(39228):.cpu1:(39228):
+
+cpu1:(39228):00000070: cpu1:(39228):48 cpu1:(39228):00 cpu1:(39228):03 cpu1:(39228):00 cpu1:(39228):48 cpu1:(39228):00 cpu1:(39228):05 cpu1:(39228):00 cpu1:(39228): cpu1:(39228):Hcpu1:(39228):.cpu1:(39228):.cpu1:(39228):.cpu1:(39228):Hcpu1:(39228):.cpu1:(39228):.cpu1:(39228):.cpu1:(39228):Hcpu1:(39228):.cpu1:(39228):.cpu1:(39228):.cpu1:(39228):Hcpu1:(39228):.cpu1:(39228):.cpu1:(39228):.cpu1:(39228):
+
+cpu1:(39228):00000080: cpu1:(39228):48 cpu1:(39228):00 cpu1:(39228):05 cpu1:(39230):00 cpu1:(39232):48 cpu1:(39232):00 cpu1:(39232):05 cpu1:(39232):00 cpu1:(39232):48 cpu1:(39232):00 cpu1:(39232):05 cpu1:(39232):00 cpu1:(39232):48 cpu1:(39232):00 cpu1:(39232):05 cpu1:(39232):00 cpu1:(39232): cpu1:(39232):Hcpu1:(39232):.cpu1:(39232):.cpu1:(39232):.cpu1:(39232):
+
+INSRT:cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.Hcpu1:(39232):.cpu1:(39232):.cpu1:(39232):.cpu1:(39232):Hcpu1:(39232):.cpu1:(39232):.cpu1:(39232):.cpu1:(39232):Hcpu1:(39234):.cpu1:(39236):.cpu1:(39236):.cpu1:(39236):
+
+cpu1:(39236):00000090: cpu1:(39236):48 cpu1:(39236):00 cpu1:(39236):05 cpu1:(39236):00 cpu1:(39244):48 cpu1:(39244):00 cpu1:(39244):05 cpu1:(39244):00 cpu1:(39244):48 cpu1:(39296):05 cpu1:(39296):00 cpu1:(39296):48 cpu1:(39314):00 cpu1:(39314):05 cpu1:(39314):00 cpu1:(39314): cpu1:(39314):Hcpu1:(39322):.cpu1:(39322):.cpu1:(39322):.cpu1:(39322):Hcpu1:(39322):.cpu1:(39322):.cpu1:(39322):.cpu1:(39322):Hcpu1:(39322):.cpu1:(39370):
+
+INSRT:cpu1:(39510):00 cpu1:(39510): cpu1:(39510):.cpu1:(39510):.cpu1:(39510):.cpu1:(39510):.cpu1:(39510):.cpu1:(39510):.cpu1:(39510):..cpu1:(39370):Hcpu1:(39370):.cpu1:(39370):.cpu1:(39370):.cpu1:(39370):
+
+cpu1:(39370):000000A0: cpu1:(39370):03 cpu1:(39370):00 cpu1:(39370):00 cpu1:(39370):00 cpu1:(39370):01 cpu1:(39370):00 cpu1:(39370):03 cpu1:(39370):00 cpu1:(39370):48 cpu1:(39370):01 cpu1:(39370):03 cpu1:(39370):00 cpu1:(39370):48 cpu1:(39370):01 cpu1:(39370):03 cpu1:(39370):00 cpu1:(39370): cpu1:(39370):.cpu1:(39370):.cpu1:(39370):.cpu1:(39370):.cpu1:(39370):.cpu1:(39370):.cpu1:(39370):.cpu1:(39370):.cpu1:(39370):Hcpu1:(39370):.cpu1:(39370):.cpu1:(39370):.cpu1:(39370):Hcpu1:(39370):.cpu1:(39370):.cpu1:(39370):.cpu1:(39370):
+
+cpu1:(39370):000000B0: cpu1:(39370):48 cpu1:(39370):01 cpu1:(39370):03 cpu1:(39370):00 cpu1:(39370):4A cpu1:(39370):01 cpu1:(39370):03 cpu1:(39372):00 cpu1:(39372):48 cpu1:(39372):01 cpu1:(39372):03 cpu1:(39372):00 cpu1:(39372):48 cpu1:(39372):01 cpu1:(39372):03 cpu1:(39372):00 cpu1:(39372): cpu1:(39372):Hcpu1:(39372):.cpu1:(39372):.cpu1:(39372):.cpu1:(39372):Jcpu1:(39372):.cpu1:(39372):.cpu1:(39372):.cpu1:(39372):Hcpu1:(39372):.cpu1:(39372):.cpu1:(39378):.cpu1:(39378):Hcpu1:(39378):.cpu1:(39378):.cpu1:(39378):.cpu1:(39388):
+
+cpu1:(39388):000000C0: cpu1:(39388):3D cpu1:(39388):0C cpu1:(39396):15 cpu1:(39396):00 cpu1:(39396):48 cpu1:(39396):01 cpu1:(39396):03 cpu1:(39404):00 cpu1:(39404):23 cpu1:(39404):01 cpu1:(39404):00 cpu1:(39404):00 cpu1:(39414):0D cpu1:(39414):00 cpu1:(39414):05 cpu1:(39414):00 cpu1:(39414): cpu1:(39414):=cpu1:(39414):.cpu1:(39414):.cpu1:(39414):.cpu1:(39414):Hcpu1:(39414):.cpu1:(39414):.cpu1:(39414):.cpu1:(39414):#cpu1:(39414):.cpu1:(39430):.cpu1:(39430):.cpu1:(39430):.cpu1:(39430):.cpu1:(39430):.cpu1:(39430):.cpu1:(39430):
+
+cpu1:(39430):000000D0: cpu1:(39430):01 cpu1:(39430):00 cpu1:(39450):03 cpu1:(39450):00 cpu1:(39450):09 cpu1:(39450):01 cpu1:(39450):01 cpu1:(39460):00 cpu1:(39460):09 cpu1:(39460):01 cpu1:(39460):01 cpu1:(39460):00 cpu1:(39460):09 cpu1:(39460):01 cpu1:(39460):01 cpu1:(39460):00 cpu1:(39460): cpu1:(39460):.cpu1:(39460):.cpu1:(39460):.cpu1:(39460):.cpu1:(39460):.cpu1:(39460):.cpu1:(39460):.cpu1:(39460):.cpu1:(39460):.cpu1:(39460):.cpu1:(39460):.cpu1:(39480):.cpu1:(39480):.cpu1:(39480):.cpu1:(39480):.cpu1:(39480):.cpu1:(39480):
+
+cpu1:(39480):000000E0: cpu1:(39490):00 cpu1:(39490):00 cpu1:(39490):00 cpu1:(39490):00 cpu1:(39490):00 cpu1:(39490):00 cpu1:(39490):00 cpu1:(39490):00 cpu1:(39490):00 cpu1:(39490):00 cpu1:(39490):00 cpu1:(39500):00 cpu1:(39500):00 cpu1:(39500):00 cpu1:(39500):00 cpu1:(39500):00 cpu1:(39500): cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):.cpu1:(39500):
+
+cpu1:(39500):000000F0: cpu1:(39500):00 cpu1:(39500):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):00 cpu1:(39510):.cpu1:(39510):.cpu1:(39520):.cpu1:(39520):.cpu1:(39520):.cpu1:(39520):.cpu1:(39520):.cpu1:(39520):.cpu1:(39520):.cpu1:(39530):
+
+
+
+$
+
+=== CMD: cpu1 memdump 0x44010000 0x80 ===
+cpu1 memdump 0x44010000 0x80
+
+
+
+
+$cpu1:(40400):dump,address: 0x44010000 size: 0x00000080
+
+cpu1:(40400):00000000: 
+
+$cpu1:(40400):47 cpu1:(40400):46 cpu1:(40400):43 cpu1:(40400):53 cpu1:(40400):01 cpu1:(40400):01 cpu1:(40400):36 cpu1:(40400):72 cpu1:(40400):00 cpu1:(40400):00 cpu1:(40400):00 cpu1:(40400):00 cpu1:(40400):20 cpu1:(40402):74 cpu1:(40402):00 cpu1:(40402):00 cpu1:(40402): cpu1:(40402):Gcpu1:(40402):Fcpu1:(40402):Ccpu1:(40402):Scpu1:(40402):.cpu1:(40402):.cpu1:(40402):6cpu1:(40402):rcpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402): cpu1:(40402):tcpu1:(40402):.cpu1:(40402):.cpu1:(40402):
+
+cpu1:(40402):00000010: cpu1:(40402):00 cpu1:(40402):00 cpu1:(40402):00 cpu1:(40402):02 cpu1:(40402):11 cpu1:(40402):00 cpu1:(40402):2B cpu1:(40402):02 cpu1:(40402):1A cpu1:(40402):00 cpu1:
+
+INSRT:cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.(40402):00 cpu1:(40402):00 cpu1:(40402):00 cpu1:(40402):00 cpu1:(40402):00 cpu1:(40402):00 cpu1:(40402): cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):+cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):.cpu1:(40402):
+
+cpu1:(40402):00000020: cpu1:(40402):30 cpu1:(40402):00 cpu1:(40402):10 cpu1:(40402):00 cpu1:(40402):30 cpu1:(40402):80 cpu1:(40402):03 cpu1:(40404):05 cpu1:(40404):0C cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):02 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404): cpu1:(40404):0cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):0cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(404
+
+INSRT:cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 04):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):
+
+cpu1:(40404):00000030: cpu1:(40404):95 cpu1:(40404):80 cpu1:(40404):0A cpu1:(40404):C7 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404):00 cpu1:(40404): cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):.cpu1:(40404):
+
+cpu1:(40404):00000040: cpu1:(40404):80 cpu1:(40406):04 cpu1:(40406):00 cpu1:(40406):60 cpu1:(40406):80 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406): cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):`cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):
+
+cpu1:(40406):00000050: cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406):00 cpu1:(40406): cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40406):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):
+
+cpu1:(40408):00000060: cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408): cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):
+
+cpu1:(40408):00000070: cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408):00 cpu1:(40408): cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40408):.cpu1:(40410):.cpu1:(40410):.cpu1:(40410):
+
+
+
+$
+
+
+==================== STEP 3: media dvp open (JPEG default) ====================
+Command exited with code 0.
+
+Command output:
+=== INIT ===
+(60504):Device is charging...
+
+app_evt:W(60504):APP_EVT_CHARGING
+
+=== CMD: media dvp ===
+media dvp
+
+
+mcli:E(97898):media_cli_test_cmd param error cmd
+
+CMDRSP:ERROR
+
+
+
+$
+
+$
+
+=== CMD: media dvp open ===
+media dvp open
+
+
+media_ap:W(98350):media_app_camera_open, 640-480, mode:3, type:1
+
+rwnx_cal_set_rfconfig(0x102) phy on; rf off
+
+(98362):boot_cp1 4 0 0x4 [0][0x28008d74]E_1
+
+(98362):boot_cp1 4 0 0x4 [0]E_2
+
+cpu1:cam_act:W(97960):camera_dvp_open_handle
+
+cpu1:cam_act:W(97960):camera_dvp_open_handle, 103
+
+cpu1:dvp_drv:W(97960):bk_dvp_camera_driver_init
+
+cpu1:dvp_drv:W(97960):bk_dvp_camera_driver_init, 1975, mode:3
+
+cpu1:hal:W(97960):[gpio_log]:gpio:49 was busy: device num:0xa1!
+
+cpu1:hal:E(97960):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:video_dr:W(97960):bk_video_power_on reset_gpio 28
+
+cpu1:hal:W(97960):[gpio_log]:gpio:28 was busy: device num:0x79!
+
+cpu1:hal:E(97960):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97966):[gpio_log]:gpio:27 was busy: device num:0x54!
+
+cpu1:hal:E(97966):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97966):[gpio_log]:gpio:29 was busy: device num:0x55!
+
+cpu1:hal:E(97966):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97966):[gpio_log]:gpio:30 was busy: device num:0x56!
+
+cpu1:hal:E(97966):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97966):[gpio_log]:gpio:31 was busy: device num:0x57!
+
+cpu1:hal:E(97966):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+
+
+$cpu1:hal:W(97966):[gpio_log]:gpio:32 was busy: device num:0x58!
+
+cpu1:hal:E(97966):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97968):[gpio_log]:gpio:33 was busy: device num:0x59!
+
+cpu1:hal:E(97968):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97968):[gpio_log]:gpio:34 was busy: device num:0x5a!
+
+cpu1:hal:E(97968):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97970):[gpio_log]:gpio:35 was busy: device num:0x5b!
+
+cpu1:hal:E(97970):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97970):[gpio_log]:gpio:36 was busy: device num:0x5c!
+
+cpu1:hal:E(97970):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97970):[gpio_log]:gpio:37 was busy: device num:0x5d!
+
+cpu1:hal:E(97970):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97970):[gpio_log]:gpio:38 was busy: device num:0x5e!
+
+cpu1:hal:E(97970):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97970):[gpio_log]:gpio:39 was busy: device num:0x5f!
+
+cpu1:hal:E(97970):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97970):[gpio_log]:gpio:27 was busy: device num:0x54!
+
+cpu1:hal:E(97970):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97972):[gpio_log]:gpio:43 was busy: device num:0x97!
+
+cpu1:hal:E(97972):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(97972):[gpio_log]:gpio:42 was busy: device num:0x9a!
+
+cpu1:hal:E(97972):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:dvp_drv:W(97972):auto detect success, dvp camera name:gc2145
+
+cpu1:dvp_drv:W(97972):dvp_camera_init_device, 436
+
+cpu1:dvp_drv:W(97972):dvp_camera_jpeg_mode, 1673
+
+cpu1:dvp_drv:W(97972):dvp_dma id:8 
+
+cpu1:dvp_drv:W(97972):dvp_camera_dma_config, 0, start-stop:0x6016a7e0-0x6018ffe0
+
+cpu1:dvp_drv:W(97972):dvp_camera_yuv_buf_config_init, 640-480, mode:3
+
+cpu1:dvp_drv:W(97972):dvp_camera_yuv_buf_config_init, encode_buf:0x0x2806af38
+
+cpu1:(97972):cp1 vote freq_B[53688350578]
+
+cpu1:(97972):cp1 vote freq_E[53688350578]
+
+cpu1:(97972):cp1 vote freq_B[53688350590]
+
+cpu1:(97972):cp1 vote freq_E[53688350590]
+
+cpu1:dvp_drv:W(97974):dvp_camera_register_isr_function, 1829
+
+cpu1:hal:W(97974):[gpio_log]:gpio:27 was busy: device num:0xb7!
+
+cpu1:hal:E(97974):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+media_ap:W(98468):media_app_camera_open complete
+
+CMDRSP:OK
+
+
+
+$
+
+=== CMD: media dvp open yuv ===
+media dvp open yuv
+
+
+media_ap:W(99156):media_app_camera_open already opened
+
+
+
+$CMDRSP:OK
+
+
+
+$
+
+=== CMD: media dvp open yuv 640X480 ===
+media dvp open yuv 640X480
+
+
+media_ap:W(99608):media_app_camera_open already opened
+
+
+
+$CMDRSP:OK
+
+
+
+$
+
+=== CMD: media dvp open 640X480 ===
+media dvp open 640X480
+
+
+media_ap:W(100058):media_app_camera_open already opened
+
+
+
+$CMDRSP:OK
+
+
+
+$
+
+=== CMD: media camera ===
+media camera
+
+
+mcli:E(100506):media_cli_test_cmd param error cmd
+
+
+
+$CMDRSP:ERROR
+
+
+
+$
+
+=== CMD: media camera open ===
+media camera open
+
+
+mcli:E(100950):media_cli_test_cmd unknow cmd
+
+
+
+$CMDRSP:ERROR
+
+
+
+$
+
+
+==================== STEP 4: media dvp open yuv 640X480 & YUV_BUF dump ====================
+Command exited with code 0.
+
+Command output:
+=== INIT: (no passive bytes) ===
+
+=== CMD: cpu1 memdump 0x48020000 0x40 ===
+cpu1 memdump 0x48020000 0x40
+
+
+
+
+$cpu1:(119726):dump,address: 0x48020000 size: 0x00000040
+
+
+
+$cpu1:(119728):00000000: cpu1:(119728):76 cpu1:(119728):75 cpu1:(119728):79 cpu1:(119728):00 cpu1:(119728):02 cpu1:(119728):00 cpu1:(119728):01 cpu1:(119728):00 cpu1:(119728):03 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728): cpu1:(119728):vcpu1:(119728):ucpu1:(119728):ycpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):.cpu1:(119728):
+
+cpu1:(119728):00000010: cpu1:(119728):00 cpu1:(119728):06 cpu1:(119728):08 cpu1:(119728):00 cpu1:(119728):50 cpu1:(119728):3C cpu1:(119728):60 cpu1:(119728):09 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119728):00 cpu1:(119730): cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):Pcpu1:(119732):<cpu1:(119732):`cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):
+
+cpu1:(119732):00000020: cpu1:(119732):38 cpu1:(119732):AF cpu1:(119732):06 cpu1:(119732):28 cpu1:(119732):FF cpu1:(119732):01 cpu1:(119732):00 cpu1:(119732):00 cpu1:(119732):00 cpu1:(119732):00 cpu1:(119732):00 cpu1:(119732):00 cpu1:(119732):3C cpu1:(119732):00 cpu1:(119732):00 cpu1:(119732):00 cpu1:(119732): cpu1:(119732):8cpu1:(119732):.cpu1:(119732):.cpu1:(119732):(cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):<cpu1:(119732):.cpu1:(119732):.cpu1:(119732):.cpu1:(119732):
+
+cpu1:(119732):00000030: cpu1:(119732):38 cpu1:(119732):AF cpu1:(119732):06 cpu1:(119732):28 cpu1:(119732):A0 cpu1:(119732):78 cpu1:(119732):00 cpu1:(119734):00 cpu1:(119734):00 cpu1:(119734):00 cpu1:(119734):00 cpu1:(119734):00 cpu1:(119734):00 cpu1:(119734):00 cpu1:(119734):00 cpu1:(119734):00 cpu1:(119734): cpu1:(119734):8cpu1:(119734):.cpu1:(119734):.cpu1:(119734):(cpu1:(119734):.cpu1:(119734):xcpu1:(119734):.cpu1:(119734):.cpu1:(119734):.cpu1:(119734):.cpu1:(119734):.cpu1:(119734):.cpu1:(119734):.cpu1:(119734):.cpu1:(119734):.cpu1:(119734):.cpu1:(119734):
+
+
+
+$(120510):Device is charging...
+
+app_evt:W(120510):APP_EVT_CHARGING
+
+(120512):Supply voltage: 4418 mV
+
+
+
+=== CMD: media dvp close ===
+media dvp close
+
+
+cpu1:cam_act:W(120546):camera_dvp_close_handle
+
+cpu1:hal:W(120584):[gpio_log]:gpio:27 was busy: device num:0xb7!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+
+
+$cpu1:hal:W(120584):[gpio_log]:gpio:29 was busy: device num:0x55!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:30 was busy: device num:0x56!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:31 was busy: device num:0x57!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:32 was busy: device num:0x58!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:33 was busy: device num:0x59!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:34 was busy: device num:0x5a!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:35 was busy: device num:0x5b!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:36 was busy: device num:0x5c!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:37 was busy: device num:0x5d!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:38 was busy: device num:0x5e!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(120584):[gpio_log]:gpio:39 was busy: device num:0x5f!
+
+cpu1:hal:E(120584):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:(120586):cp1 vote freq_B[53689074183]
+
+cpu1:(120586):cp1 vote freq_E[53689074183]
+
+cpu1:(120586):cp1 vote freq_B[53689074197]
+
+cpu1:(120586):cp1 vote freq_E[53689074197]
+
+cpu1:dvp_drv:W(120586):dvp_camera_deinit complete!
+
+(120990):boot_cp1 4 1 0x14 [0][0x28008d74]E_1
+
+(120990):boot_cp1 4 1 0x14 [0]E_2
+
+media_ap:W(120990):media_app_camera_close complete
+
+CMDRSP:OK
+
+
+
+$
+
+=== CMD: media dvp open yuv 640X480 ===
+media dvp open yuv 640X480
+
+
+media_ap:W(121636):media_app_camera_open, 640-480, mode:1, type:1
+
+bluetoot:E(121636):bk_bluetooth_deinit bluetooth already de-initialised
+
+(121636):boot_cp1 4 0 0x4 [0][0x28008d74]E_1
+
+(121636):boot_cp1 4 0 0x4 [0]E_2
+
+cpu1:cam_act:W(121232):camera_dvp_open_handle
+
+cpu1:cam_act:W(121232):camera_dvp_open_handle, 103
+
+cpu1:dvp_drv:W(121232):bk_dvp_camera_driver_init
+
+cpu1:dvp_drv:W(121232):bk_dvp_camera_driver_init, 1975, mode:1
+
+cpu1:video_dr:W(121232):bk_video_power_on reset_gpio 28
+
+cpu1:hal:W(121238):[gpio_log]:gpio:27 was busy: device num:0x54!
+
+cpu1:hal:E(121238):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:dvp_drv:W(121240):auto detect success, dvp camera name:gc2145
+
+cpu1:dvp_drv:W(121240):dvp_camera_init_device, 436
+
+cpu1:dvp_drv:W(121240):dvp_camera_yuv_mode, 1627
+
+cpu1:dvp_drv:W(121240):dvp_camera_yuv_buf_config_init, 640-480, mode:1
+
+cpu1:(121240):cp1 vote freq_B[53689095125]
+
+cpu1:(121240):cp1 vote freq_E[53689095125]
+
+cpu1:dvp_drv:W(121240):dvp_camera_register_isr_function, 1829
+
+cpu1:hal:W(121240):[gpio_log]:gpio:27 was busy: device num:0xb7!
+
+cpu1:hal:E(121240):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+
+
+$media_ap:W(121736):media_app_camera_open complete
+
+CMDRSP:OK
+
+
+
+$
+
+=== CMD: cpu1 memdump 0x48020000 0x40 ===
+cpu1 memdump 0x48020000 0x40
+
+
+
+
+$cpu1:(121772):dump,address: 0x48020000 size: 0x00000040
+
+
+
+$cpu1:(121772):00000000: cpu1:(121772):76 cpu1:(121772):75 cpu1:(121772):79 cpu1:(121772):00 cpu1:(121772):02 cpu1:(121772):00 cpu1:(121772):01 cpu1:(121772):00 cpu1:(121772):03 cpu1:(121772):00 cpu1:(121772):00 cpu1:(121772):00 cpu1:(121772):00 cpu1:(121772):00 cpu1:(121772):00 cpu1:(121772):00 cpu1:(121772): cpu1:(121772):vcpu1:(121772):ucpu1:(121772):ycpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):.cpu1:(121772):
+
+cpu1:(121772):00000010: cpu1:(121772):01 cpu1:(121772):06 cpu1:(121772):08 cpu1:(121774):00 cpu1:(121774):50 cpu1:(121774):3C cpu1:(121774):60 cpu1:(121774):09 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774): cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):Pcpu1:(121774):<cpu1:(121774):`cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):
+
+cpu1:(121774):00000020: cpu1:(121774):40 cpu1:(121774):1F cpu1:(121774):41 cpu1:(121774):60 cpu1:(121774):FF cpu1:(121774):01 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):3C cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774):00 cpu1:(121774): cpu1:(121774):@cpu1:(121774):.cpu1:(121774):Acpu1:(121774):`cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121774):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):<cpu1:(121776):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):
+
+cpu1:(121776):00000030: cpu1:(121776):40 cpu1:(121776):1F cpu1:(121776):41 cpu1:(121776):60 cpu1:(121776):A0 cpu1:(121776):78 cpu1:(121776):00 cpu1:(121776):00 cpu1:(121776):00 cpu1:(121776):00 cpu1:(121776):00 cpu1:(121776):00 cpu1:(121776):00 cpu1:(121776):00 cpu1:(121776):00 cpu1:(121776):00 cpu1:(121776): cpu1:(121776):@cpu1:(121776):.cpu1:(121776):Acpu1:(121776):`cpu1:(121776):.cpu1:(121776):xcpu1:(121776):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):.cpu1:(121776):
+
+
+
+$
+
+=== CMD: cpu1 memdump 0x48020000 0x40 ===
+cpu1 memdump 0x48020000 0x40
+
+
+
+
+$cpu1:(122420):dump,address: 0x48020000 size: 0x00000040
+
+
+
+$cpu1:(122420):00000000: cpu1:(122420):76 cpu1:(122420):75 cpu1:(122420):79 cpu1:(122420):00 cpu1:(122420):02 cpu1:(122420):00 cpu1:(122420):01 cpu1:(122420):00 cpu1:(122420):03 cpu1:(122420):00 cpu1:(122420):00 cpu1:(122420):00 cpu1:(122420):00 cpu1:(122420):00 cpu1:(122420):00 cpu1:(122420):00 cpu1:(122420): cpu1:(122420):vcpu1:(122420):ucpu1:(122420):ycpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):.cpu1:(122420):
+
+cpu1:(122420):00000010: cpu1:(122420):01 cpu1:(122420):06 cpu1:(122420):08 cpu1:(122422):00 cpu1:(122422):50 cpu1:(122422):3C cpu1:(122422):60 cpu1:(122422):09 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422): cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):Pcpu1:(122422):<cpu1:(122422):`cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):
+
+cpu1:(122422):00000020: cpu1:(122422):E0 cpu1:(122422):9F cpu1:(122422):66 cpu1:(122422):60 cpu1:(122422):FF cpu1:(122422):01 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):3C cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422):00 cpu1:(122422): cpu1:(122422):.cpu1:(122422):.cpu1:(122422):fcpu1:(122422):`cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122422):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):<cpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):
+
+cpu1:(122424):00000030: cpu1:(122424):E0 cpu1:(122424):9F cpu1:(122424):66 cpu1:(122424):60 cpu1:(122424):A0 cpu1:(122424):78 cpu1:(122424):00 cpu1:(122424):00 cpu1:(122424):00 cpu1:(122424):00 cpu1:(122424):00 cpu1:(122424):00 cpu1:(122424):00 cpu1:(122424):00 cpu1:(122424):00 cpu1:(122424):00 cpu1:(122424): cpu1:(122424):.cpu1:(122424):.cpu1:(122424):fcpu1:(122424):`cpu1:(122424):.cpu1:(122424):xcpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):.cpu1:(122424):
+
+
+
+$
+
+=== CMD: cpu1 memdump 0x44000468 0x64 ===
+cpu1 memdump 0x44000468 0x64
+
+
+
+
+$cpu1:(123070):dump,address: 0x44000468 size: 0x00000064
+
+
+
+$cpu1:(123070):00000000: cpu1:(123070):3D cpu1:(123070):00 cpu1:(123070):15 cpu1:(123070):00 cpu1:(123070):48 cpu1:(123070):00 cpu1:(123070):01 cpu1:(123070):00 cpu1:(123070):03 cpu1:(123070):00 cpu1:(123070):00 cpu1:(123070):00 cpu1:(123070):48 cpu1:(123070):00 cpu1:(123070):05 cpu1:(123070):00 cpu1:(123070): cpu1:(123070):=cpu1:(123070):.cpu1:(123070):.cpu1:(123070):.cpu1:(123070):Hcpu1:(123070):.cpu1:(123070):.cpu1:(123070):.cpu1:(123070):.cpu1:(123070):.cpu1:(123070):.cpu1:(123070):.cpu1:(123070):Hcpu1:(123070):.cpu1:(123070):.cpu1:(123070):.cpu1:(123070):
+
+cpu1:(123070):00000010: cpu1:(123070):48 cpu1:(123070):00 cpu1:(123070):05 cpu1:(123070):00 cpu1:(123070):48 cpu1:(123070):00 cpu1
+
+INSRT:cpu1:(123076):   cpu1:(123076):   cpu1:(123076):   cpu1:(123076):   :(123070):05 cpu1:(123070):00 cpu1:(123070):48 cpu1:(123070):00 cpu1:(123070):05 cpu1:(123070):00 cpu1:(123070):48 cpu1:(123072):00 cpu1:(123072):05 cpu1:(123072):00 cpu1:(123072): cpu1:(123072):Hcpu1:(123072):.cpu1:(123072):.cpu1:(123072):.cpu1:(123072):Hcpu1:(123072):.cpu1:(123072):.cpu1:(123072):.cpu1:(123072):Hcpu1:(123072):.cpu1:(123072):.cpu1:(123072):.cpu1:(123072):Hcpu1:(123072):.cpu1:(123072):.cpu1:(123072):.cpu1:(123072):
+
+cpu1:(123072):00000020: cpu1:(123072):48 cpu1:(123072):00 cpu1:(123072):05 cpu1:(123072):00 cpu1:(123072):48 cpu1:(123072):00 cpu1:(123072):05 cpu1:(123072):00 cpu1:(123072):48 cpu1:(123072):00 cpu1:(123072):05 cpu1:(123072):00 cpu1:(123072):48 cpu1:(123072):00 cpu1:(123072):05 cpu1:(123072):00 cpu1:(123072): cpu1:(123072):Hcpu1:(123072):.cpu1:(123072):.cpu1:(123072):.cpu1:(123072):Hcpu1:(123072):.cpu1:(123072):.cpu1:(123072):.cpu1:(123072):Hcpu1:(123072):.cpu1:(123072):.cpu1:(123072):.cpu1:(123072):Hcpu1:(123072):.cpu1:(123072):.cpu1:(123072):.cpu1:(123072):
+
+cpu1:(123072):00000030: cpu1:(123074):48 cpu1:(123074):00 cpu1:(123074):05 cpu1:(123074):00 cpu1:(123074):48 cpu1:(123074):00 cpu1:(123074):05 cpu1:(123074):00 cpu1:(123074):03 cpu1:(123074):00 cpu1:(123074):00 cpu1:(123074):00 cpu1:(123074):01 cpu1:(123074):00 cpu1:(123074):03 cpu1:(123074):00 cpu1:(123074): cpu1:(123074):Hcpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):Hcpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):
+
+cpu1:(123074):00000040: cpu1:(123074):03 cpu1:(123074):00 cpu1:(123074):00 cpu1:(123074):00 cpu1:(123074):03 cpu1:(123074):00 cpu1:(123074):00 cpu1:(123074):00 cpu1:(123074):48 cpu1:(123074):01 cpu1:(123074):03 cpu1:(123074):00 cpu1:(123074):4A cpu1:(123074):01 cpu1:(123074):03 cpu1:(123074):00 cpu1:(123074): cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123074):Hcpu1:(123074):.cpu1:(123074):.cpu1:(123074):.cpu1:(123076):Jcpu1:(123076):.cpu1:(123076):.cpu1:(123076):.cpu1:(123076):
+
+cpu1:(123076):00000050: cpu1:(123076):48 cpu1:(123076):01 cpu1:(123076):03 cpu1:(123076):00 cpu1:(123076):48 cpu1:(123076):01 cpu1:(123076):03 cpu1:(123076):00 cpu1:(123076):3D cpu1:(123076):0C cpu1:(123076):15 cpu1:(123076):00 cpu1:(123076):03 cpu1:(123076):00 cpu1:(123076):00 cpu1:(123076):00 cpu1:(123076): cpu1:(123076):Hcpu1:(123076):.cpu1:(123076):.cpu1:(123076):.cpu1:(123076):Hcpu1:(123076):.cpu1:(123076):.cpu1:(123076):.cpu1:(123076):=cpu1:(123076):.cpu1:(123076):.cpu1:(123076):.cpu1:(123076):.cpu1:(123076):.cpu1:(123076):.cpu1:(123076):.cpu1:(123076):
+
+cpu1:(123076):00000060: cpu1:(123076):23 cpu1:(123076):01 cpu1:(123076):00 cpu1:(123076):00 cpu1:(123076):   cpu1:(123076):   cpu1:(123076):   cpu1:(123076):   cpu1:(123076):   cpu1:(123076):   cpu1:(123076):   cpu1:(123076):   cpu1:(123076): cpu1:(123076):#cpu1:(123078):.cpu1:(123078):.cpu1:(123078):.cpu1:(123078):
+
+
+
+$
+
+
+==================== STEP 5: live PSRAM frame pixels & SYS_CTRL open/close diff ====================
+Command exited with code 0.
+
+Command output:
+=== INIT: (no passive bytes) ===
+
+=== CMD: cpu1 memdump 0x48020000 0x40 ===
+cpu1 memdump 0x48020000 0x40
+
+
+
+
+$cpu1:(165004):dump,address: 0x48020000 size: 0x00000040
+
+
+
+$cpu1:(165004):00000000: cpu1:(165004):76 cpu1:(165004):75 cpu1:(165004):79 cpu1:(165004):00 cpu1:(165004):02 cpu1:(165004):00 cpu1:(165004):01 cpu1:(165004):00 cpu1:(165004):03 cpu1:(165004):00 cpu1:(165004):00 cpu1:(165004):00 cpu1:(165004):00 cpu1:(165004):00 cpu1:(165004):00 cpu1:(165004):00 cpu1:(165004): cpu1:(165004):vcpu1:(165004):ucpu1:(165004):ycpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):.cpu1:(165004):
+
+cpu1:(165004):00000010: cpu1:(165006):01 cpu1:(165006):06 cpu1:(165006):08 cpu1:(165006):00 cpu1:(165006):50 cpu1:(165006):3C cpu1:(165006):60 cpu1:(165006):09 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006): cpu1:(165006):.cpu1:(165006):.cpu1:(165006):.cpu1:(165006):.cpu1:(165006):Pcpu1:(165006):<cpu1:(165006):`cpu1:(165006):.cpu1:(165006):.cpu1:(165006):.cpu1:(165006):.cpu1:(165006):.cpu1:(165006):.cpu1:(165006):.cpu1:(165006):.cpu1:(165006):.cpu1:(165006):
+
+cpu1:(165006):00000020: cpu1:(165006):C0 cpu1:(165006):3F cpu1:(165006):5D cpu1:(165006):60 cpu1:(165006):FF cpu1:(165006):01 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):3C cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006):00 cpu1:(165006): cpu1:(165006):.cpu1:(165006):?cpu1:(165006):]cpu1:(165006):`cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):<cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):
+
+cpu1:(165008):00000030: cpu1:(165008):C0 cpu1:(165008):3F cpu1:(165008):5D cpu1:(165008):60 cpu1:(165008):A0 cpu1:(165008):78 cpu1:(165008):00 cpu1:(165008):00 cpu1:(165008):00 cpu1:(165008):00 cpu1:(165008):00 cpu1:(165008):00 cpu1:(165008):00 cpu1:(165008):00 cpu1:(165008):00 cpu1:(165008):00 cpu1:(165008): cpu1:(165008):.cpu1:(165008):?cpu1:(165008):]cpu1:(165008):`cpu1:(165008):.cpu1:(165008):xcpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):.cpu1:(165008):
+
+
+
+$
+
+=== CMD: cpu1 memdump 0x60411F40 0x40 ===
+cpu1 memdump 0x60411F40 0x40
+
+
+
+
+$cpu1:(165650):dump,address: 0x60411F40 size: 0x00000040
+
+
+
+$cpu1:(165650):00000000: cpu1:(165650):85 cpu1:(165650):3B cpu1:(165650):77 cpu1:(165650):3B cpu1:(165650):8A cpu1:(165650):45 cpu1:(165652):7A cpu1:(165652):3C cpu1:(165652):8B cpu1:(165652):42 cpu1:(165652):7C cpu1:(165652):41 cpu1:(165652):88 cpu1:(165652):46 cpu1:(165652):7E cpu1:(165652):42 cpu1:(165652): cpu1:(165652):.cpu1:(165652):;cpu1:(165652):wcpu1:(165652):;cpu1:(165652):.cpu1:(165652):Ecpu1:(165652):zcpu1:(165652):<cpu1:(165652):.cpu1:(165652):Bcpu1:(165652):|cpu1:(165652):Acpu1:(165652):.cpu1:(165652):Fcpu1:(165652):~cpu1:(165652):Bcpu1:(165652):
+
+cpu1:(165652):00000010: cpu1:(165652):8A cpu1:(165652):4A cpu1:(165652):7D cpu1:(165652):49 cpu1:(165652):8B cpu1:(165652):49 cpu1:(165652):7B cpu1:(165652):4A cpu1:(165652):8E cpu1:(165652):48 cpu1:(165652):7C cpu1:(165652):48 cpu1:(165652):8F cpu1:(165652):4A cpu1:(165652):7A cpu1:(165652):4B cpu1:(165652): cpu1:(165652):.cpu1:(165652):Jcpu1:(165652):}cpu1:(165652):Icpu1:(165652):.cpu1:(165652):Icpu1:(165652):{cpu1:(165652):Jcpu1:(165652):.cpu1:(165652):Hcpu1:(165652):|cpu1:(165652):Hcpu1:(165652):.cpu1:(165652):Jcpu1:(165652):zcpu1:(165652):Kcpu1:(165654):
+
+cpu1:(165654):00000020: cpu1:(165654):8E cpu1:(165654):4C cpu1:(165654):7A cpu1:(165654):4C cpu1:(165654):8B cpu1:(165654):4F cpu1:(165654):7B cpu1:(165654):4F cpu1:(165654):88 cpu1:(165654):52 cpu1:(165654):72 cpu1:(165654):52 cpu1:(165654):89 cpu1:(165654):53 cpu1:(165654):78 cpu1:(165654):52 cpu1:(165654): cpu1:(165654):.cpu1:(165654):Lcpu1:(165654):zcpu1:(165654):Lcpu1:(165654):.cpu1:(165654):Ocpu1:(165654):{cpu1:(165654):Ocpu1:(165654):.cpu1:(165654):Rcpu1:(165654):rcpu1:(165654):Rcpu1:(165654):.cpu1:(165654):Scpu1:(165654):xcpu1:(165654):Rcpu1:(165654):
+
+cpu1:(165654):00000030: cpu1:(165654):8F cpu1:(165654):4F cpu1:(165654):76 cpu1:(165654):52 cpu1:(165654):8A cpu1:(165654):52 cpu1:(165654):7A cpu1:(165654):52 cpu1:(165654):89 cpu1:(165654):55 cpu1:(165654):7F cpu1:(165654):52 cpu1:(165654):85 cpu1:(165654):55 cpu1:(165654):7C cpu1:(165654):57 cpu1:(165654): cpu1:(165654):.cpu1:(165654):Ocpu1:(165654):vcpu1:(165656):Rcpu1:(165656):.cpu1:(165656):Rcpu1:(165656):zcpu1:(165656):Rcpu1:(165656):.cpu1:(165656):Ucpu1:(165656):.cpu1:(165656):Rcpu1:(165656):.cpu1:(165656):Ucpu1:(165656):|cpu1:(165656):Wcpu1:(165656):
+
+
+
+$
+
+=== CMD: cpu1 memdump 0x60669FE0 0x40 ===
+cpu1 memdump 0x60669FE0 0x40
+
+
+
+
+$cpu1:(166292):dump,address: 0x60669FE0 size: 0x00000040
+
+
+
+$cpu1:(166292):00000000: cpu1:(166292):8A cpu1:(166292):43 cpu1:(166292):77 cpu1:(166292):44 cpu1:(166292):8C cpu1:(166292):44 cpu1:(166292):78 cpu1:(166292):42 cpu1:(166292):89 cpu1:(166292):42 cpu1:(166292):7A cpu1:(166292):44 cpu1:(166292):86 cpu1:(166292):4F cpu1:(166292):7D cpu1:(166294):45 cpu1:(166294): cpu1:(166294):.cpu1:(166294):Ccpu1:(166294):wcpu1:(166294):Dcpu1:(166294):.cpu1:(166294):Dcpu1:(166294):xcpu1:(166294):Bcpu1:(166294):.cpu1:(166294):Bcpu1:(166294):zcpu1:(166294):Dcpu1:(166294):.cpu1:(166294):Ocpu1:(166294):}cpu1:(166294):Ecpu1:(166294):
+
+cpu1:(166294):00000010: cpu1:(166294):88 cpu1:(166294):4A cpu1:(166294):7E cpu1:(166294):47 cpu1:(166294):8B cpu1:(166294):4C cpu1:(166294):7C cpu1:(166294):4B cpu1:(166294):8F cpu1:(166294):49 cpu1:(166294):7C cpu1:(166294):4E cpu1:(166294):8D cpu1:(166294):49 cpu1:(166294):7A cpu1:(166294):4B cpu1:(166294): cpu1:(166294):.cpu1:(166294):Jcpu1:(166294):~cpu1:(166294):Gcpu1:(166294):.cpu1:(166294):Lcpu1:(166294):|cpu1:(166294):Kcpu1:(166294):.cpu1:(166294):Icpu1:(166294):|cpu1:(166294):Ncpu1:(166294):.cpu1:(166294):Icpu1:(166294):zcpu1:(166294):Kcpu1:(166294):
+
+cpu1:(166294):00000020: cpu1:(166294):80 cpu1:(166294):4B cpu1:(166294):7E cpu1:(166294):4E cpu1:(166294):87 cpu1:(166294):4C cpu1:(166294):7F cpu1:(166294):42 cpu1:(166294):89 cpu1:(166296):50 cpu1:(166296):80 cpu1:(166296):4E cpu1:(166296):8A cpu1:(166296):51 cpu1:(166296):7F cpu1:(166296):52 cpu1:(166296): cpu1:(166296):.cpu1:(166296):Kcpu1:(166296):~cpu1:(166296):Ncpu1:(166296):.cpu1:(166296):Lcpu1:(166296):.cpu1:(166296):Bcpu1:(166296):.cpu1:(166296):Pcpu1:(166296):.cpu1:(166296):Ncpu1:(166296):.cpu1:(166296):Qcpu1:(166296):.cpu1:(166296):Rcpu1:(166296):
+
+cpu1:(166296):00000030: cpu1:(166296):89 cpu1:(166296):50 cpu1:(166296):81 cpu1:(166296):50 cpu1:(166296):7E cpu1:(166296):53 cpu1:(166296):7E cpu1:(166296):50 cpu1:(166296):7E cpu1:(166296):4F cpu1:(166296):7E cpu1:(166296):56 cpu1:(166296):81 cpu1:(166296):52 cpu1:(166296):75 cpu1:(166296):52 cpu1:(166296): cpu1:(166296):.cpu1:(166296):Pcpu1:(166296):.cpu1:(166296):Pcpu1:(166296):~cpu1:(166296):Scpu1:(166296):~cpu1:(166296):Pcpu1:(166296):~cpu1:(166296):Ocpu1:(166296):~cpu1:(166296):Vcpu1:(166296):.cpu1:(166296):Rcpu1:(166296):ucpu1:(166296):Rcpu1:(166296):
+
+
+
+$
+
+=== CMD: cpu1 memdump 0x44010000 0x80 ===
+cpu1 memdump 0x44010000 0x80
+
+
+
+
+$cpu1:(166940):dump,address: 0x44010000 size: 0x00000080
+
+
+
+$cpu1:(166940):00000000: cpu1:(166942):47 cpu1:(166942):46 cpu1:(166942):43 cpu1:(166942):53 cpu1:(166942):01 cpu1:(166942):01 cpu1:(166942):36 cpu1:(166942):72 cpu1:(166942):00 cpu1:(166942):00 cpu1:(166942):00 cpu1:(166942):00 cpu1:(166942):20 cpu1:(166942):74 cpu1:(166942):00 cpu1:(166942):00 cpu1:(166942): cpu1:(166942):Gcpu1:(166942):Fcpu1:(166942):Ccpu1:(166942):Scpu1:(166942):.cpu1:(166942):.cpu1:(166942):6cpu1:(166942):rcpu1:(166942):.cpu1:(166942):.cpu1:(166942):.cpu1:(166942):.cpu1:(166942): cpu1:(166942):tcpu1:(166942):.cpu1:(166942):.cpu1:(166942):
+
+cpu1:(166942):00000010: cpu1:(166942):00 cpu1:(166942):00 cpu1:(166942):00 cpu1:(166942):02 cpu1:(166942):11 cpu1:(166942):00 cpu1:(166942):2B cpu1:(166942):02 cpu1:(166942):1A cpu1:(166942):00 cpu1:(166942):00 cpu1:(166942):00 cp
+
+INSRT:cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 u1:(166942):00 cpu1:(166942):00 cpu1:(166942):00 cpu1:(166942):00 cpu1:(166942): cpu1:(166942):.cpu1:(166942):.cpu1:(166942):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):+cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):
+
+cpu1:(166944):00000020: cpu1:(166944):30 cpu1:(166944):00 cpu1:(166944):10 cpu1:(166944):44 cpu1:(166944):30 cpu1:(166944):80 cpu1:(166944):03 cpu1:(166944):05 cpu1:(166944):0C cpu1:(166944):80 cpu1:(166944):27 cpu1:(166944):00 cpu1:(166944):02 cpu1:(166944):00 cpu1:(166944):00 cpu1:(166944):00 cpu1:(166944): cpu1:(166944):0cpu1:(166944):.cpu1:(166944):.cpu1:(166944):Dcpu1:(166944):0cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cp
+
+INSRT:cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):
+
+u1:(166944):'cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):.cpu1:(166944):
+
+cpu1:(166944):00000030: cpu1:(166944):95 cpu1:(166944):80 cpu1:(166944):0A cpu1:(166944):DF cpu1:(166944):09 cpu1:(166944):02 cpu1:(166944):00 cpu1:(166944):00 cpu1:(166944):00 cpu1:(166944):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946): cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):
+
+cpu1:(166946):00000040: cpu1:(166946):00 cpu1:(166946):25 cpu1:(166946):00 cpu1:(166946):60 cpu1:(166946):80 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946):00 cpu1:(166946): cpu1:(166946):.cpu1:(166946):%cpu1:(166946):.cpu1:(166946):`cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):.cpu1:(166946):
+
+cpu1:(166946):00000050: cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948): cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):.cpu1:(166948):
+
+cpu1:(166948):00000060: cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166948):00 cpu1:(166952):00 cpu1:(166952): cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):00000070: cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952):00 cpu1:(166952): cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):.cpu1:(166952):
+
+
+
+$
+
+=== CMD: media dvp close ===
+media dvp close
+
+
+cpu1:cam_act:W(167780):camera_dvp_close_handle
+
+cpu1:hal:W(167790):[gpio_log]:gpio:27 was busy: device num:0xb7!
+
+cpu1:hal:E(167790):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+
+
+$cpu1:hal:W(167790):[gpio_log]:gpio:29 was busy: device num:0x55!
+
+cpu1:hal:E(167790):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167790):[gpio_log]:gpio:30 was busy: device num:0x56!
+
+cpu1:hal:E(167790):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167790):[gpio_log]:gpio:31 was busy: device num:0x57!
+
+cpu1:hal:E(167790):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167790):[gpio_log]:gpio:32 was busy: device num:0x58!
+
+cpu1:hal:E(167790):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167790):[gpio_log]:gpio:33 was busy: device num:0x59!
+
+cpu1:hal:E(167790):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167790):[gpio_log]:gpio:34 was busy: device num:0x5a!
+
+cpu1:hal:E(167790):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167790):[gpio_log]:gpio:35 was busy: device num:0x5b!
+
+cpu1:hal:E(167790):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167790):[gpio_log]:gpio:36 was busy: device num:0x5c!
+
+cpu1:hal:E(167790):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167790):[gpio_log]:gpio:37 was busy: device num:0x5d!
+
+cpu1:hal:E(167792):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167792):[gpio_log]:gpio:38 was busy: device num:0x5e!
+
+cpu1:hal:E(167792):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:hal:W(167792):[gpio_log]:gpio:39 was busy: device num:0x5f!
+
+cpu1:hal:E(167792):Abnormal gpio cfg detected.Please review the previous log to identify the issue
+
+cpu1:(167792):cp1 vote freq_B[53690584787]
+
+cpu1:(167792):cp1 vote freq_E[53690584787]
+
+cpu1:(167792):cp1 vote freq_B[53690584801]
+
+cpu1:(167792):cp1 vote freq_E[53690584801]
+
+cpu1:dvp_drv:W(167792):dvp_camera_deinit complete!
+
+(168198):boot_cp1 4 1 0x14 [0][0x28008d74]E_1
+
+(168198):boot_cp1 4 1 0x14 [0]E_2
+
+media_ap:W(168198):media_app_camera_close complete
+
+CMDRSP:OK
+
+
+
+$
+
+=== CMD: cpu1 memdump 0x44010000 0x80 ===
+cpu1 memdump 0x44010000 0x80
+
+
+
+
+$cpu1:(168436):dump,address: 0x44010000 size: 0x00000080
+
+
+
+$cpu1:(168436):00000000: cpu1:(168436):47 cpu1:(168436):46 cpu1:(168436):43 cpu1:(168436):53 cpu1:(168436):01 cpu1:(168436):01 cpu1:(168436):36 cpu1:(168436):72 cpu1:(168436):00 cpu1:(168436):00 cpu1:(168436):00 cpu1:(168436):00 cpu1:(168436):20 cpu1:(168436):74 cpu1:(168436):00 cpu1:(168436):00 cpu1:(168436): cpu1:(168436):Gcpu1:(168436):Fcpu1:(168436):Ccpu1:(168436):Scpu1:(168436):.cpu1:(168436):.cpu1:(168436):6cpu1:(168436):rcpu1:(168436):.cpu1:(168436):.cpu1:(168436):.cpu1:(168436):.cpu1:(168436): cpu1:(168436):tcpu1:(168436):.cpu1:(168436):.cpu1:(168436):
+
+cpu1:(168436):00000010: cpu1:(168436):00 cpu1:(168438):00 cpu1:(168438):00 cpu1:(168438):02 cpu1:(168438):11 cpu1:(168438):00 cpu1
+
+INSRT:cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 :(168438):2B cpu1:(168438):02 cpu1:(168438):1A cpu1:(168438):00 cpu1:(168438):00 cpu1:(168438):00 cpu1:(168438):00 cpu1:(168438):00 cpu1:(168438):00 cpu1:(168438):00 cpu1:(168438): cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):+cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168
+
+INSRT:cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 438):.cpu1:(168438):.cpu1:(168438):
+
+cpu1:(168438):00000020: cpu1:(168438):30 cpu1:(168438):00 cpu1:(168438):10 cpu1:(168438):44 cpu1:(168438):30 cpu1:(168438):80 cpu1:(168438):03 cpu1:(168438):05 cpu1:(168438):0C cpu1:(168438):80 cpu1:(168438):27 cpu1:(168438):00 cpu1:(168438):02 cpu1:(168438):00 cpu1:(168438):00 cpu1:(168438):00 cpu1:(168438): cpu1:(168438):0cpu1:(168438):.cpu1:(168438):.cpu1:(1
+
+INSRT:cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):
+
+68438):Dcpu1:(168438):0cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168438):.cpu1:(168440):'cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):
+
+cpu1:(168440):00000030: cpu1:(168440):95 cpu1:(168440):80 cpu1:(168440):0A cpu1:(168440):CF cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440): cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):.cpu1:(168440):
+
+cpu1:(168440):00000040: cpu1:(168440):80 cpu1:(168440):25 cpu1:(168440):00 cpu1:(168440):60 cpu1:(168440):80 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168440):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442): cpu1:(168442):.cpu1:(168442):%cpu1:(168442):.cpu1:(168442):`cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):
+
+cpu1:(168442):00000050: cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442): cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):.cpu1:(168442):
+
+cpu1:(168442):00000060: cpu1:(168442):00 cpu1:(168442):00 cpu1:(168442):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444): cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):00000070: cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444):00 cpu1:(168444): cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):.cpu1:(168444):
+
+
+
+$

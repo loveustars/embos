@@ -1,0 +1,127 @@
+// AI-assisted: P2 variant UYVY，待人工校验
+TEST VARIANT ONLY: QBUF validation, error flags, guard corruption
+
+NuttShell (NSH)
+nsh> bk_camtest neg
+neg /dev/video0 640x480 yuyv userptr b=1 t=2000ms
+S_FMT BAD! 123x45 rc=-1 errno=22
+[PASS] invalid format
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=0
+QBUF len=614399 offset=0 rc=-1 errno=22
+[PASS] short USERPTR
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=0
+QBUF len=614400 offset=1 rc=-1 errno=22
+[PASS] unaligned USERPTR
+[PASS] bk_camtest neg
+nsh> poweroff
+
+
+NuttShell (NSH)
+nsh> bk_camtest neg -f uyvy
+neg /dev/video0 640x480 uyvy userptr b=1 t=2000ms
+S_FMT BAD! 123x45 rc=-1 errno=22
+[PASS] invalid format
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=0
+QBUF len=614399 offset=0 rc=-1 errno=22
+[PASS] short USERPTR
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=0
+QBUF len=614400 offset=1 rc=-1 errno=22
+[PASS] unaligned USERPTR
+[PASS] bk_camtest neg
+nsh> poweroff
+
+
+NuttShell (NSH)
+nsh> bk_camtest stream -c 3
+stream /dev/video0 640x480 yuyv mmap b=2 t=2000ms
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=0
+frame=1 seq=0 idx=0 T1_us=80000 T2_us=80000
+bad frame bytesused=614400 expected=614400 flags=0x1
+frame=2 seq=0 idx=1 T1_us=130000 T2_us=130000
+bad frame bytesused=614400 expected=614400 flags=0x1
+frame=3 seq=1 idx=0 T1_us=190000 T2_us=190000
+bad frame bytesused=614400 expected=614400 flags=0x1
+ok=0 error_flags=3 timeouts=0 fps=0.000 samples=0 T1->T2_ms avg=N/A max=N/A
+[FAIL] bk_camtest stream
+nsh> poweroff
+
+
+NuttShell (NSH)
+nsh> bk_camtest single -m userptr
+single /dev/video0 640x480 yuyv userptr b=2 t=2000ms
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=0
+guard damaged index=0 offset=0
+guard damaged index=0 offset=0
+[FAIL] bk_camtest single
+nsh> poweroff
+
+TEST VARIANT ONLY: S_PARM unsupported or rejected
+
+NuttShell (NSH)
+nsh> bk_camtest single
+single /dev/video0 640x480 yuyv mmap b=2 t=2000ms
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=-1 errno=25
+S_PARM unsupported, using device default
+bytesused=614400
+Y min=1 max=255 mean=128.000 nonzero=99.609%
+hex 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f 10 11 12 13 14 15 16 17 18 19 1a 1b 1c 1d 1e 1f 20
+[PASS] bk_camtest single
+nsh> poweroff
+
+
+NuttShell (NSH)
+nsh> bk_camtest single -r 20
+single /dev/video0 640x480 yuyv mmap b=2 t=2000ms
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=-1 errno=25
+[FAIL] bk_camtest single
+nsh> poweroff
+
+
+NuttShell (NSH)
+nsh> bk_camtest single -r 21
+single /dev/video0 640x480 yuyv mmap b=2 t=2000ms
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/21 rc=-1 errno=22
+[FAIL] bk_camtest single
+nsh> poweroff
+
+RESTORED BASELINE
+
+NuttShell (NSH)
+nsh> bk_camtest single -m userptr
+single /dev/video0 640x480 yuyv userptr b=2 t=2000ms
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=0
+bytesused=614400
+Y min=1 max=255 mean=128.000 nonzero=99.609%
+hex 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f 10 11 12 13 14 15 16 17 18 19 1a 1b 1c 1d 1e 1f 20
+guard=0xa5 intact bytes=64 per buffer
+[PASS] bk_camtest single
+nsh> poweroff
+
+
+NuttShell (NSH)
+nsh> bk_camtest neg
+neg /dev/video0 640x480 yuyv userptr b=1 t=2000ms
+S_FMT BAD! 123x45 rc=-1 errno=22
+[PASS] invalid format
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=0
+QBUF len=614399 offset=0 rc=0 errno=0
+STREAMON rc=0 errno=0
+[FAIL] short USERPTR
+driver=V4L2 NuttX Sim  caps=0x4000001
+S_PARM 1/20 rc=0
+QBUF len=614400 offset=1 rc=0 errno=0
+STREAMON rc=0 errno=0
+[FAIL] unaligned USERPTR
+[FAIL] bk_camtest neg
+nsh> poweroff

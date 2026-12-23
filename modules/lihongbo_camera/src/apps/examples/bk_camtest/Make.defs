@@ -1,0 +1,4 @@
+# // AI-assisted: P2 最小 V4L2 采集自测程序构建配置，已人工校验
+ifneq ($(CONFIG_EXAMPLES_BK_CAMTEST),)
+CONFIGURED_APPS += $(APPDIR)/examples/bk_camtest
+endif

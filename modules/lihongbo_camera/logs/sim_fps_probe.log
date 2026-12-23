@@ -1,0 +1,12 @@
+// AI-assisted: P2 fps-probe，待人工校验
+NuttShell (NSH)
+nsh> bk_camtest
+default 640x480 UYVY=1
+G_PARM rc=0 errno=0 interval=1/15
+S_PARM rc=-1 errno=22 interval=1/20
+S_FMT YUYV rc=0
+S_PARM rc=0 errno=0 interval=1/20
+G_PARM rc=0 errno=0 interval=1/20
+S_PARM rc=0 errno=0 interval=1/30
+G_PARM rc=0 errno=0 interval=1/30
+nsh> poweroff

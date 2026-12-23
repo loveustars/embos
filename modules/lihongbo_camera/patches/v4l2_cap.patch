@@ -1,0 +1,201 @@
+--- a/nuttx/drivers/video/v4l2_cap.c
++++ b/nuttx/drivers/video/v4l2_cap.c
+@@ -197,10 +197,11 @@
+ static enum capture_state_e
+ estimate_next_capture_state(FAR capture_mng_t *cmng,
+                             enum capture_state_cause_e cause);
+-static void change_capture_state(FAR capture_mng_t *cmng,
+-                                 enum capture_state_e next_state);
++static int change_capture_state(FAR capture_mng_t *cmng,
++                                enum capture_state_e next_state);
+ static bool is_taking_still_picture(FAR capture_mng_t *cmng);
+-static bool is_bufsize_sufficient(FAR capture_mng_t *cmng, uint32_t bufsize);
++static bool is_bufsize_sufficient(FAR capture_type_inf_t *inf,
++                                  FAR struct v4l2_buffer *buf);
+ static void cleanup_resources(FAR capture_mng_t *cmng);
+ static bool is_sem_waited(FAR sem_t *sem);
+ static int save_scene_param(FAR capture_mng_t *cmng,
+@@ -799,15 +800,31 @@
+   convert_to_imgsensorfmt(&fmt[CAPTURE_FMT_SUB], &sf[IMGSENSOR_FMT_SUB]);
+   convert_to_imgsensorinterval(interval, &si);
+ 
+-  IMGDATA_SET_BUF(cmng->imgdata,
+-     nr_fmt, df, (FAR uint8_t *)bufaddr, bufsize);
+-  IMGDATA_START_CAPTURE(cmng->imgdata,
++  int ret = cmng->imgdata->ops->set_buf ?
++    cmng->imgdata->ops->set_buf(cmng->imgdata, nr_fmt, df,
++                                (FAR uint8_t *)bufaddr, bufsize) : -ENOTTY;
++  if (ret < 0)
++    {
++      return ret;
++    }
++  ret = IMGDATA_START_CAPTURE(cmng->imgdata,
+      nr_fmt, df, &di, complete_capture, cmng);
+-  IMGSENSOR_START_CAPTURE(cmng->imgsensor,
++  if (ret < 0)
++    {
++      IMGDATA_STOP_CAPTURE(cmng->imgdata);
++      return ret;
++    }
++
++  ret = IMGSENSOR_START_CAPTURE(cmng->imgsensor,
+      type == V4L2_BUF_TYPE_VIDEO_CAPTURE ?
+      IMGSENSOR_STREAM_TYPE_VIDEO : IMGSENSOR_STREAM_TYPE_STILL,
+      nr_fmt, sf, &si);
+-  return OK;
++  if (ret < 0)
++    {
++      IMGDATA_STOP_CAPTURE(cmng->imgdata);
++    }
++
++  return ret;
+ }
+ 
+ static void stop_capture(FAR struct capture_mng_s *cmng,
+@@ -821,8 +838,8 @@
+     IMGSENSOR_STREAM_TYPE_VIDEO : IMGSENSOR_STREAM_TYPE_STILL);
+ }
+ 
+-static void change_capture_state(FAR capture_mng_t *cmng,
+-                                 enum capture_state_e next_state)
++static int change_capture_state(FAR capture_mng_t *cmng,
++                                enum capture_state_e next_state)
+ {
+   enum capture_state_e current_state = cmng->capture_inf.state;
+   enum capture_state_e updated_next_state = next_state;
+@@ -835,7 +852,7 @@
+       if (container != NULL)
+         {
+           cmng->capture_inf.seqnum = 0;
+-          start_capture(cmng,
++          int ret = start_capture(cmng,
+                         V4L2_BUF_TYPE_VIDEO_CAPTURE,
+                         cmng->capture_inf.nr_fmt,
+                         cmng->capture_inf.fmt,
+@@ -843,6 +860,10 @@
+                         &cmng->capture_inf.frame_interval,
+                         container->buf.m.userptr,
+                         container->buf.length);
++          if (ret < 0)
++            {
++              return ret;
++            }
+         }
+       else
+         {
+@@ -856,6 +877,7 @@
+     }
+ 
+   cmng->capture_inf.state = updated_next_state;
++  return OK;
+ }
+ 
+ static bool is_taking_still_picture(FAR capture_mng_t *cmng)
+@@ -864,9 +886,32 @@
+          cmng->still_inf.state == CAPTURE_STATE_CAPTURE;
+ }
+ 
+-static bool is_bufsize_sufficient(FAR capture_mng_t *cmng, uint32_t bufsize)
+-{
+-  /* Depend on format, frame size, and JPEG compression quality */
++static bool is_bufsize_sufficient(FAR capture_type_inf_t *inf,
++                                  FAR struct v4l2_buffer *buf)
++{
++  if (buf->memory == V4L2_MEMORY_MMAP)
++    {
++      return inf->bufheap && inf->bufinf.container_size > 0 &&
++             buf->index < (uint32_t)inf->bufinf.container_size;
++    }
++
++#ifdef CONFIG_BK7258_DVP
++  /* P2 single-camera build only. Validate before queue ownership changes.
++   * The lower half still checks DMA reachability and cache-line isolation.
++   */
++
++  if (buf->type == V4L2_BUF_TYPE_VIDEO_CAPTURE &&
++      (inf->fmt[CAPTURE_FMT_MAIN].pixelformat == V4L2_PIX_FMT_UYVY ||
++       inf->fmt[CAPTURE_FMT_MAIN].pixelformat == V4L2_PIX_FMT_YUYV))
++    {
++      uint32_t w = inf->fmt[CAPTURE_FMT_MAIN].width;
++      uint32_t h = inf->fmt[CAPTURE_FMT_MAIN].height;
++      return buf->memory == V4L2_MEMORY_USERPTR && buf->m.userptr &&
++             !(buf->m.userptr & 31) && w && h && w <= UINT32_MAX / 2 &&
++             h <= UINT32_MAX / (w * 2) && buf->length >= w * h * 2 &&
++             buf->m.userptr <= UINTPTR_MAX - buf->length;
++    }
++#endif
+ 
+   return true;
+ }
+@@ -2032,11 +2077,18 @@
+           convert_to_imgdatafmt(&c_fmt[CAPTURE_FMT_SUB],
+                                 &df[IMGDATA_FMT_SUB]);
+ 
+-          IMGDATA_SET_BUF(cmng->imgdata,
+-            type_inf->nr_fmt,
+-            df,
+-            (FAR uint8_t *)container->buf.m.userptr,
+-            container->buf.length);
++          if (!cmng->imgdata->ops->set_buf ||
++              cmng->imgdata->ops->set_buf(cmng->imgdata, type_inf->nr_fmt,
++                df, (FAR uint8_t *)container->buf.m.userptr,
++                container->buf.length) < 0)
++            {
++              stop_capture(cmng, buf_type);
++              type_inf->state = CAPTURE_STATE_STREAMON;
++              poll_notify(&type_inf->fds, 1, POLLERR);
++              leave_critical_section(flags);
++              return -EIO;
++            }
++
+           container->buf.sequence = type_inf->seqnum++;
+         }
+     }
+@@ -2259,7 +2311,7 @@
+       return -EINVAL;
+     }
+ 
+-  if (!is_bufsize_sufficient(cmng, buf->length))
++  if (!is_bufsize_sufficient(type_inf, buf))
+     {
+       return -EINVAL;
+     }
+@@ -2293,7 +2345,12 @@
+           nxmutex_lock(&cmng->still_inf.lock_state);
+           next_capture_state =
+             estimate_next_capture_state(cmng, CAUSE_CAPTURE_START);
+-          change_capture_state(cmng, next_capture_state);
++          if (change_capture_state(cmng, next_capture_state) < 0)
++            {
++              /* Buffer already queued. Keep ownership until close. */
++              poll_notify(&type_inf->fds, 1, POLLERR);
++            }
++
+           nxmutex_unlock(&cmng->still_inf.lock_state);
+         }
+       else
+@@ -2470,6 +2527,15 @@
+       return -EINVAL;
+     }
+ 
++#ifdef CONFIG_BK7258_DVP
++  /* Reject 32-bit values before conversion to 16-bit video_format_t. */
++  if (!fmt || fmt->fmt.pix.width > UINT16_MAX ||
++      fmt->fmt.pix.height > UINT16_MAX)
++    {
++      return -EINVAL;
++    }
++#endif
++
+   ret = capture_try_fmt(filep, fmt);
+   if (ret != 0)
+     {
+@@ -2713,7 +2779,7 @@
+     {
+       next_capture_state =
+         estimate_next_capture_state(cmng, CAUSE_CAPTURE_START);
+-      change_capture_state(cmng, next_capture_state);
++      ret = change_capture_state(cmng, next_capture_state);
+     }
+ 
+   nxmutex_unlock(&type_inf->lock_state);

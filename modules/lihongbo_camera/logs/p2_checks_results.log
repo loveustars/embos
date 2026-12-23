@@ -1,0 +1,39 @@
+// AI-assisted: P2 DevKit UYVY regression 2026-12-15，待人工校验
+Cortex-M33 -Wall -Wextra -Werror -fsyntax-only
+arm-none-eabi-gcc (GCC) 13.4.0
+PASS gc2145.c
+PASS bk7258_i2c_bitbang.c
+PASS bk7258_dvp.c
+PASS bk7258_camera.c
+PASS bk_camtest_main.c
+arm-none-eabi-gcc (GCC) 13.4.0
+PASS compiled sensor/data 15 fps
+PASS compiled sensor/data 20 fps
+PASS compiled sensor/data 25 fps
+PASS compiled sensor/data 30 fps
+PASS compiled optional pattern path (no hardware claim)
+PASS sensor_gc2145_init_talbe 585 pairs
+PASS sensor_gc2145_640_480_table 40 pairs
+PASS sensor_gc2145_640_480_30fps_table 17 pairs
+PASS sensor_gc2145_640_480_25fps_table 17 pairs
+PASS sensor_gc2145_640_480_20fps_table 17 pairs
+PASS sensor_gc2145_640_480_15fps_table 17 pairs
+PASS get_frame_interval VIDEO 1/20, reject STILL and NULL
+PASS sensor ID, ACK, short transfer, rollback, VGA readback, mode
+PASS UYVY enumeration and validation, reject YUYV, GC2145 0x84=0x02
+PASS alloc 0/4/16/32 use 32-byte PSRAM alignment, reject 3/64
+PASS capacity, alignment, overflow, reachability, stale arm
+PASS GLOBAL=3, CTRL on=0x00080601 off=0x00080600, PIXEL/MASKS/RESIZE
+PASS rearm, coalesced error, VSYNC reset, nested stop, late IRQ, restart
+PASS bounded timeout, fence, quarantine
+checking file nuttx/drivers/video/v4l2_cap.c
+PASS git apply --check and patch --dry-run -p1
+patching file nuttx/drivers/video/v4l2_cap.c
+PASS patch applied to temporary copy, no new compiler diagnostics
+Original diagnostics 14, patched 10
+PASS Kconfig fragment, default 20 fps
+PASS patched is_bufsize_sufficient YUYV/UYVY: aligned 614400, reject 614399, +1, NULL
+PASS sim:nsh make -j4, NSH_MAXARGUMENTS=16, 42 expected outcomes, no argument warnings
+PASS UYVY MMAP/USERPTR 614400 B Y=59..75 mean=68.812 + quiet stream 60/60, error_flags=0 timeouts=0
+PASS variant neg YUYV/UYVY, error flags, guard, S_PARM and restoration
+NOTE unpatched baseline neg still accepts short and unaligned USERPTR (expected FAIL)
