@@ -1,0 +1,2 @@
+COLOR_CHECK: R=0xf800 G=0x07e0 B=0x001f -> PASS
+UYVY_PREVIEW_SUMMARY: avg_conv_us=196.5 buf_bytes=614400 changed=9/9 returned=10/10 leaked=0

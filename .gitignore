@@ -1,5 +1,6 @@
 # Compiled binaries & build outputs
 preview_test/preview_test
+preview_test/preview_uyvy_test
 *.o
 *.a
 *.so
