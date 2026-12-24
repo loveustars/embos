@@ -1,0 +1,247 @@
+PORT=/dev/ttyUSB0 REBOOTS=0 SOAK_MIN=30.0
+
+=== SOAK START ===
+
+[2Knsh> [?25l[K[?25h
+[2K
+=== HEARTBEAT 1 @ 2026-12-24 18:36:38 ===
+nsh> [?25l[K[?25hu[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:00:12 up  0:00, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:36:38] hb=1 status=OK fault=False
+
+=== HEARTBEAT 2 @ 2026-12-24 18:37:38 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:01:12 up  0:01, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:37:38] hb=2 status=OK fault=False
+
+=== HEARTBEAT 3 @ 2026-12-24 18:38:38 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:02:12 up  0:02, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:38:38] hb=3 status=OK fault=False
+
+=== HEARTBEAT 4 @ 2026-12-24 18:39:38 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:03:12 up  0:03, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:39:38] hb=4 status=OK fault=False
+
+=== HEARTBEAT 5 @ 2026-12-24 18:40:38 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:04:12 up  0:04, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hl[?25l[1D[Kl[?25hs[?25l[2D[Kls[?25h [?25l[3D[Kls [?25h/[?25l[4D[Kls /[?25hd[?25l[5D[Kls /d[?25he[?25l[6D[Kls /de[?25hv[?25l[7D[Kls /dev[?25h
+/dev:
+ console
+ lcd0
+ lcd1
+ null
+ ttyS0
+ video0
+ zero
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:40:38] hb=5 status=OK fault=False
+
+=== HEARTBEAT 6 @ 2026-12-24 18:41:38 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:05:13 up  0:05, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:41:38] hb=6 status=OK fault=False
+
+=== HEARTBEAT 7 @ 2026-12-24 18:42:39 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:06:13 up  0:06, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:42:39] hb=7 status=OK fault=False
+
+=== HEARTBEAT 8 @ 2026-12-24 18:43:39 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:07:13 up  0:07, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:43:39] hb=8 status=OK fault=False
+
+=== HEARTBEAT 9 @ 2026-12-24 18:44:39 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:08:13 up  0:08, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:44:39] hb=9 status=OK fault=False
+
+=== HEARTBEAT 10 @ 2026-12-24 18:45:39 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:09:13 up  0:09, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hl[?25l[1D[Kl[?25hs[?25l[2D[Kls[?25h [?25l[3D[Kls [?25h/[?25l[4D[Kls /[?25hd[?25l[5D[Kls /d[?25he[?25l[6D[Kls /de[?25hv[?25l[7D[Kls /dev[?25h
+/dev:
+ console
+ lcd0
+ lcd1
+ null
+ ttyS0
+ video0
+ zero
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:45:39] hb=10 status=OK fault=False
+
+=== HEARTBEAT 11 @ 2026-12-24 18:46:39 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:10:13 up  0:10, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:46:39] hb=11 status=OK fault=False
+
+=== HEARTBEAT 12 @ 2026-12-24 18:47:39 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:11:13 up  0:11, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:47:39] hb=12 status=OK fault=False
+
+=== HEARTBEAT 13 @ 2026-12-24 18:48:39 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:12:13 up  0:12, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:48:39] hb=13 status=OK fault=False
+
+=== HEARTBEAT 14 @ 2026-12-24 18:49:39 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:13:14 up  0:13, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:49:39] hb=14 status=OK fault=False
+
+=== HEARTBEAT 15 @ 2026-12-24 18:50:39 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:14:14 up  0:14, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hl[?25l[1D[Kl[?25hs[?25l[2D[Kls[?25h [?25l[3D[Kls [?25h/[?25l[4D[Kls /[?25hd[?25l[5D[Kls /d[?25he[?25l[6D[Kls /de[?25hv[?25l[7D[Kls /dev[?25h
+/dev:
+ console
+ lcd0
+ lcd1
+ null
+ ttyS0
+ video0
+ zero
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:50:39] hb=15 status=OK fault=False
+
+=== HEARTBEAT 16 @ 2026-12-24 18:51:40 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:15:14 up  0:15, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:51:40] hb=16 status=OK fault=False
+
+=== HEARTBEAT 17 @ 2026-12-24 18:52:40 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:16:14 up  0:16, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:52:40] hb=17 status=OK fault=False
+
+=== HEARTBEAT 18 @ 2026-12-24 18:53:40 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:17:14 up  0:17, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:53:40] hb=18 status=OK fault=False
+
+=== HEARTBEAT 19 @ 2026-12-24 18:54:40 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:18:14 up  0:18, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:54:40] hb=19 status=OK fault=False
+
+=== HEARTBEAT 20 @ 2026-12-24 18:55:40 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:19:14 up  0:19, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hl[?25l[1D[Kl[?25hs[?25l[2D[Kls[?25h [?25l[3D[Kls [?25h/[?25l[4D[Kls /[?25hd[?25l[5D[Kls /d[?25he[?25l[6D[Kls /de[?25hv[?25l[7D[Kls /dev[?25h
+/dev:
+ console
+ lcd0
+ lcd1
+ null
+ ttyS0
+ video0
+ zero
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:55:40] hb=20 status=OK fault=False
+
+=== HEARTBEAT 21 @ 2026-12-24 18:56:40 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:20:14 up  0:20, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:56:40] hb=21 status=OK fault=False
+
+=== HEARTBEAT 22 @ 2026-12-24 18:57:40 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:21:15 up  0:21, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:57:40] hb=22 status=OK fault=False
+
+=== HEARTBEAT 23 @ 2026-12-24 18:58:41 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:22:15 up  0:22, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:58:41] hb=23 status=OK fault=False
+
+=== HEARTBEAT 24 @ 2026-12-24 18:59:41 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:23:15 up  0:23, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 18:59:41] hb=24 status=OK fault=False
+
+=== HEARTBEAT 25 @ 2026-12-24 19:00:41 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:24:15 up  0:24, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hl[?25l[1D[Kl[?25hs[?25l[2D[Kls[?25h [?25l[3D[Kls [?25h/[?25l[4D[Kls /[?25hd[?25l[5D[Kls /d[?25he[?25l[6D[Kls /de[?25hv[?25l[7D[Kls /dev[?25h
+/dev:
+ console
+ lcd0
+ lcd1
+ null
+ ttyS0
+ video0
+ zero
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 19:00:41] hb=25 status=OK fault=False
+
+=== HEARTBEAT 26 @ 2026-12-24 19:01:41 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:25:15 up  0:25, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 19:01:41] hb=26 status=OK fault=False
+
+=== HEARTBEAT 27 @ 2026-12-24 19:02:41 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:26:15 up  0:26, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 19:02:41] hb=27 status=OK fault=False
+
+=== HEARTBEAT 28 @ 2026-12-24 19:03:41 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:27:15 up  0:27, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 19:03:41] hb=28 status=OK fault=False
+
+=== HEARTBEAT 29 @ 2026-12-24 19:04:41 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:28:16 up  0:28, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 19:04:41] hb=29 status=OK fault=False
+
+=== HEARTBEAT 30 @ 2026-12-24 19:05:41 ===
+u[?25l[1D[Ku[?25hp[?25l[2D[Kup[?25ht[?25l[3D[Kupt[?25hi[?25l[4D[Kupti[?25hm[?25l[5D[Kuptim[?25he[?25l[6D[Kuptime[?25h
+00:29:16 up  0:29, load average: 0.00, 0.00, 0.00
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hl[?25l[1D[Kl[?25hs[?25l[2D[Kls[?25h [?25l[3D[Kls [?25h/[?25l[4D[Kls /[?25hd[?25l[5D[Kls /d[?25he[?25l[6D[Kls /de[?25hv[?25l[7D[Kls /dev[?25h
+/dev:
+ console
+ lcd0
+ lcd1
+ null
+ ttyS0
+ video0
+ zero
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h[2026-12-24 19:05:41] hb=30 status=OK fault=False
+
+SOAK_SUMMARY minutes=30.0 ok=30/30 faults=0
