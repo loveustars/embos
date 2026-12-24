@@ -1,0 +1,96 @@
+PASS SYS (828, 832, 834) 0000000c c70a8095 00000000 60000480
+PASS SYS (1398, 1404, 1406) 0027800c df0a8095 00000209 60002500
+PASS SYS (1512, 1518, 1520) 0027800c cf0a8095 00000000 60002580
+PASS GPIO complete rows in factory dump (not a software I2C trace)
+Darwin arm64
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+Target: arm64-apple-darwin24.6.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
++ clang -std=gnu11 -O2 -Wall -Wextra -Werror -Itests/host_portable/mock_inc -Isrc/nuttx/include -Isrc/vendor/beken/chips/bk7258 tests/host_portable/host_verify.c src/nuttx/drivers/video/gc2145.c src/vendor/beken/chips/bk7258/bk7258_i2c_bitbang.c src/vendor/beken/chips/bk7258/bk7258_dvp.c src/vendor/beken/chips/bk7258/bk7258_camera_plat.c src/vendor/beken/boards/bk7258/bk7258-devkit/src/bk7258_camera.c -o /var/folders/vs/hrvvt3616_v1p2dv7rw7xsxm0000gn/T//bk7258-host.fIY1XDLK/check
++ set +x
+PASS default link, no unresolved driver or port symbols
+PASS camera alone 0027800c d70a8095 00000209 60000400
+PASS factory replay with external PHY/BTSP/OFDM differences
+     run 0027800c df0a8095 00000209 60002500
+   close 0027800c cf0a8095 00000000 60002580
+PASS inherited votes, IRQ 74 and NVIC W1C bit 26
+PASS 16 pads, LCD rejection, rollback, open drain ACK and EBUSY
+PASS PSRAM guard, half-open range, nested IRQ and contiguous slots
+PASS board pinmux/power/rollback + bitbang I2C + /dev/video0 register
+PASS gc2145 full init/readback/UYVY validation/get_frame_interval/uninit
+PASS real-board UYVY sample Y min=59 max=75 mean=68.812
+PASS ISR EOF rearm, ERROR > EOF, VSYNC, callback stop, D4/cache
+PASS timeout -> fence, late drain, permanent quarantine
+ALL PORTABLE HOST CHECKS PASSED
+PASS camera alone 0027800c d70a8095 00000209 60000400
+PASS factory replay with external PHY/BTSP/OFDM differences
+     run 0027800c df0a8095 00000209 60002500
+   close 0027800c cf0a8095 00000000 60002580
+PASS inherited votes, IRQ 74 and NVIC W1C bit 26
+PASS 16 pads, LCD rejection, rollback, open drain ACK and EBUSY
+PASS PSRAM guard, half-open range, nested IRQ and contiguous slots
+PASS board pinmux/power/rollback + bitbang I2C + /dev/video0 register
+PASS gc2145 full init/readback/UYVY validation/get_frame_interval/uninit
+PASS real-board UYVY sample Y min=59 max=75 mean=68.812
+PASS ISR EOF rearm, ERROR > EOF, VSYNC, callback stop, D4/cache
+PASS persistent outstanding writes -> reset, gate, PANIC trapped
+ALL PORTABLE HOST CHECKS PASSED
++ clang -std=gnu11 -O2 -Wall -Wextra -Werror -DCONFIG_BK7258_CAMERA_CUSTOM_TIME=1 -Dclock_gettime=host_clock_gettime -Itests/host_portable/mock_inc -Isrc/nuttx/include -Isrc/vendor/beken/chips/bk7258 tests/host_portable/host_verify.c src/nuttx/drivers/video/gc2145.c src/vendor/beken/chips/bk7258/bk7258_i2c_bitbang.c src/vendor/beken/chips/bk7258/bk7258_dvp.c src/vendor/beken/chips/bk7258/bk7258_camera_plat.c src/vendor/beken/boards/bk7258/bk7258-devkit/src/bk7258_camera.c -o /var/folders/vs/hrvvt3616_v1p2dv7rw7xsxm0000gn/T//bk7258-host.fIY1XDLK/check
++ set +x
+PASS custom link, no unresolved driver or port symbols
+PASS camera alone 0027800c d70a8095 00000209 60000400
+PASS factory replay with external PHY/BTSP/OFDM differences
+     run 0027800c df0a8095 00000209 60002500
+   close 0027800c cf0a8095 00000000 60002580
+PASS inherited votes, IRQ 74 and NVIC W1C bit 26
+PASS 16 pads, LCD rejection, rollback, open drain ACK and EBUSY
+PASS PSRAM guard, half-open range, nested IRQ and contiguous slots
+PASS board pinmux/power/rollback + bitbang I2C + /dev/video0 register
+PASS gc2145 full init/readback/UYVY validation/get_frame_interval/uninit
+PASS real-board UYVY sample Y min=59 max=75 mean=68.812
+PASS SysTick pending wrap: 10.999968 -> 11.000031
+PASS ISR EOF rearm, ERROR > EOF, VSYNC, callback stop, D4/cache
+PASS timeout -> fence, late drain, permanent quarantine
+ALL PORTABLE HOST CHECKS PASSED
+PASS camera alone 0027800c d70a8095 00000209 60000400
+PASS factory replay with external PHY/BTSP/OFDM differences
+     run 0027800c df0a8095 00000209 60002500
+   close 0027800c cf0a8095 00000000 60002580
+PASS inherited votes, IRQ 74 and NVIC W1C bit 26
+PASS 16 pads, LCD rejection, rollback, open drain ACK and EBUSY
+PASS PSRAM guard, half-open range, nested IRQ and contiguous slots
+PASS board pinmux/power/rollback + bitbang I2C + /dev/video0 register
+PASS gc2145 full init/readback/UYVY validation/get_frame_interval/uninit
+PASS real-board UYVY sample Y min=59 max=75 mean=68.812
+PASS SysTick pending wrap: 10.999968 -> 11.000031
+PASS ISR EOF rearm, ERROR > EOF, VSYNC, callback stop, D4/cache
+PASS persistent outstanding writes -> reset, gate, PANIC trapped
+ALL PORTABLE HOST CHECKS PASSED
+Additional macOS ASan + UBSan run
+PASS camera alone 0027800c d70a8095 00000209 60000400
+PASS factory replay with external PHY/BTSP/OFDM differences
+     run 0027800c df0a8095 00000209 60002500
+   close 0027800c cf0a8095 00000000 60002580
+PASS inherited votes, IRQ 74 and NVIC W1C bit 26
+PASS 16 pads, LCD rejection, rollback, open drain ACK and EBUSY
+PASS PSRAM guard, half-open range, nested IRQ and contiguous slots
+PASS board pinmux/power/rollback + bitbang I2C + /dev/video0 register
+PASS gc2145 full init/readback/UYVY validation/get_frame_interval/uninit
+PASS real-board UYVY sample Y min=59 max=75 mean=68.812
+PASS ISR EOF rearm, ERROR > EOF, VSYNC, callback stop, D4/cache
+PASS timeout -> fence, late drain, permanent quarantine
+ALL PORTABLE HOST CHECKS PASSED
+PASS camera alone 0027800c d70a8095 00000209 60000400
+PASS factory replay with external PHY/BTSP/OFDM differences
+     run 0027800c df0a8095 00000209 60002500
+   close 0027800c cf0a8095 00000000 60002580
+PASS inherited votes, IRQ 74 and NVIC W1C bit 26
+PASS 16 pads, LCD rejection, rollback, open drain ACK and EBUSY
+PASS PSRAM guard, half-open range, nested IRQ and contiguous slots
+PASS board pinmux/power/rollback + bitbang I2C + /dev/video0 register
+PASS gc2145 full init/readback/UYVY validation/get_frame_interval/uninit
+PASS real-board UYVY sample Y min=59 max=75 mean=68.812
+PASS ISR EOF rearm, ERROR > EOF, VSYNC, callback stop, D4/cache
+PASS persistent outstanding writes -> reset, gate, PANIC trapped
+ALL PORTABLE HOST CHECKS PASSED

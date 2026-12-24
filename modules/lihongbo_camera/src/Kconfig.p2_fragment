@@ -1,4 +1,4 @@
-# // AI-assisted: P2 传感器、接收端和板级开关，已人工校验
+# // AI-assisted: P2 传感器、接收端和板级开关，CP 单核
 # Place sensor entries under drivers/video. Keep BK entries in vendor.
 config VIDEO_GC2145
 	bool "GC2145 fixed VGA UYVY"
@@ -36,9 +36,27 @@ config VIDEO_GC2145_COLORBAR
 endif
 
 config BK7258_DVP
-	bool "BK7258 AP YUV_BUF (P0 platform hooks required)"
+	bool "BK7258 CP YUV_BUF"
 	depends on VIDEO_GC2145 && ARCH_ARMV8M && !SMP
 	default n
+
+if BK7258_DVP
+
+config BK7258_CAMERA_PSRAM_BASE
+	hex "Reserved camera PSRAM base"
+	default 0x60190000
+
+config BK7258_CAMERA_PSRAM_END
+	hex "Exclusive end of camera PSRAM"
+	default 0x60700000
+
+config BK7258_CAMERA_CUSTOM_TIME
+	bool "Interpolate camera T1 and bk_camtest T2 from CP SysTick"
+	depends on BUILD_FLAT && !SCHED_TICKLESS && !RTC_HIRES
+	depends on !TIMER_ARCH && !ALARM_ARCH && USEC_PER_TICK = 10000
+	default n
+
+endif
 
 config BK7258_CAMERA_MMAP
 	bool "Use isolated PSRAM allocator for MMAP"
@@ -48,4 +66,5 @@ config BK7258_CAMERA_MMAP
 config BK7258_CAMERA
 	bool "Register DevKit camera on /dev/video0"
 	depends on BK7258_DVP && I2C_BITBANG && !I2C_BITBANG_NO_DELAY
+	depends on BOARD_LATE_INITIALIZE
 	default n

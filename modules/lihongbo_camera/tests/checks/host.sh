@@ -6,8 +6,8 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -f "$tmp/test"; rmdir "$tmp"' EXIT
 gcc -std=gnu11 -fno-pie -no-pie -Wall -Wextra -Werror -nostdinc \
-  -Inuttx/include -Ivendor/beken/chips/bk7258 -I"$SIM_NUTTX/include" \
+  -Ichecks/mmio -I../src/nuttx/include -I../src/vendor/beken/chips/bk7258 -I"$SIM_NUTTX/include" \
   -isystem "$(gcc -print-file-name=include)" -DCONFIG_BK7258_CAMERA_MMAP \
-  checks/test.c nuttx/drivers/video/gc2145.c -Wl,--section-start=.mockregs=0x48020000 \
+  checks/test.c ../src/nuttx/drivers/video/gc2145.c -Wl,--section-start=.mockregs=0x48020000 \
   -o "$tmp/test"
 "$tmp/test"

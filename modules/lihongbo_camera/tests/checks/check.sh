@@ -4,15 +4,15 @@ set -eu
 cd "$(dirname "$0")/.."
 vela=${VELA:-$HOME/vela-opensource}
 cc=${CC:-$vela/prebuilts/gcc/linux-x86_64/arm-none-eabi/bin/arm-none-eabi-gcc}
-chip=vendor/beken/chips/bk7258
+chip=../src/vendor/beken/chips/bk7258
 flags=(-xc -std=gnu11 -mcpu=cortex-m33 -mthumb -ffreestanding -nostdinc
        -fsyntax-only -Wall -Wextra -Werror
-       -Ichecks/mock -Inuttx/include -I"$chip" -I"$vela/nuttx/include"
+       -Ichecks/mock -I../src/nuttx/include -I"$vela/nuttx/arch/arm/src/common" -I"$vela/nuttx/arch/arm/src/arm_m" -I"$chip" -I"$vela/nuttx/include"
        -isystem "$("$cc" -print-file-name=include)")
 "$cc" --version | head -1
-sources=(nuttx/drivers/video/gc2145.c "$chip"/bk7258_{i2c_bitbang,dvp}.c
-         vendor/beken/boards/bk7258/bk7258-devkit/src/bk7258_camera.c
-         "$vela/apps/examples/bk_camtest/bk_camtest_main.c")
+sources=(../src/nuttx/drivers/video/gc2145.c "$chip"/bk7258_{i2c_bitbang,dvp,camera_plat}.c
+         ../src/vendor/beken/boards/bk7258/bk7258-devkit/src/bk7258_camera.c
+         "../src/apps/examples/bk_camtest/bk_camtest_main.c")
 if [[ ${1:-} == --matrix ]]; then
   for fps in 15 20 25 30; do
     "$cc" "${flags[@]}" -DCONFIG_VIDEO_GC2145_FPS=$fps       "${sources[0]}" "${sources[2]}"

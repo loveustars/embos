@@ -1,0 +1,66 @@
+SDK 398cab28b938e69ba2071a597daf00845dd080b6
+PASS sensor_gc2145_init_talbe 585 pairs
+PASS sensor_gc2145_640_480_table 40 pairs
+PASS sensor_gc2145_640_480_30fps_table 17 pairs
+PASS sensor_gc2145_640_480_25fps_table 17 pairs
+PASS sensor_gc2145_640_480_20fps_table 17 pairs
+PASS sensor_gc2145_640_480_15fps_table 17 pairs
+CP gpio_map.h 55..67 (function table)
+	{GPIO_27, {GPIO_DEV_JPEG_MCLK, GPIO_DEV_CLK_AUXS_CIS, GPIO_DEV_ENET_PHY_INT, GPIO_DEV_QSPI0_IO3, GPIO_DEV_INVALID, GPIO_DEV_DEBUG17, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG17}, true},\
+	{GPIO_28, {GPIO_DEV_RXEN, GPIO_DEV_I2S1_MCLK,  GPIO_DEV_ADC4, GPIO_DEV_TOUCH2, GPIO_DEV_CLK_AUXS, GPIO_DEV_DEBUG18, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG18}, true},\
+	{GPIO_29, {GPIO_DEV_JPEG_PCLK, GPIO_DEV_INVALID, GPIO_DEV_ENET_MDC, GPIO_DEV_TOUCH3, GPIO_DEV_INVALID, GPIO_DEV_DEBUG19, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG19}, true},\
+	{GPIO_30, {GPIO_DEV_JPEG_HSYNC, GPIO_DEV_UART2_RXD, GPIO_DEV_LIN_RXD, GPIO_DEV_TOUCH4, GPIO_DEV_SCR_CLK, GPIO_DEV_DEBUG20, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG20}, true},\
+	{GPIO_31, {GPIO_DEV_JPEG_VSYNC, GPIO_DEV_UART2_TXD, GPIO_DEV_LIN_TXD, GPIO_DEV_TOUCH5, GPIO_DEV_SCR_IO, GPIO_DEV_DEBUG21, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG21}, true},\
+	{GPIO_32, {GPIO_DEV_JPEG_PXDATA0, GPIO_DEV_PWM6, GPIO_DEV_ENET_MDIO, GPIO_DEV_TOUCH6, GPIO_DEV_SCR_RSTN, GPIO_DEV_DEBUG22, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG22}, true},\
+	{GPIO_33, {GPIO_DEV_JPEG_PXDATA1, GPIO_DEV_PWM7, GPIO_DEV_ENET_RXD0, GPIO_DEV_TOUCH7, GPIO_DEV_SPI0_SCK, GPIO_DEV_DEBUG23, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG23}, true},\
+	{GPIO_34, {GPIO_DEV_JPEG_PXDATA2, GPIO_DEV_PWM8, GPIO_DEV_ENET_RXD1, GPIO_DEV_TOUCH8, GPIO_DEV_SPI0_CSN, GPIO_DEV_DEBUG24, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG24}, true},\
+	{GPIO_35, {GPIO_DEV_JPEG_PXDATA3, GPIO_DEV_PWM9, GPIO_DEV_ENET_RXDV, GPIO_DEV_TOUCH9, GPIO_DEV_SPI0_MOSI, GPIO_DEV_DEBUG25, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG25}, true},\
+	{GPIO_36, {GPIO_DEV_JPEG_PXDATA4, GPIO_DEV_PWM10, GPIO_DEV_ENET_TXD0, GPIO_DEV_TOUCH10, GPIO_DEV_SPI0_MISO, GPIO_DEV_DEBUG26, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG26}, true},\
+	{GPIO_37, {GPIO_DEV_JPEG_PXDATA5, GPIO_DEV_PWM11, GPIO_DEV_ENET_TXD1, GPIO_DEV_TOUCH11, GPIO_DEV_INVALID, GPIO_DEV_DEBUG27, GPIO_DEV_INVALID, GPIO_DEV_SLCD_SEG27}, true},\
+	{GPIO_38, {GPIO_DEV_JPEG_PXDATA6, GPIO_DEV_I2C1_SCL, GPIO_DEV_ENET_TXEN, GPIO_DEV_TOUCH12, GPIO_DEV_INVALID, GPIO_DEV_DEBUG28, GPIO_DEV_SLCD_COM4, GPIO_DEV_SLCD_SEG28}, true},\
+	{GPIO_39, {GPIO_DEV_JPEG_PXDATA7, GPIO_DEV_I2C1_SDA, GPIO_DEV_ENET_REF_CLK, GPIO_DEV_TOUCH13, GPIO_DEV_INVALID, GPIO_DEV_DEBUG29, GPIO_DEV_SLCD_COM5, GPIO_DEV_SLCD_SEG29}, true},\
+CP sys_struct.h, clock and power field ownership
+189:		uint32_t cksel_auxs_cis                   :  2; /**<bit[15 : 16] */
+190:		uint32_t ckdiv_auxs_cis                   :  5; /**<bit[17 : 21] */
+235:		uint32_t phy_cken                         :  1; /**<bit[27 : 27] */
+236:		uint32_t jpeg_cken                        :  1; /**<bit[28 : 28] */
+247:		uint32_t h264_cken                        :  1; /**<bit[0 : 0] */
+250:		uint32_t yuv_cken                         :  1; /**<bit[3 : 3] */
+255:		uint32_t jpeg_cken                        :  1; /**<bit[8 : 8] */
+256:		uint32_t cis_auxs_cken                    :  1; /**<bit[9 : 9] */
+350:		uint32_t pwd_vidp                         :  1; /**<bit[7 : 7] */
+351:		uint32_t pwd_btsp                         :  1; /**<bit[8 : 8] */
+356:		uint32_t pwd_ofdm                         :  1; /**<bit[13 : 13] */
+CP icu_map.h
+88:	{INT_SRC_YUVB, 58, IQR_PRI_DEFAULT, GROUP1}, \
+AP yuv_buf_driver.c:49-78
+static void yuv_buf_init_common(void)
+{
+	// enable yuv_buf power
+	//sys_drv_yuv_buf_power_en(1);
+	bk_pm_module_vote_power_ctrl(PM_POWER_SUB_MODULE_NAME_VIDP_YUVBUF, PM_POWER_MODULE_STATE_ON);
+	// enable yuv_buf clk
+	sys_drv_set_h264_clk_en(1);
+	sys_drv_set_yuv_buf_clk_en(1);
+	// enable yuv_buf system interrupt
+	sys_drv_int_group2_enable(YUV_BUF_INTERRUPT_CTRL_BIT);
+	// init yuv_buf
+	yuv_buf_hal_set_global_ctrl(&s_yuv_buf.hal);
+}
+
+static void yuv_buf_deinit_common(void)
+{
+	// yuv_buf stop
+	yuv_buf_hal_stop_yuv_mode(&s_yuv_buf.hal);
+	yuv_buf_hal_stop_h264_mode(&s_yuv_buf.hal);
+	// yuv_buf reset
+	yuv_buf_hal_global_soft_reset_enable(&s_yuv_buf.hal);
+	yuv_buf_hal_global_soft_reset_disable(&s_yuv_buf.hal);
+	// yuv_buf clk disable
+	sys_drv_set_yuv_buf_clk_en(0);
+	// yuv_buf system isr disable
+	sys_drv_int_group2_disable(YUV_BUF_INTERRUPT_CTRL_BIT);
+	// yuv_buf power disable
+	//sys_drv_yuv_buf_power_en(0);
+	bk_pm_module_vote_power_ctrl(PM_POWER_SUB_MODULE_NAME_VIDP_YUVBUF, PM_POWER_MODULE_STATE_OFF);
+	// yuv_buf isr unregister

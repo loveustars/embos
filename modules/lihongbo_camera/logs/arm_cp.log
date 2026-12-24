@@ -1,0 +1,28 @@
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+Target: arm64-apple-darwin24.6.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+ARM object check only. Config from tests/checks/mock/nuttx/config.h
+NuttX dd92bcf425738734d1b8aed09c2bd4dbe3f2e438
+clang --target=arm-none-eabi -mcpu=cortex-m33 -mthumb -ffreestanding -nostdinc -std=gnu11 -O2 -Wall -Wextra -Werror -Icfg -Iinc -Ichips/bk7258 -I<embos>/modules/lihongbo_camera/src/nuttx/include -I/tmp/camp2.suyrK32O/nuttx/include -I/tmp/camp2.suyrK32O/nuttx/arch/arm/src/common -I/tmp/camp2.suyrK32O/nuttx/arch/arm/src/arm_m -isystem /Library/Developer/CommandLineTools/usr/lib/clang/17/include
+PASS default gc2145.c
+PASS default bk7258_i2c_bitbang.c
+PASS default bk7258_dvp.c
+PASS default bk7258_camera_plat.c
+PASS default bk7258_camera.c
+PASS default beken_ap.c
+PASS default bk_camtest_main.c
+PASS custom gc2145.c
+PASS custom bk7258_i2c_bitbang.c
+PASS custom bk7258_dvp.c
+PASS custom bk7258_camera_plat.c
+PASS custom bk7258_camera.c
+PASS custom beken_ap.c
+PASS custom bk_camtest_main.c
+beken_ap.c.o:           ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), not stripped
+bk7258_camera.c.o:      ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), not stripped
+bk7258_camera_plat.c.o: ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), not stripped
+bk7258_dvp.c.o:         ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), not stripped
+bk7258_i2c_bitbang.c.o: ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), not stripped
+bk_camtest_main.c.o:    ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), not stripped
+gc2145.c.o:             ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), not stripped

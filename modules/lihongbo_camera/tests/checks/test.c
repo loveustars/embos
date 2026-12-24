@@ -5,6 +5,7 @@
 #include <nuttx/arch.h>
 #include <nuttx/cache.h>
 #include <nuttx/irq.h>
+#include <nuttx/spinlock.h>
 #include <stdio.h>
 #include <errno.h>
 #define BK7258_CAMERA_CUSTOM_TIME

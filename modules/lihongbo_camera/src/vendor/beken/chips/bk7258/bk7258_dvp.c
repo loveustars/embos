@@ -1,13 +1,15 @@
-// AI-assisted: BK7258 YUV_BUF 纯 UYVY 接收与安全停流，已人工校验
-/* BK7258 AP, bk_avdk_smp 398cab28. No JPEG, H264 or general DMA.
+// AI-assisted: BK7258 YUV_BUF 纯 UYVY 接收与安全停流，CP/CPU0
+/* BK7258 CP, bk_avdk_smp 398cab28. No JPEG, H264 or general DMA.
  * One CPU, normal maskable IRQ, no deferred completion or blocking I2C.
  */
 
 #include <nuttx/config.h>
 #include <nuttx/arch.h>
 #include <nuttx/irq.h>
+#include <nuttx/spinlock.h>
 #include <nuttx/cache.h>
 #include <errno.h>
+#include "arm_internal.h"
 #include "bk7258_camera_plat.h"
 
 #define YUV_BASE     0x48020000u /* reg_base.h:108 + SOC_ADDR_OFFSET */
@@ -75,12 +77,12 @@ struct dvp_s
 
 static inline uint32_t rd(struct dvp_s *d, unsigned int offset)
 {
-  return *(volatile uint32_t *)(d->base + offset);
+  return getreg32(d->base + offset);
 }
 
 static inline void wr(struct dvp_s *d, unsigned int offset, uint32_t value)
 {
-  *(volatile uint32_t *)(d->base + offset) = value;
+  putreg32(value, d->base + offset);
 }
 
 static void reset_yuv(struct dvp_s *d)
@@ -157,7 +159,7 @@ static int set_buf(struct imgdata_s *data, uint8_t n, imgdata_format_t *f,
   /* Invalidate any stale arm even when the upper half ignores errors. */
   forget(d);
   if (layout(n, f, &bytes) < 0 || size < bytes || addr > UINT32_MAX - size ||
-      !valid_range(addr, bytes))
+      !valid_range(addr, size))
     {
       goto out;
     }
@@ -193,18 +195,18 @@ static int drain(struct dvp_s *d)
   wr(d, INT_EN, 0);
   up_disable_irq(d->irq);
   wr(d, CTRL, rd(d, CTRL) & ~ENABLE);
-  if (!idle())
+  if (d->buf_state == WRITING && !idle())
     {
-      reset_yuv(d);
-      if (!idle())
-        {
-          bk7258_camera_fence(d->target, d->bytes);
-        }
+      /* Mark fault before the fence. Never re-enable the master on
+       * timeout. The fence asserts reset and handles the second poll.
+       */
+
+      d->fault = true;
+      d->stream_state = STOPPING;
+      bk7258_camera_fence(d->target, d->bytes);
 
       /* Reset clears peripheral status. Do not read INT_STATUS twice
        * from the ISR, even on a timeout. */
-      d->fault = true;
-      d->stream_state = STOPPING;
       bk7258_camera_clear_pending(d->irq);
       return -ETIMEDOUT;
     }
@@ -397,7 +399,7 @@ static int bk7258_yuvb_isr(int irq, void *context, void *arg)
   bk7258_camera_gettime(&d->published);
   leave_critical_section(flags);
 
-  /* Single AP IRQ context, source masked. complete_capture may call
+  /* Single CP IRQ context, source masked. complete_capture may call
    * set_buf or stop synchronously. Never hold a lower-half lock here.
    */
   int ret = cb(bad ? 1 : 0, used, &d->eof, cookie);
@@ -420,10 +422,10 @@ out:
 static int init_data(struct imgdata_s *data)
 {
   struct dvp_s *d = (struct dvp_s *)data;
-  uintptr_t offset = SOC_ADDR_OFFSET;
+  uintptr_t offset = bk7258_camera_soc_offset();
   int ret = -EINVAL;
-  d->irq = BK7258_IRQ_YUVB;
-  if ((offset != 0 && offset != 0x10000000u) || d->irq < 0 ||
+  d->irq = bk7258_camera_irq(58);
+  if (offset != 0 || d->irq < 0 ||
       d->irq >= NR_IRQS || !gc2145_ready(d->sensor))
     {
       goto fail;
