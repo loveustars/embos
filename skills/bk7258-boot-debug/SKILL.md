@@ -95,6 +95,7 @@ description: 定位 BK7258 DevKit 上 openVela（Apache NuttX）从复位入口�
 - `bash scripts/flash_soft.sh <firmware_crc.bin> [baudrate=460800]`：免按 `RST` 软件刷机尝试脚本（向 NSH 发 `reboot_dl` 触发 AON 看门狗复位后无缝拉起 `bk_loader`，同样禁止 `--chip-erase`）。
 - `python3 scripts/probe_board.py --mode dev|lcd|cam|e2e [--log <file>]`：零外部依赖（仅标准库）自动探测串口并执行设备/双屏/摄像头/端到端预览自测。
 - `python3 scripts/cold_boot_soak.py --reboots N --soak-minutes M --log <file>`：自动化执行 N 次 `reboot_dl` 全芯片复位重启验证与 M 分钟定时心跳拷机，输出原始串口日志与故障判定。
+- `bash scripts/decode_hardfault.sh <nuttx_elf> <hex_addr...>`：批量调用 `arm-none-eabi-addr2line` 将 HardFault/Assert 地址翻译为函数名与 `file:line`。
 
 ### 4.2 标准化回报格式
 每次排障回合按以下 5 项回报：

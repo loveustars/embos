@@ -1,0 +1,257 @@
+From 951b212aae78419da10128f53663c54315f62ff7 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 19:43:18 +0900
+Subject: [PATCH] perf(bk7258): enable DMA0 CH6 for /dev/lcd1 and 32-bit REV16
+ pack swap
+
+---
+ chips/bk7258/bk7258_gc9d01.c |  55 ++++++++++++++-
+ chips/bk7258/bk7258_lcdspi.c | 127 +++++++++++++++++++++++++++++++++++
+ chips/bk7258/bk7258_lcdspi.h |   4 ++
+ 3 files changed, 184 insertions(+), 2 deletions(-)
+
+diff --git a/chips/bk7258/bk7258_gc9d01.c b/chips/bk7258/bk7258_gc9d01.c
+index c02ce2d..c27c5f7 100644
+--- a/chips/bk7258/bk7258_gc9d01.c
++++ b/chips/bk7258/bk7258_gc9d01.c
+@@ -141,9 +141,24 @@ static int gc9d01_window(uint8_t cmd, fb_coord_t start, fb_coord_t end)
+ static void gc9d01_pack(uint8_t *wire, const uint8_t *src, size_t row_bytes)
+ {
+   /* BK7258 application buffers are little endian RGB565. The panel
+-   * receives the high byte first. Byte loads permit unaligned input.
++   * receives the high byte first. Use 32-bit REV16-friendly swap when aligned.
+    */
+ 
++  if ((((uintptr_t)src | (uintptr_t)wire) & 3u) == 0 && (row_bytes & 3u) == 0)
++    {
++      const uint32_t *s = (const uint32_t *)src;
++      uint32_t *d = (uint32_t *)wire;
++      size_t words = row_bytes >> 2;
++
++      for (size_t i = 0; i < words; i++)
++        {
++          uint32_t v = s[i];
++          d[i] = ((v & 0x00ff00ffu) << 8) | ((v & 0xff00ff00u) >> 8);
++        }
++
++      return;
++    }
++
+   for (size_t i = 0; i < row_bytes; i += BYTES_PER_PIXEL)
+     {
+       wire[i] = src[i + 1];
+@@ -482,7 +497,43 @@ static int gc9d01_lcd1_putarea(struct lcd_dev_s *dev, fb_coord_t row_start,
+ 
+   if (ret == 0)
+     {
+-      ret = gc9d01_lcd1_poll_rows(buffer, stride, row_bytes, rows);
++#ifdef CONFIG_BK7258_GC9D01_DMA
++      if (row_bytes == PANEL_WIDTH * BYTES_PER_PIXEL)
++        {
++          int dma_ret = bk7258_lcdspi1_dma_begin();
++          if (dma_ret == 0)
++            {
++              size_t rem = rows;
++              const uint8_t *src = buffer;
++              while (rem > 0)
++                {
++                  size_t count = rem < DMA_STAGE_ROWS ? rem : DMA_STAGE_ROWS;
++                  for (size_t i = 0; i < count; i++)
++                    {
++                      gc9d01_pack(g_dma_stage + i * row_bytes, src + i * stride,
++                                  row_bytes);
++                    }
++                  dma_ret = bk7258_lcdspi1_dma_write(g_dma_stage, count * row_bytes);
++                  if (dma_ret < 0)
++                    {
++                      break;
++                    }
++                  rem -= count;
++                  src += count * stride;
++                }
++              bk7258_lcdspi1_dma_end();
++              ret = dma_ret;
++            }
++          else
++            {
++              ret = gc9d01_lcd1_poll_rows(buffer, stride, row_bytes, rows);
++            }
++        }
++      else
++#endif
++        {
++          ret = gc9d01_lcd1_poll_rows(buffer, stride, row_bytes, rows);
++        }
+     }
+ 
+   nxmutex_unlock(&g_lcd_lock);
+diff --git a/chips/bk7258/bk7258_lcdspi.c b/chips/bk7258/bk7258_lcdspi.c
+index f7a5ed1..dcff203 100644
+--- a/chips/bk7258/bk7258_lcdspi.c
++++ b/chips/bk7258/bk7258_lcdspi.c
+@@ -73,6 +73,7 @@
+ 
+ #ifdef CONFIG_BK7258_GC9D01_DMA
+ #  define QSPI0_WINDOW      (0x64000000u + BK7258_ADDR_OFFSET)
++#  define QSPI1_WINDOW      (0x68000000u + BK7258_ADDR_OFFSET)
+ #  define QSPI_FORCE_CS     (1u << 6)
+ #  define QSPI_DISABLE_SCK  (1u << 16)
+ #  define QSPI_MAP_MODE     (1u << 22)
+@@ -83,8 +84,10 @@
+ #  define DMA_CH_SECURE     0x04
+ #  define DMA_CH_PRIV       0x05
+ #  define DMA_CHANNEL       CONFIG_BK7258_GC9D01_DMA_CHANNEL
++#  define DMA1_CHANNEL      6u /* Dedicated DMA0 channel for LCD1 (LCD0 uses 7) */
+ #  define DMA_CH_BIT        (1u << DMA_CHANNEL)
+ #  define DMA_CH_BASE       (0x10 + 0x10 * DMA_CHANNEL)
++#  define DMA_CH_BASE_ID(c) (0x10u + 0x10u * (c))
+ #  define DMA_CTRL          0x00
+ #  define DMA_DEST          0x01
+ #  define DMA_SRC           0x02
+@@ -460,4 +463,128 @@ void bk7258_lcdspi_dma_end(void)
+       lcd_qspi_enable();
+     }
+ }
++
++/* Dedicated DMA0 CH6 helpers for secondary panel /dev/lcd1 (QSPI1). */
++
++static bool g_dma1_fault;
++
++int bk7258_lcdspi1_dma_begin(void)
++{
++  irqstate_t flags;
++  uint32_t ch_bit = 1u << DMA1_CHANNEL;
++  uint32_t base = DMA_CH_BASE_ID(DMA1_CHANNEL);
++
++  if (g_dma1_fault)
++    {
++      return -EIO;
++    }
++
++  flags = enter_critical_section();
++  SYS(0x0e) &= ~(1u << 30);
++  if ((DMA(DMA_GLOBAL_CFG) & 1u) == 0)
++    {
++      DMA(DMA_GLOBAL_CFG) |= 1u;
++    }
++
++  DMA(DMA_CH_SECURE) |= ch_bit;
++  DMA(DMA_CH_PRIV) |= ch_bit;
++
++  if ((DMA(base + DMA_CTRL) & DMA_ENABLE) != 0)
++    {
++      leave_critical_section(flags);
++      return -EBUSY;
++    }
++
++  leave_critical_section(flags);
++
++  lcd_gpio_write(LCD1_DC, true);
++  REG32(QSPI1_BASE, QSPI_CMD_C_LOW) = 0;
++  REG32(QSPI1_BASE, QSPI_CMD_C_HIGH) = 0;
++  REG32(QSPI1_BASE, QSPI_CMD_C_CFG1) = 0;
++  REG32(QSPI1_BASE, QSPI_CMD_C_CFG2) = 0;
++  REG32(QSPI1_BASE, QSPI_CFG) |= QSPI_FORCE_CS | QSPI_MAP_MODE | QSPI_DISABLE_SCK;
++  return 0;
++}
++
++static int lcd1_dma_wait(uint32_t base)
++{
++  bool active = false;
++
++  for (unsigned int usec = 0; usec < DMA_WAIT_US; usec++)
++    {
++      uint32_t status = DMA(base + DMA_STATUS);
++      bool enabled = (DMA(base + DMA_CTRL) & DMA_ENABLE) != 0;
++
++      if ((status & DMA_BUS_ERROR) != 0)
++        {
++          return -EIO;
++        }
++
++      if ((status & DMA_FINISHED) != 0 ||
++          (active && !enabled && (status & DMA_REMAIN_MASK) == 0))
++        {
++          up_udelay(15);
++          for (unsigned int i = 0; i < QSPI_TIMEOUT_US; i++)
++            {
++              uint32_t mask = QSPI_TX_BUSY | QSPI_FIFO_EMPTY;
++              if ((REG32(QSPI1_BASE, QSPI_STATUS) & mask) == QSPI_FIFO_EMPTY)
++                {
++                  return 0;
++                }
++
++              up_udelay(1);
++            }
++
++          return -ETIMEDOUT;
++        }
++
++      active |= enabled;
++      up_udelay(1);
++    }
++
++  return -ETIMEDOUT;
++}
++
++int bk7258_lcdspi1_dma_write(const uint8_t *bytes, size_t len)
++{
++  uintptr_t start = (uintptr_t)bytes;
++  uint32_t base = DMA_CH_BASE_ID(DMA1_CHANNEL);
++  int ret;
++
++  if (bytes == NULL || (start % DMA_CACHE_ALIGN) != 0 ||
++      len == 0 || len > DMA_MAX_BYTES || (len % sizeof(uint32_t)) != 0)
++    {
++      return -EINVAL;
++    }
++
++  up_clean_dcache(start, start + ((len + DMA_CACHE_ALIGN - 1) &
++                                   ~(DMA_CACHE_ALIGN - 1)));
++  UP_DSB();
++
++  DMA(base + DMA_STATUS) = DMA_FINISHED | DMA_BUS_ERROR;
++  DMA(base + DMA_SRC) = start;
++  DMA(base + DMA_DEST) = QSPI1_WINDOW;
++  DMA(base + DMA_REQ) = DMA_SECURE_ATTR;
++  DMA(base + DMA_CTRL) = ((uint32_t)(len - 1) << 16) |
++                         DMA_WORD_WIDTH | DMA_ADDR_INC | DMA_ENABLE;
++  ret = lcd1_dma_wait(base);
++  DMA(base + DMA_CTRL) = 0;
++  UP_DSB();
++  DMA(base + DMA_STATUS) = DMA_FINISHED | DMA_BUS_ERROR;
++  if (ret < 0)
++    {
++      g_dma1_fault = true;
++    }
++
++  return ret;
++}
++
++void bk7258_lcdspi1_dma_end(void)
++{
++  REG32(QSPI1_BASE, QSPI_CFG) &= ~(QSPI_FORCE_CS | QSPI_MAP_MODE | QSPI_DISABLE_SCK);
++  if (g_dma1_fault)
++    {
++      lcd_qspi_enable_base(QSPI1_BASE);
++    }
++}
+ #endif
+diff --git a/chips/bk7258/bk7258_lcdspi.h b/chips/bk7258/bk7258_lcdspi.h
+index 218b899..4554fbb 100644
+--- a/chips/bk7258/bk7258_lcdspi.h
++++ b/chips/bk7258/bk7258_lcdspi.h
+@@ -27,6 +27,10 @@ int bk7258_lcdspi1_write(bool data, const uint8_t *bytes, size_t len);
+ int bk7258_lcdspi_dma_begin(void);
+ int bk7258_lcdspi_dma_write(const uint8_t *bytes, size_t len);
+ void bk7258_lcdspi_dma_end(void);
++
++int bk7258_lcdspi1_dma_begin(void);
++int bk7258_lcdspi1_dma_write(const uint8_t *bytes, size_t len);
++void bk7258_lcdspi1_dma_end(void);
+ #endif
+ 
+ #endif
+-- 
+2.34.1
+
