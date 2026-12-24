@@ -1,0 +1,141 @@
+PORT=/dev/ttyUSB0 REBOOTS=10 SOAK_MIN=0.0
+
+=== INIT ===
+
+[2Knsh> [?25l[K[?25h
+[2K
+=== REBOOT CYCLE 1/10 ===
+nsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+=== REBOOT CYCLE 2/10 ===
+5l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+=== REBOOT CYCLE 3/10 ===
+5l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+=== REBOOT CYCLE 4/10 ===
+5l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+=== REBOOT CYCLE 5/10 ===
+5l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+=== REBOOT CYCLE 6/10 ===
+5l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+=== REBOOT CYCLE 7/10 ===
+5l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+=== REBOOT CYCLE 8/10 ===
+5l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+=== REBOOT CYCLE 9/10 ===
+5l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+=== REBOOT CYCLE 10/10 ===
+5l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25hr[?25l[1D[Kr[?25he[?25l[2D[Kre[?25hb[?25l[3D[Kreb[?25ho[?25l[4D[Krebo[?25ho[?25l[5D[Kreboo[?25ht[?25l[6D[Kreboot[?25h_[?25l[7D[Kreboot_[?25hd[?25l[8D[Kreboot_d[?25hl[?25l[9D[Kreboot_dl[?25h
+reboot_dl [3:100]
+[2Knsh> [?25l[K[?25hREBOOT_DL_ARMED
+
+[2Knsh> [?25l[K[?25h
+NuttShell (NSH)
+[2Knsh> [?2
+REBOOT_SUMMARY ok=10/10 faults=0 avg_boot_s=4.12

@@ -94,6 +94,7 @@ description: 定位 BK7258 DevKit 上 openVela（Apache NuttX）从复位入口�
 - `bash scripts/flash_safe.sh <firmware_crc.bin> [baudrate=460800]`：自动探测 `/dev/ttyUSB*`、前置镜像校验、**硬编码禁止 `--chip-erase`**、强制写 `0x00011000` 并落盘时间戳日志（E015）。
 - `bash scripts/flash_soft.sh <firmware_crc.bin> [baudrate=460800]`：免按 `RST` 软件刷机尝试脚本（向 NSH 发 `reboot_dl` 触发 AON 看门狗复位后无缝拉起 `bk_loader`，同样禁止 `--chip-erase`）。
 - `python3 scripts/probe_board.py --mode dev|lcd|cam|e2e [--log <file>]`：零外部依赖（仅标准库）自动探测串口并执行设备/双屏/摄像头/端到端预览自测。
+- `python3 scripts/cold_boot_soak.py --reboots N --soak-minutes M --log <file>`：自动化执行 N 次 `reboot_dl` 全芯片复位重启验证与 M 分钟定时心跳拷机，输出原始串口日志与故障判定。
 
 ### 4.2 标准化回报格式
 每次排障回合按以下 5 项回报：
@@ -125,3 +126,6 @@ description: 定位 BK7258 DevKit 上 openVela（Apache NuttX）从复位入口�
 ### 5.2 错误沉淀与复用验证
 - 每解决一个真实故障，在 `references/error-patterns.md` 追加一条（现象 → 证据 → 根因 → 修复 → 验证命令）。
 - **验证要求（课程必做）**：在全新无上下文 AI 会话或由未参与原调试的成员实际调用本 Skill 复现至少 **1 个正常场景**和 **1 个异常/条件变化场景**，记录补充提示并迭代本文件。
+- **推荐跨会话验证提示词（直接复制至全新会话）**：
+  - 正常场景：`请仅依据 skills/bk7258-boot-debug/ 检查当前 BK7258 宿主环境与 w8_demo_soft 镜像安全性，并用 probe_board.py --mode dev 给出标准化 5 项回报。`
+  - 异常场景：`假设某份 .config 中 CONFIG_BK7258_GC9D01_DMA_CHANNEL=11 且 CONFIG_FS_PROCFS=y，请仅依据 skills/bk7258-boot-debug/ 定位风险并给出最小修复与验证命令。`
