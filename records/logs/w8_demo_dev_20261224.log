@@ -1,0 +1,15 @@
+
+[2Knsh> [?25l[K[?25h
+[2K
+=== ls /dev ===
+nsh> [?25l[K[?25hl[?25l[1D[Kl[?25hs[?25l[2D[Kls[?25h [?25l[3D[Kls [?25h/[?25l[4D[Kls /[?25hd[?25l[5D[Kls /d[?25he[?25l[6D[Kls /de[?25hv[?25l[7D[Kls /dev[?25h
+/dev:
+ console
+ lcd0
+ lcd1
+ null
+ ttyS0
+ video0
+ zero
+[2Knsh> [?25l[K[?25h
+[2Knsh> [?25l[K[?25h
