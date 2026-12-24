@@ -1,0 +1,30 @@
+config EXAMPLES_BK_PREVIEW
+	tristate "BK7258 UYVY camera to GC9D01 preview"
+	depends on VIDEO_STREAM && LCD_DEV
+	default n
+	---help---
+		Stream 640x480 UYVY from /dev/video0 to /dev/lcd0 using two
+		FIFO MMAP buffers and a 160x160 RGB565 staging buffer.
+
+if EXAMPLES_BK_PREVIEW
+
+config EXAMPLES_BK_PREVIEW_TRACE
+	bool "Print per-frame timestamps after QBUF"
+	default n
+	---help---
+		Log T1 through T4 in microseconds. UART output may slow the
+		next frame. Leave disabled for summary-only measurements.
+
+config EXAMPLES_BK_PREVIEW_PROGNAME
+	string "Program name"
+	default "bk_preview"
+
+config EXAMPLES_BK_PREVIEW_PRIORITY
+	int "Task priority"
+	default 100
+
+config EXAMPLES_BK_PREVIEW_STACKSIZE
+	int "Stack size"
+	default 8192
+
+endif

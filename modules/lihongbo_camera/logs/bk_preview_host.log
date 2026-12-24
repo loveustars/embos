@@ -1,0 +1,77 @@
+UART 0x60411F40 Y=59..87 UV=114..143
+UART 0x60669FE0 Y=66..86 UV=117..143
+clang -std=gnu11 -O2 -Wall -Wextra -Werror -DUV_SWAP=0
+frame=2 status=-5
+frame=4 status=-60
+QBUF=8/8 leaked=0
+ok=6 failed=2 put_errors=2 returned=8
+T1->T2 us min/avg/max=0/0/1
+T2->T3 us min/avg/max=45/45/46
+T3->T4 us min/avg/max=0/2/14
+T1->T4 us min/avg/max=46/48/60
+PASS guards, RGB565-LE, EIO, ETIMEDOUT, SIGTERM
+PASS 0x60411F40 32 pixels, max RGB spread=49
+PASS 0x60669FE0 32 pixels, max RGB spread=41
+PASS 25600/25600 RGB565-LE words
+PASS P6 160x160, 6 bands, white stripe rows 128..131
+clang -std=gnu11 -O2 -Wall -Wextra -Werror -DUV_SWAP=0 -DCONFIG_EXAMPLES_BK_PREVIEW_TRACE=1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+frame=1 index=0 rc=0 T1_us=5681627410964 T2_us=5681627410964 T3_us=5681627411056 T4_us=5681627411057
+frame=2 index=1 rc=-5 T1_us=5681627411685 T2_us=5681627411685 T3_us=5681627411777 T4_us=5681627411777
+frame=2 status=-5
+frame=3 index=0 rc=0 T1_us=5681627412274 T2_us=5681627412274 T3_us=5681627412366 T4_us=5681627412366
+frame=4 index=1 rc=-60 T1_us=5681627412851 T2_us=5681627412851 T3_us=5681627412946 T4_us=5681627412947
+frame=4 status=-60
+frame=5 index=0 rc=0 T1_us=5681627413434 T2_us=5681627413434 T3_us=5681627413526 T4_us=5681627413526
+frame=6 index=1 rc=0 T1_us=5681627414006 T2_us=5681627414006 T3_us=5681627414097 T4_us=5681627414097
+frame=7 index=0 rc=0 T1_us=5681627414577 T2_us=5681627414577 T3_us=5681627414669 T4_us=5681627414669
+frame=8 index=1 rc=0 T1_us=5681627415150 T2_us=5681627415150 T3_us=5681627415242 T4_us=5681627415253
+QBUF=8/8 leaked=0
+ok=6 failed=2 put_errors=2 returned=8
+T1->T2 us min/avg/max=0/0/0
+T2->T3 us min/avg/max=91/91/92
+T3->T4 us min/avg/max=0/2/11
+T1->T4 us min/avg/max=91/93/103
+PASS guards, RGB565-LE, EIO, ETIMEDOUT, SIGTERM
+PASS timestamps and min/avg/max for all four intervals
+PASS 0x60411F40 32 pixels, max RGB spread=49
+PASS 0x60669FE0 32 pixels, max RGB spread=41
+PASS 25600/25600 RGB565-LE words
+PASS P6 160x160, 6 bands, white stripe rows 128..131
+clang -std=gnu11 -O2 -Wall -Wextra -Werror -DUV_SWAP=1
+frame=2 status=-5
+frame=4 status=-60
+QBUF=8/8 leaked=0
+ok=6 failed=2 put_errors=2 returned=8
+T1->T2 us min/avg/max=0/0/0
+T2->T3 us min/avg/max=53/59/75
+T3->T4 us min/avg/max=0/4/24
+T1->T4 us min/avg/max=53/63/89
+PASS guards, RGB565-LE, EIO, ETIMEDOUT, SIGTERM
+PASS 0x60411F40 32 pixels, max RGB spread=49
+PASS 0x60669FE0 32 pixels, max RGB spread=41
+PASS 25600/25600 RGB565-LE words
+PASS P6 160x160, 6 bands, white stripe rows 128..131
+clang -std=gnu11 -O2 -Wall -Wextra -Werror -DUV_SWAP=1 -DCONFIG_EXAMPLES_BK_PREVIEW_TRACE=1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+frame=1 index=0 rc=0 T1_us=5681628440237 T2_us=5681628440237 T3_us=5681628440391 T4_us=5681628440391
+frame=2 index=1 rc=-5 T1_us=5681628441274 T2_us=5681628441274 T3_us=5681628441423 T4_us=5681628441423
+frame=2 status=-5
+frame=3 index=0 rc=0 T1_us=5681628442110 T2_us=5681628442110 T3_us=5681628442241 T4_us=5681628442241
+frame=4 index=1 rc=-60 T1_us=5681628442894 T2_us=5681628442894 T3_us=5681628443025 T4_us=5681628443025
+frame=4 status=-60
+frame=5 index=0 rc=0 T1_us=5681628443677 T2_us=5681628443677 T3_us=5681628443809 T4_us=5681628443809
+frame=6 index=1 rc=0 T1_us=5681628444461 T2_us=5681628444461 T3_us=5681628444592 T4_us=5681628444592
+frame=7 index=0 rc=0 T1_us=5681628445244 T2_us=5681628445244 T3_us=5681628445375 T4_us=5681628445375
+frame=8 index=1 rc=0 T1_us=5681628446027 T2_us=5681628446027 T3_us=5681628446158 T4_us=5681628446170
+QBUF=8/8 leaked=0
+ok=6 failed=2 put_errors=2 returned=8
+T1->T2 us min/avg/max=0/0/0
+T2->T3 us min/avg/max=131/135/154
+T3->T4 us min/avg/max=0/2/12
+T1->T4 us min/avg/max=131/137/154
+PASS guards, RGB565-LE, EIO, ETIMEDOUT, SIGTERM
+PASS timestamps and min/avg/max for all four intervals
+PASS 0x60411F40 32 pixels, max RGB spread=49
+PASS 0x60669FE0 32 pixels, max RGB spread=41
+PASS 25600/25600 RGB565-LE words
+PASS P6 160x160, 6 bands, white stripe rows 128..131
+PPM /var/folders/vs/hrvvt3616_v1p2dv7rw7xsxm0000gn/T/bk-preview-lqjhlb4v/preview-0.ppm

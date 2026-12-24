@@ -1,0 +1,3 @@
+ifneq ($(CONFIG_EXAMPLES_BK_PREVIEW),)
+CONFIGURED_APPS += $(APPDIR)/examples/bk_preview
+endif
