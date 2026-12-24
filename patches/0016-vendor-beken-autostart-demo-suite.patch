@@ -1,0 +1,51 @@
+From 210a1a7126bf80847a6a65cb8f0c226abb35f035 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 21:11:24 +0900
+Subject: [PATCH] feat(bk7258): auto-start demo_suite in --bg button-only mode
+ keeping nsh alive
+
+---
+ boards/bk7258/bk7258-devkit/src/beken_ap.c | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/boards/bk7258/bk7258-devkit/src/beken_ap.c b/boards/bk7258/bk7258-devkit/src/beken_ap.c
+index 13b64bd..5222f3f 100644
+--- a/boards/bk7258/bk7258-devkit/src/beken_ap.c
++++ b/boards/bk7258/bk7258-devkit/src/beken_ap.c
+@@ -16,6 +16,12 @@
+ extern int bk7258_camera_initialize(void);
+ #endif
+ 
++#ifdef CONFIG_EXAMPLES_DEMO_SUITE
++#  include <nuttx/kthread.h>
++#  include <sched.h>
++extern int demo_suite_main(int argc, char *argv[]);
++#endif
++
+ int board_app_initialize(uintptr_t arg)
+ {
+   (void)arg;
+@@ -57,5 +63,20 @@ void board_late_initialize(void)
+       syslog(LOG_ERR, "GC2145: /dev/video0 setup failed: %d\n", cam_ret);
+     }
+ #endif
++
++#ifdef CONFIG_EXAMPLES_DEMO_SUITE
++  {
++    /* Auto-start demo_suite in background button-only mode (--bg) so nsh>
++     * and flash_soft.sh (reboot_dl) remain 100% responsive on serial.
++     */
++
++    char * const demo_argv[] = {"--bg", NULL};
++    int pid = task_create("demo_suite", 90, 8192, demo_suite_main, demo_argv);
++    if (pid < 0)
++      {
++        syslog(LOG_ERR, "demo_suite auto-start failed: %d\n", pid);
++      }
++  }
++#endif
+ }
+ #endif
+-- 
+2.34.1
+

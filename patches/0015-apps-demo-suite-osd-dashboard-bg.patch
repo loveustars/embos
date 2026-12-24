@@ -1,0 +1,411 @@
+From 43aefb86c27b8e31bf44ff101da1903e438fdaea Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 21:11:24 +0900
+Subject: [PATCH] feat(demo_suite): add 5x7 OSD HUD, live FPS sparkline
+ dashboard card, and --bg mode
+
+---
+ examples/demo_suite/demo_osd.h        | 162 ++++++++++++++++++++++++++
+ examples/demo_suite/demo_suite_main.c | 127 ++++++++++++++++----
+ 2 files changed, 269 insertions(+), 20 deletions(-)
+ create mode 100644 examples/demo_suite/demo_osd.h
+
+diff --git a/examples/demo_suite/demo_osd.h b/examples/demo_suite/demo_osd.h
+new file mode 100644
+index 000000000..5c88ab620
+--- /dev/null
++++ b/examples/demo_suite/demo_osd.h
+@@ -0,0 +1,162 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: Minimal 5x7 bitmap font + lightweight card/sparkline OSD HUD
++ * for BK7258 GC9D01 160x160 RGB565 LE displays (zero dynamic allocation).
++ */
++
++#ifndef __APPS_EXAMPLES_DEMO_SUITE_DEMO_OSD_H
++#define __APPS_EXAMPLES_DEMO_SUITE_DEMO_OSD_H
++
++#include <stdint.h>
++
++#define OSD_W 160
++#define OSD_H 160
++
++/* 5-column font glyphs (LSB = top row, 7 rows tall) */
++static const uint8_t *osd_glyph(char ch)
++{
++  static const uint8_t digits[10][5] =
++  {
++    {0x3e, 0x51, 0x49, 0x45, 0x3e}, /* 0 */
++    {0x00, 0x42, 0x7f, 0x40, 0x00}, /* 1 */
++    {0x42, 0x61, 0x51, 0x49, 0x46}, /* 2 */
++    {0x21, 0x41, 0x45, 0x4b, 0x31}, /* 3 */
++    {0x18, 0x14, 0x12, 0x7f, 0x10}, /* 4 */
++    {0x27, 0x45, 0x45, 0x45, 0x39}, /* 5 */
++    {0x3c, 0x4a, 0x49, 0x49, 0x30}, /* 6 */
++    {0x01, 0x71, 0x09, 0x05, 0x03}, /* 7 */
++    {0x36, 0x49, 0x49, 0x49, 0x36}, /* 8 */
++    {0x06, 0x49, 0x49, 0x29, 0x1e}, /* 9 */
++  };
++  static const uint8_t alpha[26][5] =
++  {
++    {0x7e, 0x11, 0x11, 0x11, 0x7e}, /* A */
++    {0x7f, 0x49, 0x49, 0x49, 0x36}, /* B */
++    {0x3e, 0x41, 0x41, 0x41, 0x22}, /* C */
++    {0x7f, 0x41, 0x41, 0x22, 0x1c}, /* D */
++    {0x7f, 0x49, 0x49, 0x49, 0x41}, /* E */
++    {0x7f, 0x09, 0x09, 0x09, 0x01}, /* F */
++    {0x3e, 0x41, 0x49, 0x49, 0x7a}, /* G */
++    {0x7f, 0x08, 0x08, 0x08, 0x7f}, /* H */
++    {0x00, 0x41, 0x7f, 0x41, 0x00}, /* I */
++    {0x20, 0x40, 0x41, 0x3f, 0x01}, /* J */
++    {0x7f, 0x08, 0x14, 0x22, 0x41}, /* K */
++    {0x7f, 0x40, 0x40, 0x40, 0x40}, /* L */
++    {0x7f, 0x02, 0x0c, 0x02, 0x7f}, /* M */
++    {0x7f, 0x04, 0x08, 0x10, 0x7f}, /* N */
++    {0x3e, 0x41, 0x41, 0x41, 0x3e}, /* O */
++    {0x7f, 0x09, 0x09, 0x09, 0x06}, /* P */
++    {0x3e, 0x41, 0x51, 0x21, 0x5e}, /* Q */
++    {0x7f, 0x09, 0x19, 0x29, 0x46}, /* R */
++    {0x46, 0x49, 0x49, 0x49, 0x31}, /* S */
++    {0x01, 0x01, 0x7f, 0x01, 0x01}, /* T */
++    {0x3f, 0x40, 0x40, 0x40, 0x3f}, /* U */
++    {0x1f, 0x20, 0x40, 0x20, 0x1f}, /* V */
++    {0x3f, 0x40, 0x38, 0x40, 0x3f}, /* W */
++    {0x63, 0x14, 0x08, 0x14, 0x63}, /* X */
++    {0x07, 0x08, 0x70, 0x08, 0x07}, /* Y */
++    {0x61, 0x51, 0x49, 0x45, 0x43}, /* Z */
++  };
++  static const uint8_t g_space[5] = {0x00, 0x00, 0x00, 0x00, 0x00};
++  static const uint8_t g_colon[5] = {0x00, 0x36, 0x36, 0x00, 0x00};
++  static const uint8_t g_dot[5]   = {0x00, 0x60, 0x60, 0x00, 0x00};
++  static const uint8_t g_slash[5] = {0x20, 0x10, 0x08, 0x04, 0x02};
++  static const uint8_t g_dash[5]  = {0x08, 0x08, 0x08, 0x08, 0x08};
++  static const uint8_t g_pct[5]   = {0x23, 0x13, 0x08, 0x64, 0x62};
++  static const uint8_t g_eq[5]    = {0x14, 0x14, 0x14, 0x14, 0x14};
++
++  if (ch >= '0' && ch <= '9') return digits[ch - '0'];
++  if (ch >= 'A' && ch <= 'Z') return alpha[ch - 'A'];
++  if (ch >= 'a' && ch <= 'z') return alpha[ch - 'a'];
++  if (ch == ':') return g_colon;
++  if (ch == '.') return g_dot;
++  if (ch == '/') return g_slash;
++  if (ch == '-') return g_dash;
++  if (ch == '%') return g_pct;
++  if (ch == '=') return g_eq;
++  return g_space;
++}
++
++static inline void osd_rect(uint16_t *buf, int x0, int y0, int w, int h,
++                            uint16_t color)
++{
++  int x1 = x0 + w;
++  int y1 = y0 + h;
++  if (x0 < 0) x0 = 0;
++  if (y0 < 0) y0 = 0;
++  if (x1 > OSD_W) x1 = OSD_W;
++  if (y1 > OSD_H) y1 = OSD_H;
++  for (int y = y0; y < y1; y++)
++    {
++      uint16_t *row = buf + y * OSD_W;
++      for (int x = x0; x < x1; x++)
++        {
++          row[x] = color;
++        }
++    }
++}
++
++static inline void osd_str(uint16_t *buf, int x, int y, const char *s,
++                           uint16_t fg, uint16_t bg, int scale)
++{
++  for (; *s; s++, x += 6 * scale)
++    {
++      const uint8_t *g = osd_glyph(*s);
++      for (int col = 0; col < 5; col++)
++        {
++          uint8_t bits = g[col];
++          for (int row = 0; row < 7; row++)
++            {
++              uint16_t c = (bits & (1u << row)) ? fg : bg;
++              if (scale == 1)
++                {
++                  int px = x + col;
++                  int py = y + row;
++                  if (px >= 0 && px < OSD_W && py >= 0 && py < OSD_H)
++                    {
++                      buf[py * OSD_W + px] = c;
++                    }
++                }
++              else
++                {
++                  osd_rect(buf, x + col * scale, y + row * scale,
++                           scale, scale, c);
++                }
++            }
++        }
++      if (bg != fg)
++        {
++          osd_rect(buf, x + 5 * scale, y, scale, 7 * scale, bg);
++        }
++    }
++}
++
++static inline void osd_banner(uint16_t *buf, const char *text,
++                              uint16_t fg, uint16_t bg)
++{
++  osd_rect(buf, 0, OSD_H - 13, OSD_W, 13, bg);
++  osd_rect(buf, 0, OSD_H - 14, OSD_W, 1, fg);
++  osd_str(buf, 4, OSD_H - 10, text, fg, bg, 1);
++}
++
++static inline void osd_sparkline(uint16_t *buf, int x0, int y0, int w, int h,
++                                 const uint8_t *vals, int count, int head,
++                                 uint8_t max_val, uint16_t fg, uint16_t bg)
++{
++  osd_rect(buf, x0, y0, w, h, bg);
++  if (max_val == 0) max_val = 1;
++  for (int i = 0; i < count && i < w; i++)
++    {
++      int idx = (head + i) % count;
++      int v = vals[idx];
++      int bh = (v * (h - 2)) / max_val;
++      if (bh > h - 2) bh = h - 2;
++      if (bh > 0)
++        {
++          int px = x0 + (i * w) / count;
++          int pw = (w / count) > 1 ? (w / count) - 1 : 1;
++          osd_rect(buf, px, y0 + h - 1 - bh, pw, bh, fg);
++        }
++    }
++}
++
++#endif
+diff --git a/examples/demo_suite/demo_suite_main.c b/examples/demo_suite/demo_suite_main.c
+index 1d1d3b1c6..fca0e88a3 100644
+--- a/examples/demo_suite/demo_suite_main.c
++++ b/examples/demo_suite/demo_suite_main.c
+@@ -31,6 +31,8 @@
+ #include <time.h>
+ #include <unistd.h>
+ 
++#include "demo_osd.h"
++
+ /* Verified BK7258 GPIO registers (gpio_struct.h) */
+ #define BK_GPIO_BASE      0x44000400u
+ #define BK_GPIO_REG(pin)  (*(volatile uint32_t *)(BK_GPIO_BASE + 4u * (pin)))
+@@ -413,10 +415,18 @@ int main(int argc, char *argv[])
+ {
+   setvbuf(stdout, NULL, _IONBF, 0);
+   int mode = 0;
+-  if (argc >= 2)
++  bool bg_mode = false;
++  for (int i = 1; i < argc; i++)
+     {
+-      mode = atoi(argv[1]) % NUM_MODES;
+-      if (mode < 0) mode = 0;
++      if (strcmp(argv[i], "--bg") == 0)
++        {
++          bg_mode = true;
++        }
++      else
++        {
++          mode = atoi(argv[i]) % NUM_MODES;
++          if (mode < 0) mode = 0;
++        }
+     }
+ 
+   buttons_init();
+@@ -458,10 +468,17 @@ int main(int argc, char *argv[])
+   bool dirty = true;
+   int frame = 0;
+   uint64_t last_tick = 0;
++  uint64_t fps_t0 = now_ms();
++  uint32_t fps_cnt = 0;
++  uint32_t cur_fps = 0;
++  uint8_t fps_hist[32];
++  int fps_head = 0;
++  char osd_line[32];
++  memset(fps_hist, 0, sizeof(fps_hist));
+ 
+   for (;;)
+     {
+-      int ev = poll_input_event();
++      int ev = bg_mode ? buttons_poll_event() : poll_input_event();
+       if (ev == 99) break;
+       if (ev == 1) { mode = (mode + 1) % NUM_MODES; dirty = true; }
+       else if (ev == 2) { mode = (mode + NUM_MODES - 1) % NUM_MODES; dirty = true; }
+@@ -473,6 +490,9 @@ int main(int argc, char *argv[])
+           dirty = false;
+           frame = 0;
+           paused = false;
++          fps_t0 = now_ms();
++          fps_cnt = 0;
++          cur_fps = 0;
+           printf("\n[MODE %d/%d] %s\n", mode, NUM_MODES - 1, g_mode_names[mode]);
+ 
+           /* Release camera whenever leaving camera modes */
+@@ -491,8 +511,13 @@ int main(int argc, char *argv[])
+ 
+           /* Visual badge on lcd1 confirming active mode */
+           draw_mode_badge(buf, mode, 0x0000, g_mode_colors[mode]);
++          snprintf(osd_line, sizeof(osd_line), "M%d %s", mode,
++                   mode == 0 ? "RGB" : mode == 1 ? "CHK" :
++                   mode == 2 ? "MOT" : mode == 3 ? "CAM" :
++                   mode == 4 ? "MIR" : "SYS");
++          osd_banner(buf, osd_line, g_mode_colors[mode], 0x0000);
+           put_lcd(lfd1, &area);
+-          usleep(200000);
++          usleep(150000);
+         }
+ 
+       if (paused)
+@@ -510,8 +535,10 @@ int main(int argc, char *argv[])
+               uint16_t c0 = cols[frame % 5];
+               uint16_t c1 = cols[(frame + 2) % 5];
+               fill_solid(buf, c0);
++              osd_banner(buf, "M0 RGB DUAL DMA", 0xffff, 0x0000);
+               put_lcd(lfd0, &area);
+               fill_solid(buf, c1);
++              osd_banner(buf, "LCD1 DMA CH6", 0xffff, 0x0000);
+               put_lcd(lfd1, &area);
+               last_tick = t;
+               frame++;
+@@ -523,6 +550,7 @@ int main(int argc, char *argv[])
+           if (frame == 0)
+             {
+               draw_checker(buf);
++              osd_banner(buf, "M1 CHECKER 160X160", 0x07e0, 0x0000);
+               put_lcd(lfd0, &area);
+               put_lcd(lfd1, &area);
+               frame = 1;
+@@ -533,13 +561,27 @@ int main(int argc, char *argv[])
+         {
+           uint64_t t0 = now_ms();
+           draw_motion(buf, frame, 0xffe0);
++          snprintf(osd_line, sizeof(osd_line), "M2 MOT %uFPS", (unsigned)cur_fps);
++          osd_banner(buf, osd_line, 0xffe0, 0x0000);
+           put_lcd(lfd0, &area);
+           draw_motion(buf, frame + 15, 0x07ff);
++          osd_banner(buf, "LCD1 50FPS DMA", 0x07ff, 0x0000);
+           put_lcd(lfd1, &area);
++          fps_cnt++;
++          uint64_t elapsed = now_ms() - fps_t0;
++          if (elapsed >= 1000)
++            {
++              cur_fps = (uint32_t)((fps_cnt * 1000u) / elapsed);
++              fps_hist[fps_head] = (uint8_t)(cur_fps > 60 ? 60 : cur_fps);
++              fps_head = (fps_head + 1) % 32;
++              fps_t0 = now_ms();
++              fps_cnt = 0;
++            }
+           uint64_t dt = now_ms() - t0;
+-          if ((frame % 20) == 0)
++          if ((frame % 30) == 0)
+             {
+-              printf("motion frame=%d dual_lcd_ms=%llu\n", frame, (unsigned long long)dt);
++              printf("motion frame=%d dual_lcd_ms=%llu fps=%u\n",
++                     frame, (unsigned long long)dt, (unsigned)cur_fps);
+             }
+           frame++;
+         }
+@@ -555,6 +597,19 @@ int main(int argc, char *argv[])
+               if (ioctl(cam.fd, VIDIOC_DQBUF, (uintptr_t)&b) == 0)
+                 {
+                   uint32_t y_mean = convert_uyvy_direct(cam.maps[b.index], buf);
++                  fps_cnt++;
++                  uint64_t elapsed = now_ms() - fps_t0;
++                  if (elapsed >= 1000)
++                    {
++                      cur_fps = (uint32_t)((fps_cnt * 1000u) / elapsed);
++                      fps_hist[fps_head] = (uint8_t)(cur_fps > 60 ? 60 : cur_fps);
++                      fps_head = (fps_head + 1) % 32;
++                      fps_t0 = now_ms();
++                      fps_cnt = 0;
++                    }
++                  snprintf(osd_line, sizeof(osd_line), "M%d %uFPS Y%u",
++                           mode, (unsigned)cur_fps, (unsigned)y_mean);
++                  osd_banner(buf, osd_line, 0x07e0, 0x0000);
+                   put_lcd(lfd0, &area);
+                   if (mode == 4)
+                     {
+@@ -563,12 +618,15 @@ int main(int argc, char *argv[])
+                   else
+                     {
+                       draw_meter(buf, y_mean, 0x07e0);
++                      snprintf(osd_line, sizeof(osd_line), "Y=%u", (unsigned)y_mean);
++                      osd_banner(buf, osd_line, 0x07ff, 0x0000);
+                       put_lcd(lfd1, &area);
+                     }
+                   ioctl(cam.fd, VIDIOC_QBUF, (uintptr_t)&b);
+-                  if ((frame % 10) == 0)
++                  if ((frame % 15) == 0)
+                     {
+-                      printf("cam frame=%d Y_mean=%u\n", frame, (unsigned)y_mean);
++                      printf("cam frame=%d fps=%u Y_mean=%u\n",
++                             frame, (unsigned)cur_fps, (unsigned)y_mean);
+                     }
+                   frame++;
+                 }
+@@ -576,21 +634,50 @@ int main(int argc, char *argv[])
+         }
+       else if (mode == 5)
+         {
+-          if (frame == 0)
++          uint64_t t = now_ms();
++          if (frame == 0 || t - last_tick >= 1000)
+             {
+               struct mallinfo mi = mallinfo();
+-              printf("SYS: CPU=240MHz I-Cache=ON QSPI=480M-PLL\n");
+-              printf("DEV: lcd0=%s lcd1=%s video0=ready\n",
+-                     lfd0 >= 0 ? "OK" : "NO", lfd1 >= 0 ? "OK" : "NO");
+-              printf("MEM: arena=%u free=%u used=%u\n",
+-                     (unsigned)mi.arena, (unsigned)mi.fordblks,
+-                     (unsigned)mi.uordblks);
+-              draw_mode_badge(buf, 5, 0x0010, 0x07e0);
++              if (frame == 0)
++                {
++                  printf("SYS: CPU=240MHz I-Cache=ON QSPI=480M-PLL\n");
++                  printf("DEV: lcd0=%s lcd1=%s video0=ready\n",
++                         lfd0 >= 0 ? "OK" : "NO", lfd1 >= 0 ? "OK" : "NO");
++                  printf("MEM: arena=%u free=%u used=%u\n",
++                         (unsigned)mi.arena, (unsigned)mi.fordblks,
++                         (unsigned)mi.uordblks);
++                }
++              /* Dashboard card UI on lcd0 */
++              fill_solid(buf, 0x0841);
++              osd_rect(buf, 6, 8, 148, 22, 0x10a2);
++              osd_str(buf, 12, 15, "BK7258 OPENVELA", 0x07ff, 0x10a2, 1);
++              osd_rect(buf, 6, 36, 148, 34, 0x10a2);
++              osd_str(buf, 12, 42, "CPU 240MHZ ICACHE", 0x07e0, 0x10a2, 1);
++              snprintf(osd_line, sizeof(osd_line), "HEAP FREE %uK",
++                       (unsigned)(mi.fordblks / 1024));
++              osd_str(buf, 12, 56, osd_line, 0xffff, 0x10a2, 1);
++              osd_rect(buf, 6, 76, 148, 62, 0x10a2);
++              osd_str(buf, 12, 82, "FPS HISTORY", 0xffe0, 0x10a2, 1);
++              osd_sparkline(buf, 12, 95, 136, 36, fps_hist, 32, fps_head,
++                            60, 0x07e0, 0x0000);
++              osd_banner(buf, "M5 DASHBOARD CARD", 0xf81f, 0x0000);
+               put_lcd(lfd0, &area);
+-              draw_meter(buf, (uint32_t)((mi.fordblks * 255u) /
+-                         (mi.arena ? mi.arena : 1u)), 0x07ff);
++
++              /* Device & Memory bar card on lcd1 */
++              fill_solid(buf, 0x0841);
++              osd_rect(buf, 6, 8, 148, 22, 0x10a2);
++              osd_str(buf, 12, 15, "DEV STATUS OK", 0x07e0, 0x10a2, 1);
++              osd_str(buf, 12, 42, "LCD0 DMA CH7 50FPS", 0x07ff, 0x0841, 1);
++              osd_str(buf, 12, 56, "LCD1 DMA CH6 50FPS", 0x07ff, 0x0841, 1);
++              osd_str(buf, 12, 70, "CAM GC2145 20FPS", 0xffe0, 0x0841, 1);
++              uint32_t pct = mi.arena ? (uint32_t)((mi.fordblks * 100u) / mi.arena) : 0;
++              osd_rect(buf, 12, 96, 136, 16, 0x0000);
++              osd_rect(buf, 12, 96, (int)((pct * 136u) / 100u), 16, 0x07e0);
++              snprintf(osd_line, sizeof(osd_line), "FREE %u%%", (unsigned)pct);
++              osd_banner(buf, osd_line, 0xffff, 0x0000);
+               put_lcd(lfd1, &area);
+-              frame = 1;
++              last_tick = t;
++              frame++;
+             }
+           usleep(50000);
+         }
+-- 
+2.34.1
+
