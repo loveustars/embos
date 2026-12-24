@@ -1,0 +1,110 @@
+From a4fd5b203dc8bb0c02dce993eaf11483266f4523 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 21:21:23 +0900
+Subject: [PATCH] perf(demo_suite,preview_e2e): enable -O2 and throttle lcd1
+ meter to fix 4fps regression
+
+---
+ examples/demo_suite/CMakeLists.txt    |  3 ++-
+ examples/demo_suite/demo_suite_main.c | 25 ++++++++++++++++++++-----
+ examples/preview_e2e/CMakeLists.txt   |  3 ++-
+ 3 files changed, 24 insertions(+), 7 deletions(-)
+
+diff --git a/examples/demo_suite/CMakeLists.txt b/examples/demo_suite/CMakeLists.txt
+index 4e774bae2..964cbc4a1 100644
+--- a/examples/demo_suite/CMakeLists.txt
++++ b/examples/demo_suite/CMakeLists.txt
+@@ -5,5 +5,6 @@ if(CONFIG_EXAMPLES_DEMO_SUITE)
+     PRIORITY ${CONFIG_EXAMPLES_DEMO_SUITE_PRIORITY}
+     STACKSIZE ${CONFIG_EXAMPLES_DEMO_SUITE_STACKSIZE}
+     MODULE ${CONFIG_EXAMPLES_DEMO_SUITE}
+-    SRCS demo_suite_main.c)
++    SRCS demo_suite_main.c
++    COMPILE_FLAGS -O2)
+ endif()
+diff --git a/examples/demo_suite/demo_suite_main.c b/examples/demo_suite/demo_suite_main.c
+index fca0e88a3..0c2ef1a07 100644
+--- a/examples/demo_suite/demo_suite_main.c
++++ b/examples/demo_suite/demo_suite_main.c
+@@ -587,46 +587,61 @@ int main(int argc, char *argv[])
+         }
+       else if ((mode == 3 || mode == 4) && cam.fd >= 0)
+         {
++          uint64_t t_a = now_ms();
+           struct pollfd pfd = { .fd = cam.fd, .events = POLLIN };
+           if (poll(&pfd, 1, 200) > 0)
+             {
++              uint64_t t_p = now_ms();
+               struct v4l2_buffer b;
+               memset(&b, 0, sizeof(b));
+               b.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+               b.memory = V4L2_MEMORY_MMAP;
+               if (ioctl(cam.fd, VIDIOC_DQBUF, (uintptr_t)&b) == 0)
+                 {
++                  uint64_t t_d = now_ms();
+                   uint32_t y_mean = convert_uyvy_direct(cam.maps[b.index], buf);
++                  uint64_t t_c = now_ms();
+                   fps_cnt++;
+-                  uint64_t elapsed = now_ms() - fps_t0;
++                  uint64_t elapsed = t_c - fps_t0;
+                   if (elapsed >= 1000)
+                     {
+                       cur_fps = (uint32_t)((fps_cnt * 1000u) / elapsed);
+                       fps_hist[fps_head] = (uint8_t)(cur_fps > 60 ? 60 : cur_fps);
+                       fps_head = (fps_head + 1) % 32;
+-                      fps_t0 = now_ms();
++                      fps_t0 = t_c;
+                       fps_cnt = 0;
+                     }
+                   snprintf(osd_line, sizeof(osd_line), "M%d %uFPS Y%u",
+                            mode, (unsigned)cur_fps, (unsigned)y_mean);
+                   osd_banner(buf, osd_line, 0x07e0, 0x0000);
+                   put_lcd(lfd0, &area);
++                  uint64_t t_l0 = now_ms();
+                   if (mode == 4)
+                     {
+                       put_lcd(lfd1, &area);
+                     }
+-                  else
++                  else if ((frame % 5) == 0)
+                     {
+                       draw_meter(buf, y_mean, 0x07e0);
+                       snprintf(osd_line, sizeof(osd_line), "Y=%u", (unsigned)y_mean);
+                       osd_banner(buf, osd_line, 0x07ff, 0x0000);
+                       put_lcd(lfd1, &area);
+                     }
++                  uint64_t t_l1 = now_ms();
+                   ioctl(cam.fd, VIDIOC_QBUF, (uintptr_t)&b);
++                  uint64_t t_q = now_ms();
+                   if ((frame % 15) == 0)
+                     {
+-                      printf("cam frame=%d fps=%u Y_mean=%u\n",
+-                             frame, (unsigned)cur_fps, (unsigned)y_mean);
++                      printf("cam f=%d fps=%u Y=%u poll=%llu dq=%llu conv=%llu "
++                             "l0=%llu l1=%llu qb=%llu tot=%llu\n",
++                             frame, (unsigned)cur_fps, (unsigned)y_mean,
++                             (unsigned long long)(t_p - t_a),
++                             (unsigned long long)(t_d - t_p),
++                             (unsigned long long)(t_c - t_d),
++                             (unsigned long long)(t_l0 - t_c),
++                             (unsigned long long)(t_l1 - t_l0),
++                             (unsigned long long)(t_q - t_l1),
++                             (unsigned long long)(t_q - t_a));
+                     }
+                   frame++;
+                 }
+diff --git a/examples/preview_e2e/CMakeLists.txt b/examples/preview_e2e/CMakeLists.txt
+index adc517295..43b0147a1 100644
+--- a/examples/preview_e2e/CMakeLists.txt
++++ b/examples/preview_e2e/CMakeLists.txt
+@@ -5,5 +5,6 @@ if(CONFIG_EXAMPLES_PREVIEW_E2E)
+     PRIORITY ${CONFIG_EXAMPLES_PREVIEW_E2E_PRIORITY}
+     STACKSIZE ${CONFIG_EXAMPLES_PREVIEW_E2E_STACKSIZE}
+     MODULE ${CONFIG_EXAMPLES_PREVIEW_E2E}
+-    SRCS preview_e2e_main.c)
++    SRCS preview_e2e_main.c
++    COMPILE_FLAGS -O2)
+ endif()
+-- 
+2.34.1
+
