@@ -1,0 +1,176 @@
+From ad121b8a16feb444b8a828b19ac776ad829a18f6 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 22:01:05 +0900
+Subject: [PATCH] feat(demo_suite): add BK7258 deep sleep soft power-off
+ (GPIO12 2s hold / --sleep)
+
+---
+ examples/demo_suite/demo_suite_main.c | 111 ++++++++++++++++++++++++--
+ 1 file changed, 106 insertions(+), 5 deletions(-)
+
+diff --git a/examples/demo_suite/demo_suite_main.c b/examples/demo_suite/demo_suite_main.c
+index 0c2ef1a07..73089202c 100644
+--- a/examples/demo_suite/demo_suite_main.c
++++ b/examples/demo_suite/demo_suite_main.c
+@@ -45,6 +45,22 @@
+ #define BTN_NEXT          13
+ #define BTN_PREV          12
+ #define BTN_ACTION        8
++#define LCD0_BL_GPIO      25
++#define LDO3V3_CTRL_GPIO  52
++
++/* Verified BK7258 AON_PMU / SYS registers (bk_avdk_smp reg_base.h, sys_pm_hal.c) */
++#define BK_AON_PMU_R2     (*(volatile uint32_t *)0x44000008u)
++#define BK_AON_PMU_R40    (*(volatile uint32_t *)0x44000100u)
++#define BK_AON_PMU_R41    (*(volatile uint32_t *)0x44000104u)
++#define BK_AON_PMU_R43    (*(volatile uint32_t *)0x4400010cu)
++#define BK_SYS_SLEEP_WK   (*(volatile uint32_t *)0x44010040u)
++#define BK_SYS_INT0_EN    (*(volatile uint32_t *)0x44010080u)
++#define BK_SYS_INT1_EN    (*(volatile uint32_t *)0x44010084u)
++#define BK_SYS_ANA_REG9   (*(volatile uint32_t *)0x44010124u)
++#define BK_SYS_ANA_REG13  (*(volatile uint32_t *)0x44010134u)
++#define BK_SYSTICK_CTRL   (*(volatile uint32_t *)0xe000e010u)
++#define BK_SCB_ICSR       (*(volatile uint32_t *)0xe000ed04u)
++#define BK_SCB_SCR        (*(volatile uint32_t *)0xe000ed10u)
+ 
+ #define SRC_W             640
+ #define SRC_H             480
+@@ -126,24 +142,92 @@ static void buttons_init(void)
+   BK_GPIO_REG(BTN_ACTION) = cfg;
+ }
+ 
++static void gpio_output_low(int pin)
++{
++  /* Output enable (bit 3 = 0), input off (bit 2 = 0), output value = 0 (bit 1 = 0), no pull */
++  BK_GPIO_REG(pin) = 0u;
++}
++
++static void enter_deep_sleep(void)
++{
++  printf("DEEP_SLEEP: powering down LDO3V3/LCD/PSRAM (press RST to wake)\n");
++  usleep(50000);
++
++  /* 1. Cut external 3.3V rail (both LCDs + camera) and LCD0 backlight first */
++  gpio_output_low(LCD0_BL_GPIO);
++  gpio_output_low(LDO3V3_CTRL_GPIO);
++  usleep(20000);
++
++  /* 2. Disable interrupts and SysTick so core stays halted */
++  __asm volatile("cpsid i" ::: "memory");
++  BK_SCB_ICSR |= (1u << 25); /* PENDSTCLR */
++  BK_SYSTICK_CTRL = 0u;
++  BK_SYS_INT0_EN = 0u;
++  BK_SYS_INT1_EN = (1u << 23); /* CPU0_GPIO_INT_EN only */
++
++  /* 3. Latch-safe disable PSRAM analog rail (sys_pm_hal.c:693-698) */
++  BK_SYS_ANA_REG9 |= (1u << 9);    /* spi_latch1v = 1 (SYS_ANA_REG9[9]) */
++  BK_SYS_ANA_REG13 &= ~(1u << 31); /* enpsram = 0 */
++  BK_SYS_ANA_REG9 &= ~(1u << 9);
++
++  /* 4. Configure BK7258 AON PMU for PM_MODE_DEEP_SLEEP */
++  BK_AON_PMU_R2 |= (1u << 16);   /* BIT_SLEEP_FLAG_DEEP_SLEEP */
++  BK_AON_PMU_R40 = 0x4e1116eeu;  /* sys_pm_hal.c:445 PM_MODE_DEEP_SLEEP */
++  uint32_t r41 = BK_AON_PMU_R41;
++  r41 &= ~(0x3fu << 4);          /* clear wakeup_ena (esp. BT) */
++  r41 |= (1u << 4);              /* WAKEUP_SOURCE_INT_GPIO only */
++  BK_AON_PMU_R41 = r41;
++  BK_SYS_SLEEP_WK |= (0x2au << 16);
++
++  /* 5. Enter Armv8-M SLEEPDEEP + WFI */
++  BK_SCB_SCR |= (1u << 2);       /* SLEEPDEEP */
++  for (;;)
++    {
++      __asm volatile("dsb" ::: "memory");
++      __asm volatile("wfi" ::: "memory");
++      __asm volatile("isb" ::: "memory");
++    }
++}
++
+ static int buttons_poll_event(void)
+ {
+   static bool prev_next, prev_prev, prev_act;
+   static uint64_t last_ms;
++  static uint64_t prev_down_ms;
++  static bool prev_long_fired;
+   uint64_t t = now_ms();
+ 
++  bool n = (BK_GPIO_REG(BTN_NEXT) & GPIO_INPUT_BIT) == 0;
++  bool p = (BK_GPIO_REG(BTN_PREV) & GPIO_INPUT_BIT) == 0;
++  bool a = (BK_GPIO_REG(BTN_ACTION) & GPIO_INPUT_BIT) == 0;
++
++  /* Track long-press on GPIO12 (BTN_PREV >= 2000 ms) -> Deep Sleep */
++  if (p)
++    {
++      if (!prev_prev)
++        {
++          prev_down_ms = t;
++          prev_long_fired = false;
++        }
++      else if (!prev_long_fired && (t - prev_down_ms >= 2000u))
++        {
++          prev_long_fired = true;
++          prev_prev = true;
++          return 98; /* Deep sleep */
++        }
++    }
++
+   if (t - last_ms < 40)
+     {
++      prev_next = n;
++      prev_prev = p;
++      prev_act = a;
+       return 0;
+     }
+ 
+-  bool n = (BK_GPIO_REG(BTN_NEXT) & GPIO_INPUT_BIT) == 0;
+-  bool p = (BK_GPIO_REG(BTN_PREV) & GPIO_INPUT_BIT) == 0;
+-  bool a = (BK_GPIO_REG(BTN_ACTION) & GPIO_INPUT_BIT) == 0;
+-
+   int ev = 0;
+   if (n && !prev_next) ev = 1;       /* Next */
+-  else if (p && !prev_prev) ev = 2;  /* Prev */
++  else if (!p && prev_prev && !prev_long_fired) ev = 2; /* Prev on short release */
+   else if (a && !prev_act) ev = 3;   /* Action */
+ 
+   if (ev != 0)
+@@ -175,6 +259,7 @@ static int poll_input_event(void)
+           if (c == 'p' || c == 'P' || c == '-') return 2;
+           if (c == ' ' || c == 'a' || c == 'A') return 3;
+           if (c == 'q' || c == 'Q') return 99;
++          if (c == 'd' || c == 'D') return 98;
+           if (c >= '0' && c < '0' + NUM_MODES) return 100 + (c - '0');
+         }
+     }
+@@ -422,6 +507,12 @@ int main(int argc, char *argv[])
+         {
+           bg_mode = true;
+         }
++      else if (strcmp(argv[i], "--sleep") == 0)
++        {
++          buttons_init();
++          enter_deep_sleep();
++          return 0;
++        }
+       else
+         {
+           mode = atoi(argv[i]) % NUM_MODES;
+@@ -480,6 +571,16 @@ int main(int argc, char *argv[])
+     {
+       int ev = bg_mode ? buttons_poll_event() : poll_input_event();
+       if (ev == 99) break;
++      if (ev == 98)
++        {
++          cam_close(&cam);
++          fill_solid(buf, 0x0000);
++          osd_banner(buf, "DEEP SLEEP... RST=WAKE", 0xffe0, 0x0000);
++          put_lcd(lfd0, &area);
++          put_lcd(lfd1, &area);
++          usleep(200000);
++          enter_deep_sleep();
++        }
+       if (ev == 1) { mode = (mode + 1) % NUM_MODES; dirty = true; }
+       else if (ev == 2) { mode = (mode + NUM_MODES - 1) % NUM_MODES; dirty = true; }
+       else if (ev == 3) { paused = !paused; printf("[%s]\n", paused ? "PAUSED" : "RUNNING"); }
+-- 
+2.34.1
+
