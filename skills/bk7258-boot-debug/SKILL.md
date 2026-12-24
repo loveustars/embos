@@ -92,6 +92,7 @@ description: 定位 BK7258 DevKit 上 openVela（Apache NuttX）从复位入口�
 - `python3 scripts/verify_firmware_image.py <image.bin> [--raw] [--baud 460800]`：校验 `BK7236\0\0` 魔数（E005）、`primary_cp_app` 上限（`1428 KB`）、CRC 块对齐与 SHA-256，并输出安全烧录命令。
 - `python3 scripts/check_defconfig.py <cmake_out/.../.config>`：确定性核查 `CONFIG_BUILTIN`（E006）、`CONFIG_FS_PROCFS`（E007）、`DMA0` 通道 `0..7`（E009）、`240 MHz` 下 `LOOPSPERMSEC` 与 `REQBUFS` 上限。
 - `bash scripts/flash_safe.sh <firmware_crc.bin> [baudrate=460800]`：自动探测 `/dev/ttyUSB*`、前置镜像校验、**硬编码禁止 `--chip-erase`**、强制写 `0x00011000` 并落盘时间戳日志（E015）。
+- `bash scripts/flash_soft.sh <firmware_crc.bin> [baudrate=460800]`：免按 `RST` 软件刷机尝试脚本（向 NSH 发 `reboot_dl` 触发 AON 看门狗复位后无缝拉起 `bk_loader`，同样禁止 `--chip-erase`）。
 - `python3 scripts/probe_board.py --mode dev|lcd|cam|e2e [--log <file>]`：零外部依赖（仅标准库）自动探测串口并执行设备/双屏/摄像头/端到端预览自测。
 
 ### 4.2 标准化回报格式

@@ -1,0 +1,138 @@
+From b42b7a3280e67dd86fd83b5eb23c9c852e584055 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 17:27:32 +0900
+Subject: [PATCH] feat(reboot_dl): add AON WDT reboot trigger for hands-free
+ software flashing
+
+---
+ examples/reboot_dl/CMakeLists.txt   |  9 +++++++
+ examples/reboot_dl/Kconfig          | 23 +++++++++++++++++
+ examples/reboot_dl/Make.defs        |  4 +++
+ examples/reboot_dl/Makefile         | 10 ++++++++
+ examples/reboot_dl/reboot_dl_main.c | 40 +++++++++++++++++++++++++++++
+ 5 files changed, 86 insertions(+)
+ create mode 100644 examples/reboot_dl/CMakeLists.txt
+ create mode 100644 examples/reboot_dl/Kconfig
+ create mode 100644 examples/reboot_dl/Make.defs
+ create mode 100644 examples/reboot_dl/Makefile
+ create mode 100644 examples/reboot_dl/reboot_dl_main.c
+
+diff --git a/examples/reboot_dl/CMakeLists.txt b/examples/reboot_dl/CMakeLists.txt
+new file mode 100644
+index 000000000..0aa025d9e
+--- /dev/null
++++ b/examples/reboot_dl/CMakeLists.txt
+@@ -0,0 +1,9 @@
++# // AI-assisted: BK7258 software reboot-to-download NSH app build config
++if(CONFIG_EXAMPLES_REBOOT_DL)
++  nuttx_add_application(
++    NAME ${CONFIG_EXAMPLES_REBOOT_DL_PROGNAME}
++    PRIORITY ${CONFIG_EXAMPLES_REBOOT_DL_PRIORITY}
++    STACKSIZE ${CONFIG_EXAMPLES_REBOOT_DL_STACKSIZE}
++    MODULE ${CONFIG_EXAMPLES_REBOOT_DL}
++    SRCS reboot_dl_main.c)
++endif()
+diff --git a/examples/reboot_dl/Kconfig b/examples/reboot_dl/Kconfig
+new file mode 100644
+index 000000000..9d478a807
+--- /dev/null
++++ b/examples/reboot_dl/Kconfig
+@@ -0,0 +1,23 @@
++# // AI-assisted: BK7258 software reboot-to-download NSH app Kconfig
++config EXAMPLES_REBOOT_DL
++	tristate "BK7258 AON WDT reboot trigger for software flashing"
++	default n
++	---help---
++		Triggers a full SoC AON Watchdog reset (0x5A000A/0xA5000A) after a
++		200 ms delay so flash_soft.sh can immediately catch BootROM handshake.
++
++if EXAMPLES_REBOOT_DL
++
++config EXAMPLES_REBOOT_DL_PROGNAME
++	string "Program name"
++	default "reboot_dl"
++
++config EXAMPLES_REBOOT_DL_PRIORITY
++	int "Task priority"
++	default 100
++
++config EXAMPLES_REBOOT_DL_STACKSIZE
++	int "Stack size"
++	default 2048
++
++endif
+diff --git a/examples/reboot_dl/Make.defs b/examples/reboot_dl/Make.defs
+new file mode 100644
+index 000000000..2f9e7bd96
+--- /dev/null
++++ b/examples/reboot_dl/Make.defs
+@@ -0,0 +1,4 @@
++# // AI-assisted: BK7258 software reboot-to-download NSH app Make.defs
++ifneq ($(CONFIG_EXAMPLES_REBOOT_DL),)
++CONFIGURED_APPS += $(APPDIR)/examples/reboot_dl
++endif
+diff --git a/examples/reboot_dl/Makefile b/examples/reboot_dl/Makefile
+new file mode 100644
+index 000000000..3279a23f4
+--- /dev/null
++++ b/examples/reboot_dl/Makefile
+@@ -0,0 +1,10 @@
++# // AI-assisted: BK7258 software reboot-to-download NSH app Makefile
++include $(APPDIR)/Make.defs
++
++PROGNAME  = $(CONFIG_EXAMPLES_REBOOT_DL_PROGNAME)
++PRIORITY  = $(CONFIG_EXAMPLES_REBOOT_DL_PRIORITY)
++STACKSIZE = $(CONFIG_EXAMPLES_REBOOT_DL_STACKSIZE)
++MODULE    = $(CONFIG_EXAMPLES_REBOOT_DL)
++MAINSRC   = reboot_dl_main.c
++
++include $(APPDIR)/Application.mk
+diff --git a/examples/reboot_dl/reboot_dl_main.c b/examples/reboot_dl/reboot_dl_main.c
+new file mode 100644
+index 000000000..ee5fb52e8
+--- /dev/null
++++ b/examples/reboot_dl/reboot_dl_main.c
+@@ -0,0 +1,40 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: BK7258 AON WDT full SoC reboot trigger for hands-free bk_loader flashing.
++ * Verified from bk_avdk_smp wdt_hal.c:109-110 & reg_base.h:68:
++ *   REG_WRITE(0x44000600, 0x5A000A);
++ *   REG_WRITE(0x44000600, 0xA5000A);
++ */
++
++#include <nuttx/config.h>
++#include <nuttx/irq.h>
++#include <nuttx/spinlock.h>
++
++#include <stdint.h>
++#include <stdio.h>
++#include <unistd.h>
++
++#define AON_WDT_CTRL_REG  (*(volatile uint32_t *)0x44000600u)
++
++int main(int argc, char *argv[])
++{
++  (void)argc;
++  (void)argv;
++
++  setvbuf(stdout, NULL, _IONBF, 0);
++  printf("REBOOT_DL_ARMED\n");
++  fflush(stdout);
++
++  /* Give host script ~200 ms to close ttyUSB and start bk_loader handshake */
++  usleep(200000);
++
++  enter_critical_section();
++  AON_WDT_CTRL_REG = 0x5A000Au;
++  AON_WDT_CTRL_REG = 0xA5000Au;
++
++  for (;;)
++    {
++      __asm__ volatile ("wfi");
++    }
++
++  return 0;
++}
+-- 
+2.34.1
+

@@ -1,0 +1,21 @@
+From ce3a18968c33570929670717b4dbbbeb3779206f Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 17:27:32 +0900
+Subject: [PATCH] feat(bk7258): enable CONFIG_EXAMPLES_REBOOT_DL in w8-demo
+
+---
+ boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig b/boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig
+index e1af401..d95e8c8 100644
+--- a/boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig
++++ b/boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig
+@@ -1,3 +1,4 @@
+ #include "../w7-e2e/defconfig"
+ 
+ CONFIG_EXAMPLES_DEMO_SUITE=y
++CONFIG_EXAMPLES_REBOOT_DL=y
+-- 
+2.34.1
+

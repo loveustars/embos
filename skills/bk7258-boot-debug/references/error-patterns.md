@@ -86,4 +86,5 @@
 ## E015：`bk_loader` 频繁 `LinkCheck Timeout` 与软件烧录评估
 - **现象**：CH340 `/dev/ttyUSB1` 下，`do_reset_signal` 无法稳定自动复位进 BootROM；经多轮对话调度或重试间隙按 `RST` 易错过 BootROM 下载窗口（数百 ms）。`921600` 下偶发 `Read last not aligned 4K Sector failed`。
 - **缓解**：① 改用 `-b 460800`；② 直接在本地终端单次运行 `bk_loader` 并短按 `RST`（零往返延迟）。
-- **后续软件烧录候选方案**：A. NSH `reboot_dl` 软复位触发（1–2 h，低风险）；B. 利用现有 `ota` 分区（`0x00451000`, `3,196 KB`）做 XMODEM/串口自升级（1–2 d）；C. 外接 SWD / CMSIS-DAP 调试器（半天）。
+- **已验证根治（方案 A，`reboot_dl` + `flash_soft.sh`）**：新增 NSH 命令 `reboot_dl`（打印 `REBOOT_DL_ARMED` 后延时 `200 ms`，向 `SOC_AON_WDT_REG_BASE (0x44000600)` 写 `0x5A000A`/`0xA5000A` 触发全芯片 AON 看门狗复位，同 `wdt_hal.c:109-110`），配合 `scripts/flash_soft.sh` 毫秒级关闭串口并拉起 `bk_loader -b 460800 -s 0x11000`。**真机实测零手按 `RST` 一次成功**：`Getting Bus... → Gotten Bus...` 仅 **`232 ms`**，总耗时 **`9.822 s`**，`Writing Flash OK`（`records/logs/flash_soft_verified_20261224.log`）。
+- **备选方案（未启用）**：B. 利用现有 `ota` 分区（`0x00451000`, `3,196 KB`）做 XMODEM/串口自升级；C. 外接 SWD / CMSIS-DAP 调试器。
