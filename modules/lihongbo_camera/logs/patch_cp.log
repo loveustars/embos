@@ -1,0 +1,31 @@
+embos base b83fdaed3a0ae46b9503dc6928b8d2ecf241147b
+git version 2.39.5 (Apple Git-154)
+=== p2 ===
+git apply --check --index  0001-bk7258-.map-P0-A-B-C.patch
+git apply --check --index  0002-bk7258-.data-.bss-Kconfig-CMake-defconfig.patch
+git apply --check --index  0001-vendor-beken-bk7258-cp-irq-tick-heap.patch
+Applying: Wire CP camera on the PR 2 baseline
+PASS standalone P2 git am on PR #2
+git apply --check --index  0001-bk7258_dvp-P2-YUV_BUF-I2C.patch
+-- arch: /tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/beken_reset.S;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/beken_vectors.c;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/beken_start.c;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/beken_irq.c;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/beken_timerisr.c;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/beken_lowputc.c;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/beken_serial.c;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/beken_allocateheap.c;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/bk7258_dvp.c;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/bk7258_camera_plat.c;/tmp/bk7258-replay.MUqBShAn/p2/chips/bk7258/bk7258_i2c_bitbang.c
+-- board: /tmp/bk7258-replay.MUqBShAn/p2/boards/bk7258/bk7258-devkit/src/beken_ap.c;/tmp/bk7258-replay.MUqBShAn/p2/boards/bk7258/bk7258-devkit/src/bk7258_camera.c
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/bk7258-replay.MUqBShAn/p2/build
+PASS p2, vendor sources byte-identical, CP build wiring present
+=== display-first ===
+git apply --check --index  0001-bk7258-.map-P0-A-B-C.patch
+git apply --check --index  0002-bk7258-.data-.bss-Kconfig-CMake-defconfig.patch
+git apply --check --index  0001-vendor-beken-bk7258-cp-irq-tick-heap.patch
+git apply --check --index --include=chips/bk7258/bk7258_gc9d01.c --include=chips/bk7258/bk7258_lcdspi.c --include=chips/bk7258/bk7258_lcdspi.h 0001-gc9d01-Add-BK7258-single-panel-QSPI-polling-driver.patch
+git apply --check --index --include=chips/bk7258/bk7258_gc9d01.c --include=chips/bk7258/bk7258_lcdspi.c --include=chips/bk7258/bk7258_lcdspi.h 0002-bk7258-Integrate-P1-builds-and-add-QSPI-DMA.patch
+git apply --check --index  0001-bk7258_dvp-P2-YUV_BUF-I2C.patch
+PASS display-first, vendor sources byte-identical, CP build wiring present
+=== display-last ===
+git apply --check --index  0001-bk7258-.map-P0-A-B-C.patch
+git apply --check --index  0002-bk7258-.data-.bss-Kconfig-CMake-defconfig.patch
+git apply --check --index  0001-vendor-beken-bk7258-cp-irq-tick-heap.patch
+git apply --check --index  0001-bk7258_dvp-P2-YUV_BUF-I2C.patch
+git apply --check --index --include=chips/bk7258/bk7258_gc9d01.c --include=chips/bk7258/bk7258_lcdspi.c --include=chips/bk7258/bk7258_lcdspi.h 0001-gc9d01-Add-BK7258-single-panel-QSPI-polling-driver.patch
+git apply --check --index --include=chips/bk7258/bk7258_gc9d01.c --include=chips/bk7258/bk7258_lcdspi.c --include=chips/bk7258/bk7258_lcdspi.h 0002-bk7258-Integrate-P1-builds-and-add-QSPI-DMA.patch
+PASS display-last, vendor sources byte-identical, CP build wiring present

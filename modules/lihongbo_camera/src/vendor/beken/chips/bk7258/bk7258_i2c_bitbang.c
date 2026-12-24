@@ -1,4 +1,4 @@
-// AI-assisted: GPIO42/43 开漏软件 I²C 下半部，已人工校验
+// AI-assisted: GPIO42/43 开漏软件 I²C 下半部，读取失败视为低电平
 #include <nuttx/config.h>
 #include <errno.h>
 #include <nuttx/i2c/i2c_bitbang.h>
@@ -25,13 +25,13 @@ static void sda(struct i2c_bitbang_lower_dev_s *lower, bool high)
 static bool read_scl(struct i2c_bitbang_lower_dev_s *lower)
 {
   (void)lower;
-  return bk7258_camera_input(CAM_SCL_PIN);
+  return bk7258_camera_input(CAM_SCL_PIN) > 0;
 }
 
 static bool read_sda(struct i2c_bitbang_lower_dev_s *lower)
 {
   (void)lower;
-  return bk7258_camera_input(CAM_SDA_PIN);
+  return bk7258_camera_input(CAM_SDA_PIN) > 0;
 }
 
 static void release_lines(struct i2c_bitbang_lower_dev_s *lower)

@@ -1,4 +1,4 @@
-// AI-assisted: P2 最小 V4L2 采集，已人工校验
+// AI-assisted: P2 最小 V4L2 采集，可选 CP 同源时钟
 /* FIFO capture tests for the openVela video capture interface. */
 
 #include <nuttx/config.h>
@@ -64,6 +64,17 @@ static int failure(const char *what)
 
 static int64_t now_us(void)
 {
+#ifdef CONFIG_BK7258_CAMERA_CUSTOM_TIME
+  extern int bk7258_camera_gettime(struct timeval *tv);
+  struct timeval tv;
+
+  if (bk7258_camera_gettime(&tv) < 0)
+    {
+      return failure("bk7258_camera_gettime");
+    }
+
+  return (int64_t)tv.tv_sec * 1000000 + tv.tv_usec;
+#else
   struct timespec ts;
   if (clock_gettime(CLOCK_MONOTONIC, &ts) < 0)
     {
@@ -71,6 +82,7 @@ static int64_t now_us(void)
     }
 
   return (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
+#endif
 }
 
 /* Print fixed point without requiring floating point printf. */

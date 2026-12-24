@@ -1,28 +1,32 @@
 # 李宏博：GC2145 DVP 摄像头采集（`/dev/video0`）
 
-> **分支**：`feature/g06-dvp-gc2145-v4l2`  
+> **分支**：`feature/g06-dvp-cp-platform`
 > **提交格式**：`[gc2145]`、`[bk7258_dvp]`、`[bk_camtest]`  
 > **核验原则**：严格区分「已实测通过 / 模拟与主机验证 / 待 P0 上板实测」，不虚构任何 openVela 真机日志。
 
 ---
+
+**CP 集成状态**　已基于 `origin/main@b83fdae` 补齐平台强符号。默认未开放 DMA。只有板级完成 PSRAM 初始化、独占窗口预留并提供可验证的总线排空判据后，才可调用 `bk7258_camera_psram_set_ready(drained)`。详见 [CP 接线与寄存器核对](docs/README_P2_INTEGRATION.md#cp-平台核对与上板边界)。
 
 ## 1. 本模块目录结构
 
 ```text
 modules/lihongbo_camera/
 ├── README.md                                  # 本说明：接口契约、合入步骤、验收状态与已知边界
-├── src/                                       # 生产代码（按 openVela 目标路径组织，共 12 文件）
+├── src/                                       # 生产代码（按 openVela 目标路径组织）
 │   ├── Kconfig.p2_fragment                    # 视频/芯片/板级 Kconfig 配置段
 │   ├── apps/examples/bk_camtest/              # 最小 V4L2 采集自测程序（single/stream/neg/stress）
+│   ├── apps/examples/bk_preview/              # W7 端到端单屏预览应用（640x480 UYVY -> 160x160 小端 RGB565）
 │   ├── nuttx/drivers/video/gc2145.c           # GC2145 传感器驱动（imgsensor_ops_s + SDK 原始表）
 │   ├── nuttx/include/nuttx/video/gc2145.h     # 传感器板级绑定接口
 │   └── vendor/beken/
-│       ├── chips/bk7258/bk7258_camera_plat.h  # P0 平台契约强符号头文件（TODO(P0) 清单）
+│       ├── chips/bk7258/bk7258_camera_plat.{c,h}  # CP 安全态平台实现与契约
+│       ├── chips/bk7258/bk7258_psram.{c,h}        # CP 侧最小 PSRAM 初始化与自测模块（独立交付）
 │       ├── chips/bk7258/bk7258_i2c_bitbang.c  # GPIO42/43 软件模拟开漏 I2C 下半部
 │       ├── chips/bk7258/bk7258_dvp.c          # BK7258 YUV_BUF 纯 UYVY 接收端（imgdata_ops_s）
 │       └── boards/bk7258/bk7258-devkit/src/bk7258_camera.c  # 上电、复位、pinmux、探测与 /dev/video0 注册
 ├── patches/
-│   ├── 0001-bk7258_dvp-P2-YUV_BUF-I2C.patch   # 基于组长 P0 补丁 0001+0002 导出的 vendor/beken 补丁
+│   ├── 0001-bk7258_dvp-P2-YUV_BUF-I2C.patch   # 基于骨架 0001+0002 及 PR #2 导出的 vendor/beken 补丁
 │   └── v4l2_cap.patch                         # 可选公共目录补丁（仅 CONFIG_BK7258_DVP 生效，修复 D4）
 ├── docs/                                      # 硬件核查清单、真机寄存器实测报告与团队交接文档
 ├── logs/                                      # 真实原始日志（真机出厂探底、sim:nsh、ARM/主机回归）
@@ -33,7 +37,7 @@ modules/lihongbo_camera/
 
 ## 2. 交付接口契约（供杜金泽整机预览接入）
 
-> **特别提醒（对齐 `preview_test/preview_test.c`）**：当前 `preview_test.c` 使用 `320×240 RGB565` 模拟图；经 SDK 源码与 2026-12-15 真机实测确认，GC2145 + `YUV_BUF` 纯 YUV 通路无 320×240 / 直出 RGB565 表，实际稳定输出为 **`640×480 UYVY @ 20 fps`**。预览联调建议从 640×480 取中心 **480×480**，按整数 **3:1** 缩放至 **160×160** 并完成 `UYVY → RGB565(BE-swapped)` 转换。
+> **特别提醒（对齐 P1 `/dev/lcd0` 与 `bk_preview`）**：经 SDK 源码与 2026-12-15 真机实测确认，GC2145 + `YUV_BUF` 纯 YUV 通路稳定输出为 **`640×480 UYVY @ 20 fps`**；同时 PR #1 的 `LCDDEVIO_PUTAREA` 期望**普通小端 RGB565**（驱动内部逐行转大端，应用层不再提前字节交换）。已交付的 `src/apps/examples/bk_preview/` 完成中心 **480×480** 裁剪、整数 **3:1** 缩放至 **160×160** 与定点 `UYVY → RGB565(LE)` 转换。
 
 - **设备节点**：`/dev/video0`（标准 NuttX V4L2 接口，`V4L2_BUF_MODE_FIFO`）
 - **实测与约定参数**：
@@ -52,62 +56,61 @@ modules/lihongbo_camera/
 
 ## 3. 合入与复现测试步骤
 
-### 3.1 补丁合入（基于组长 P0 `vendor/beken` 补丁）
+### 3.1 合入 vendor/beken
+
+在 embos 根目录运行。以下顺序用于尚未应用任何 BK7258 补丁的 vendor 仓，已有 PR #2 时只应用最后一个补丁。PR #2 是裸 diff，整套请用 `git apply`。
+
 ```bash
-# 1. 在 vendor/beken 仓顺序应用 P0 骨架与 P2 芯片/板级驱动补丁
-git am /path/to/embos/patches/0001-bk7258-.map-P0-A-B-C.patch \
-       /path/to/embos/patches/0002-bk7258-.data-.bss-Kconfig-CMake-defconfig.patch \
-       /path/to/embos/modules/lihongbo_camera/patches/0001-bk7258_dvp-P2-YUV_BUF-I2C.patch
+root=$PWD
+cam=$root/modules/lihongbo_camera
+for patch in "$root"/patches/000[12]-*.patch \
+  "$root"/modules/xushihao_kernel_xts/patches/0001-vendor-beken-*.patch \
+  "$cam"/patches/0001-bk7258_dvp-P2-YUV_BUF-I2C.patch
+do
+  git -C "$OPENVELA_DIR/vendor/beken" apply --check --index "$patch" &&
+  git -C "$OPENVELA_DIR/vendor/beken" apply --index "$patch" || break
+done
 
-# 2. 合入通用传感器驱动与自测应用
-cp modules/lihongbo_camera/src/nuttx/drivers/video/gc2145.c      "$OPENVELA_DIR/nuttx/drivers/video/"
-cp modules/lihongbo_camera/src/nuttx/include/nuttx/video/gc2145.h "$OPENVELA_DIR/nuttx/include/nuttx/video/"
-cp -R modules/lihongbo_camera/src/apps/examples/bk_camtest       "$OPENVELA_DIR/apps/examples/"
-
-# 3. 可选：应用上层 D4 校验补丁（影响范围：仅 #ifdef CONFIG_BK7258_DVP 下的 UYVY/YUYV USERPTR 与 MMAP 下标校验）
-git -C "$OPENVELA_DIR/nuttx" apply --check /path/to/embos/modules/lihongbo_camera/patches/v4l2_cap.patch
+cp "$cam/src/nuttx/drivers/video/gc2145.c" "$OPENVELA_DIR/nuttx/drivers/video/"
+cp "$cam/src/nuttx/include/nuttx/video/gc2145.h" "$OPENVELA_DIR/nuttx/include/nuttx/video/"
+cp -R "$cam/src/apps/examples/bk_camtest" "$OPENVELA_DIR/apps/examples/"
+git -C "$OPENVELA_DIR/nuttx" apply -p2 --check "$cam/patches/v4l2_cap.patch"
 ```
 
-- **推荐 `defconfig` 增量**：在 `boards/bk7258/bk7258-devkit/configs/nsh/defconfig` 基础上开启 `CONFIG_I2C=y`、`CONFIG_I2C_BITBANG=y`（关闭 `CONFIG_I2C_BITBANG_NO_DELAY` 与 `CONFIG_SMP`）、`CONFIG_DRIVERS_VIDEO=y`、`CONFIG_VIDEO_STREAM=y`、`CONFIG_VIDEO_GC2145=y`、`CONFIG_BK7258_DVP=y`、`CONFIG_BK7258_CAMERA=y`、`CONFIG_BK7258_CAMERA_MMAP=y`、`CONFIG_EXAMPLES_BK_CAMTEST=y`、`CONFIG_VIDEO_REQBUFS_COUNT_MAX=4`、`CONFIG_NSH_MAXARGUMENTS=16`。
-- 完整 `TODO(P0)` 对接项及实板 `SYS_CTRL` 寄存器差分见 [docs/BK7258_P2_团队交接与接口对齐文档.md](./docs/BK7258_P2_团队交接与接口对齐文档.md) 与 [docs/README_P2_INTEGRATION.md](./docs/README_P2_INTEGRATION.md)。
+通用视频驱动需按 [合入步骤](docs/README_P2_INTEGRATION.md#文件和合入步骤) 接入 NuttX 的 Kconfig、CMake 和 Make。板级选择 `boards/bk7258/bk7258-devkit/configs/p2-cam`。最后一条只检查可选的 V4L2 补丁。
 
-### 3.2 本机与离线验证命令
+### 3.2 本机回归
+
 ```bash
-# A. 跨平台本机回归（macOS / Linux 均可直接运行，链接真实 gc2145.c + bk7258_i2c_bitbang.c + bk7258_camera.c）
-clang -std=gnu11 -O2 -Wall -Wextra -Werror \
-  -Imodules/lihongbo_camera/tests/host_portable/mock_inc \
-  -Imodules/lihongbo_camera/src/nuttx/include \
-  -Imodules/lihongbo_camera/src/vendor/beken/chips/bk7258 \
-  modules/lihongbo_camera/tests/host_portable/host_verify.c \
-  modules/lihongbo_camera/src/nuttx/drivers/video/gc2145.c \
-  modules/lihongbo_camera/src/vendor/beken/chips/bk7258/bk7258_i2c_bitbang.c \
-  modules/lihongbo_camera/src/vendor/beken/boards/bk7258/bk7258-devkit/src/bk7258_camera.c \
-  -o /tmp/p2_host_verify && /tmp/p2_host_verify
-
-# B. Ubuntu 编译机 ARM Cortex-M33 -Werror 语法检查、寄存器表核对、Linux 状态机单测与 sim:nsh 回归
-# 详见 docs/README_P2_INTEGRATION.md 与 docs/bk_camtest_README.md（已留存 logs/p2_checks_results.log 与 logs/sim_baseline.log）
+cd modules/lihongbo_camera
+tests/host_portable/run.sh
+tests/host_portable/replay.sh
+NUTTX="$OPENVELA_DIR/nuttx" tests/host_portable/arm.sh
+SDK_DIR="$HOME/armino/bk_avdk_smp" python3 tests/checks/tables.py
 ```
 
----
+前两条只依赖仓库、Git、CMake、Python 3、clang 和 nm。ARM 检查使用锁定 NuttX 头文件与独立测试配置。SDK 比对需要锁定源码。各项结果如下。
 
 ## 4. 验收记录表（严格区分已实测与待 P0 上板项）
 
 | 测试项 | 当前状态 | 结果 / 实测值 | 原始日志 |
 | :--- | :---: | :--- | :--- |
-| ARM Cortex-M33 `-Wall -Wextra -Werror` 语法检查（5 个源文件 + 4 档 fps） | **通过（离线编译机）** | `arm-none-eabi-gcc 13.4.0`，0 Error / 0 Warning；GC2145 6 张 SDK 表逐对一致 | [logs/p2_checks_results.log](./logs/p2_checks_results.log) |
-| 驱动状态机与跨平台主机单测（I2C/ID/回滚/GLOBAL=3/CTRL=0x00080601/D3/D4） | **通过（主机回归）** | Linux 状态机单测 + 本机 `clang` 真实驱动链接回归全通过；`git am` 基于 P0 0001+0002 零冲突 | [logs/p2_checks_results.log](./logs/p2_checks_results.log)、[logs/host_verify_20261221.log](./logs/host_verify_20261221.log) |
+| 主机 clang 五驱动编译链接与 MMIO 回归 | 通过 | 默认与插值时钟，分别验证迟到排空和 fail-stop | [host_cp.log](logs/host_cp.log) |
+| 补丁重放和 CMake 源列表 | 通过 | PR #2 后直接应用，PR #1 三个显示核心文件前后叠加 | [patch_cp.log](logs/patch_cp.log) |
+| Cortex-M33 目标文件 | 通过 | 测试配置下编译五个驱动、beken_ap 和 bk_camtest，未链接固件 | [arm_cp.log](logs/arm_cp.log) |
+| GC2145 表及锁定源码 | 通过 | 585 + 40 + 四组 17 对 | [sdk_cp.log](logs/sdk_cp.log) |
 | `bk_camtest` 模拟器全流程（`single`/`stream -q`/`stress` 10×5+耗尽恢复/`neg`） | **通过（`sim:nsh`）** | 42 条基线命令零参数警告；UYVY 单帧 614400 B、`Y=59..75 mean=68.812`、静默流 60/60 零超时；故障注入对照验证并恢复 | [logs/sim_baseline.log](./logs/sim_baseline.log)、[logs/sim_variant.log](./logs/sim_variant.log)、[logs/sim_fps_probe.log](./logs/sim_fps_probe.log) |
 | 真机出厂固件硬件探底（GC2145 识别、16 引脚共存、YUV_BUF 与 PSRAM 实时像素） | **通过（真机出厂态）** | `auto detect success, dvp camera name:gc2145`；`SOC_ADDR_OFFSET=0`；`GLOBAL=3`、`CTRL=0x00080601`；实测 PSRAM 帧缓冲为 `UYVY` 并捕获 `SYS_CTRL` 差分 | [logs/realboard_probe_20261215.log](./logs/realboard_probe_20261215.log)、[docs/realboard_probe_20261215.md](./docs/realboard_probe_20261215.md) |
-| openVela 真机 I2C 读取真实 Chip ID (`0x2145`) | **未测试（待 P0 上板）** | 依赖 P0 `nsh>` 与 `bk7258_camera_plat.h` BSP 钩子实现后实测 | 待补 |
+| openVela 真机 I2C 读取真实 Chip ID (`0x2145`) | **未测试（待 P0 上板）** | 需在 CP 固件确认供电、时序与安全域访问 | 待补 |
 | openVela 真机 640×480 UYVY 单帧采集（`bk_camtest single -f uyvy`） | **未测试（待 P0 上板）** | 同上（另需实板红蓝色块复核 U/V 色度次序） | 待补 |
 | openVela 真机连续取帧（`bk_camtest stream -q -f uyvy -r 20 -c 60`） | **未测试（待 P0 上板）** | 同上 | 待补 |
-| openVela 真机反复启停、异常恢复与停止后不写已归还缓冲（`stress` / `neg`） | **未测试（待 P0 上板）** | 须先完成 P0 `bk7258_camera_yuv_idle()` / `fence()` 再执行实板 `neg` | 待补 |
+| openVela 真机反复启停、异常恢复与停止后不写已归还缓冲（`stress` / `neg`） | **未测试（待 P0 上板）** | 须先实测总线排空与缓冲隔离，再执行实板 `neg` | 待补 |
 
 ---
 
 ## 5. 已知边界与未覆盖项
 
-1. **P0 强符号依赖（阻塞实板链接）**：`bk7258_camera_plat.h` 中的 GPIO/pinmux、CIS AUXS、`yuv_on/off`、`BK7258_IRQ_YUVB`（外部源 58 Group1 映射）、PSRAM 分配与 **`bk7258_camera_yuv_idle()` / `fence()`** 需待 P0 内核与板级就绪后对接；实板已验证 `DEV_STATUS +0x0C` 运行态读 `0`，不能直接作为空闲判据。
+1. **上板前置条件**　PR #2 尚未提供 PSRAM 初始化与写排空确认。默认分配返回 NULL，USERPTR 同样受保护。不能用 DEV_STATUS、固定延时或 CPU 屏障替代外设写完成证明；同时按 `records/11`（E008）结论，单测 P2 或联调固件须确保板级已先拉高外部 3.3V LDO 控制脚 `GPIO52`（延时 20 ms），再探测摄像头。
 2. **公共目录补丁说明**：`patches/v4l2_cap.patch` 仅作为可选草案独立存放，未改动 `embos` 现有代码；其中针对 `USERPTR` 的长度与 32 B 对齐校验已严格隔离在 `#ifdef CONFIG_BK7258_DVP` 内，不影响其他板卡。
 3. **色条与 U/V 复测**：锁定版本 `bk_avdk_smp` 未提供 GC2145 色条开关表，驱动未猜测寄存器，待上板时用红蓝色块实拍复核 U/V 次序与 PCLK 采样沿。
 4. **未纳入范围**：JPEG/H264 硬件编码、通用 DMA 拷贝路径、SMP 多核并发、音频与 USB UVC 均不在本期 P2 验收范围内。

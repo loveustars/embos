@@ -1,11 +1,11 @@
-<!-- // AI-assisted: BK7258 相机接入与真机验收交接，已人工校验 -->
+<!-- // AI-assisted: BK7258 相机接入与真机验收交接，CP 接线待上板验证 -->
 # P2 · GC2145 → BK7258 YUV_BUF → NuttX V4L2
 
-暂存目录为 `modules/lihongbo_camera/src/`。目前是单核 AP、独占摄像头、单消费者、PSRAM 输出 UYVY 的初版。**P0 未实现的接口保留为强符号，缺失时链接失败**。本次检查范围见文末，未链接实板固件，未进行 D1–D4 真机验收。
+当前目标是 PR #2 的 CP/CPU0 安全态。相机独占外设，AP 停用。源文件在 `modules/lihongbo_camera/src`。本次完成主机回归和 ARM 目标文件检查，整机链接及 D1–D4 真机验收仍待进行。
 
 ## 2026-12-15 出厂固件实测与源码核对
 
-依据 [原始串口日志](../P2/realboard_probe_20261215.log) 的 `media dvp open yuv 640X480`，仅针对 beken_genie。出厂固件运行值用于对照，P2 自编固件仍需上板验证。以下 SDK 路径相对 `bk_avdk_smp/ap`，除另注外均为 `398cab28`。
+依据 [原始串口日志](../logs/realboard_probe_20261215.log) 的 `media dvp open yuv 640X480`，仅针对 beken_genie。出厂固件运行值用于对照，P2 自编固件仍需上板验证。以下 SDK 路径相对 `bk_avdk_smp/ap`，除另注外均为 `398cab28`。
 
 - **分频。** `middleware/soc/bk7258_ap/soc/yuv_buf_struct.h:53` 和 `yuv_buf_reg.h:23–28` 给出 CTRL[11:10]，掩码 3、移位 10。[hal_yuv_buf_types.h:37–42](https://github.com/bekencorp/bk_avdk_smp/blob/398cab28b938e69ba2071a597daf00845dd080b6/ap/include/driver/hal/hal_yuv_buf_types.h#L37-L42) 将编码 0、1、2、3 分别定义为 DIV_4、DIV_6、DIV_2、DIV_3。`components/bk_dvp/src/bk_dvp.c:1217,1267–1284` 初配 DIV_3，经 `middleware/driver/yuv_buf/yuv_buf_driver.c:120–128`、`middleware/soc/common/hal/yuv_buf_hal.c:28–35,73–81`、`hal/yuv_buf_ll.h:45–47` 写入。原实现沿用初值，多置 bit 11。实板 (0x00080601 >> 10) & 3 = 1，故采用 DIV_6。置位 bit 19、10、9、0 得到 0x00080601，清 ENABLE 后为 0x00080600。GPIO27 的 24 MHz 单独走 CIS AUXS，见 `dvp_common.c:28–69`。
 - **出厂固件溯源限制。** 日志 1207–1219 中 yuv_mode 打印行号 1627，指定 SDK 为 1278。`yuv_buf_driver.c:222–226` 另提供运行时改分频接口，在指定 SDK 的 AP 源码及方案仓 C 文件中未查到调用点。厂商另一版本 [release/v3.0.1 的 bk_dvp.c:1586–1589](https://github.com/bekencorp/bk_avdk_smp/blob/release/v3.0.1/ap/components/bk_dvp/src/bk_dvp.c#L1586-L1589) 在注册 ISR 后再设时钟，[video_common_driver.c:115–121](https://github.com/bekencorp/bk_avdk_smp/blob/release/v3.0.1/ap/components/bk_dvp/src/video_common_driver.c#L115-L121) 对 24 MHz 写 DIV_6。这条路径能解释差值，但没有出厂固件对应提交或寄存器写跟踪，不能认定它就是本板最后写入者。
@@ -16,7 +16,7 @@
 
 ### P0 寄存器对照
 
-出厂环境 SOC_ADDR_OFFSET = 0，YUV_BUF 基址 0x48020000，DEV_ID=0x00797576，VERSION=0x00010002。P0 需按自身安全域选址。SYS_CTRL 基址 0x44010000，以下读数来自日志 818、1388、1500 行附近。共享寄存器只作对照，禁止整字回放。
+出厂环境 SOC_ADDR_OFFSET = 0，YUV_BUF 基址 0x48020000，DEV_ID=0x00797576，VERSION=0x00010002。PR #2 的 CP 使用零偏移。SYS_CTRL 基址 0x44010000，以下读数来自日志 818、1388、1500 行附近。共享寄存器只作对照，禁止整字回放。
 
 | 偏移 | 打开前 | 纯 YUV 运行中 | 关闭后 |
 | --- | --- | --- | --- |
@@ -25,23 +25,40 @@
 | +0x34 | 0x00000000 | 0x00000209 | 0x00000000 |
 | +0x40 | 0x60000480 | 0x60002500 | 0x60002580 |
 
+## CP 平台核对与上板边界
+
+所有 SDK 路径锁定在 [398cab28](https://github.com/bekencorp/bk_avdk_smp/tree/398cab28b938e69ba2071a597daf00845dd080b6)。以下 CP 寄存器文件均位于 `cp/middleware/soc/bk7258`。出厂固件运行在双核环境，表中列出的是整个系统的快照。
+
+| 地址 | 相机写掩码 | 依据和边界 |
+| --- | --- | --- |
+| +0x28 | 0x003f8000 | `soc/sys_reg.h:295,327–331`。选择 3、分频 19。关闭时仅撤门控，保留分频。 |
+| +0x30 | 0x10000000 | `soc/sys_reg.h:344,427–431`。bit 28 为共享 JPEG 时钟。AP 的 `middleware/driver/sys_ctrl/sys_video_driver.c:62–86,299–355` 中，H264、YUV 都投票给它。bit 27 为 PHY。 |
+| +0x34 | 0x00000209 | `soc/sys_reg.h:442–453,471–472`。bit 9 属于 CIS，bit 0 和 3 属于 H264 和 YUV。保护预先使能的共享时钟，YUV 已被占用时拒绝接管。 |
+| +0x40 | 0x00000080 | `soc/sys_struct.h:350–356`。VIDP 低有效。bit 8、13 为 BTSP、OFDM 电源控制。保留 PR #2 SysTick 的 bit 29。 |
+
+从原始初值只开启相机，+0x30 与 +0x40 得到 `0xd70a8095` 和 `0x60000400`。实测额外差异为 `0x08000000` 和 `0x2100`，关流后依然存在。测试先检查每次写掩码，再在寄存器桩中独立叠加这三位，逐字比较运行及关闭快照。没有证据确定当时写入这些位的模块。CPU 调频和多所有者投票须由系统电源管理统一仲裁，当前只支持独占 CP，不模拟 SDK 的 480 MHz 投票。
+
+- **GPIO**　`soc/gpio_map.h:55,57–67`、`../common/hal/gpio_hal.c:208–223` 对应 GPIO27 复用槽 1，GPIO29–39 槽 0。`hal/gpio_ll.h:122–153,192–195,245–261` 确认低有效输出使能及输入位。原始日志 1285–1303 行显示 XCLK 和 DVP 低字节为 0x48。GPIO42/43 的原厂快照低字节 0x03，不能照搬它驱动软件 I²C。释放的控制位为 0x3c，拉低为 0x04，位 0 由线路决定。GPIO 输入及开漏释放接口返回 int，以报告非法引脚。临界区只保护本核，须避免其他驱动同时接管或在运行中修改相同门控。GPIO52 供电归板级管理。
+- **时序**　`ap/components/bk_dvp/src/bk_dvp.c:1487–1517` 仅明确 RESET 拉高后等 10 ms。额外的 RESET 低和 XCLK 稳定各 10 ms 是保守初值。PR #2 的 `CONFIG_BOARD_LOOPSPERMSEC=20000` 需配合实测波形校准。待上板复核 24 MHz、100 kHz、ACK、上升沿和最小脉宽。
+- **D4**　板级先完成 PSRAM 控制器与缓存配置，预留 `[BASE, END)` 并确认 CP 和 YUV 总线访问权限。四个连续 600 KiB 槽位起于 BASE。窗口默认与 DISPLAY slab 重叠，启用显示内存池时须先划分独占子区。未就绪不试读 PSRAM。锁定 NuttX `dd92bcf4` 的 `drivers/video/v4l2_cap.c:2238–2256` 一次申请整批帧。分配器只在 SRAM 保存连续区长度。
+- **D3**　`ap/middleware/driver/yuv_buf/yuv_buf_driver.c:49–78` 采用停流、复位、关门控。`ap/middleware/soc/bk7258_ap/soc/yuv_buf_struct.h:38–39` 没有定义能确认写响应完成的状态位。PR #2 未提供总线排空原语。板级确认上述 D4 条件后，必须在打开数据端前调用 `bk7258_camera_psram_set_ready(drained)`，传入在关中断时可用、确认 YUV 所有写响应完成的非阻塞函数。默认无此函数，分配失败且不能挂接 DMA 目标。禁止传恒真函数。CTRL 关闭回读和 DSB 只保证本核控制顺序。前 128 次轮询超时后，立即永久隔离池，保持复位并再轮询 128 次。即使迟到排空也返回 `-ETIMEDOUT`。未排空则关 YUV 门控并 PANIC。待上板用写响应追踪和帧尾哨兵核验，特别是断同步和中途停流。
+- **T1/T2**　默认均用 CLOCK_MONOTONIC。平坦构建可启用 `CONFIG_BK7258_CAMERA_CUSTOM_TIME`，应用和 ISR 共用同一函数。PR #2 `beken_timerisr.c` 实际为 32000 Hz，每 tick 320 个计数。PENDST 跨 CURRENT 采样处理单次回绕，输出单位为微秒，分辨率为 31.25 µs。长时间关中断丢失多次 tick 无法重建。待实测 IRQ 延迟、Cache 耗时及时间偏差。临界区声明来自 `include/nuttx/spinlock.h:1531–1542`。
+
 ## 文件和合入步骤
 
 | 文件 | 作用 |
 | --- | --- |
 | `nuttx/drivers/video/gc2145.c`、`nuttx/include/nuttx/video/gc2145.h` | 与 SoC 无关的 I²C 驱动、配置表、能力描述、板级供电回调 |
-| `vendor/beken/chips/bk7258/bk7258_camera_plat.h` | P0 必接契约、逻辑引脚功能、时基 |
+| `vendor/beken/chips/bk7258/bk7258_camera_plat.{c,h}` | CP 平台实现、逻辑引脚功能、时基 |
 | 同目录 `bk7258_i2c_bitbang.c`、`bk7258_dvp.c` | 软件总线、YUV_BUF 数据端和 ISR |
 | `vendor/beken/boards/bk7258/bk7258-devkit/src/bk7258_camera.c` | 上电、复用、探测、注册、回滚 |
 | `Kconfig.p2_fragment` | 按注释拆分到视频、芯片及板级菜单 |
 | `patches/v4l2_cap.patch` | 可选的上层补丁草案，仅在临时副本试用 |
-| `checks/` | 编译、寄存器表比对、主机回归、补丁诊断和日志。不要加入产品构建 |
+| `tests/host_portable/` | 编译、寄存器表比对、主机回归、补丁诊断和日志。不要加入产品构建 |
 
-1. P0 确定目标目录、核与安全域后，按上述相对路径合入六个生产文件。芯片目录加入芯片与板级私有 include 搜索路径。完成下节的 BSP 实现，确认安全关停后再开放节点。
-2. 将 `VIDEO_GC2145` 配置段放入 `nuttx/drivers/video/Kconfig` 的 VIDEO_STREAM 菜单。BK 开关放到 P0 的芯片和板级菜单，加上 P0 最终确定的芯片、板号依赖。启用 I2C、I2C_BITBANG、DRIVERS_VIDEO、VIDEO_STREAM、VIDEO_GC2145、BK7258_DVP、BK7258_CAMERA、BK7258_CAMERA_MMAP、EXAMPLES_BK_CAMTEST。禁用 I2C_BITBANG_NO_DELAY 和 SMP。建议 VIDEO_REQBUFS_COUNT_MAX 至少为 4。使能 D-Cache 时核查 ARCH_DCACHE 和 ARMV8M_DCACHE 同时生效。
-3. Make 构建在视频 Make.defs 的 `ifeq ($(CONFIG_VIDEO_GC2145),y)` 内加入 `CSRCS += gc2145.c`。在芯片构建规则按 BK7258_DVP 加入 bk7258_dvp.c，按 BK7258_CAMERA 加入 bk7258_i2c_bitbang.c 和 P0 平台实现，板级规则按 BK7258_CAMERA 加入 bk7258_camera.c。CMake 在相应 library 的 sources 中做相同条件选择。无需链接厂商 SDK。
-4. 板级 bring-up 在 GPIO、时钟、PSRAM、Cache 和 IRQ 子系统可用后调用 `bk7258_camera_initialize()`，检查负返回值。使用 `capture_register("/dev/video0", data, sensors, 1)`，不要再注册一套全局 sensor/data。总线为摄像头私有，SDK 的 ID 2 不要求创建公共 /dev/i2c2。该版 i2c_bitbang_initialize 无配对 uninitialize，首次构造后保留唯一 master，每次重新配置引脚。
-5. 用 P0 板级 defconfig 重新生成配置、编译及链接，最多 `make -j4`。单独复核可选补丁对其他摄像头的影响。先在无 DMA 风险的条件下做拒绝测试，再分阶段上板。
+1. 按 [模块说明](../README.md) 应用 PR #2 和新版 P2。芯片与板级构建规则、IRQ 74、`board_late_initialize()` 和 `p2-cam` 已包含在 vendor 补丁内。勿重复注册。P1 只取 GC9D01 和 lcdspi 三个核心文件验证叠合，另一套 P0 与重复的 board_late_initialize 不参与。
+2. 通用传感器和应用另行复制。仅将 `Kconfig.p2_fragment` 中 `VIDEO_GC2145` 起到 `config BK7258_DVP` 之前的部分加入 `nuttx/drivers/video/Kconfig`。在视频 Make.defs 的 `ifeq ($(CONFIG_VIDEO_GC2145),y)` 内加入 `CSRCS += gc2145.c`，在视频 CMakeLists.txt 对应条件下加入相同源文件。检查应用目录发现与构建开关。
+3. 选择 `vendor/beken/boards/bk7258/bk7258-devkit/configs/p2-cam`。先验证只读探测与拒绝路径。具备 D3、D4 条件后再做采集。确认供电与 Cache 一致性，另行验证可选 V4L2 补丁。
 
 ### 增量接入与回归
 
@@ -49,19 +66,6 @@
 - 真机先运行 `bk_camtest single -f uyvy`，再运行 `bk_camtest stream -q -f uyvy -r 20 -c 60`。应用先 S_FMT，再 S_PARM。GC2145 在 frmintervals 首项声明 1/FPS，默认 1/20。capture_open 先用此值初始化，S_FMT 因而可以通过固定帧率校验。get_frame_interval 对 VIDEO 且非空输出返回 1/FPS，其余返回 -EINVAL。其他编译档位需传相同的 -r 值。
 - 注意离线 `capture_g_parm` 只在采集中调用 IMGSENSOR_GET_FRAME_INTERVAL，并直接传 parm->type。V4L2_BUF_TYPE_VIDEO_CAPTURE 为 1，IMGSENSOR_STREAM_TYPE_VIDEO 为 0。因此回调会拒绝该原始枚举，框架随后回退到缓存的协商间隔。该行为不影响 S_PARM。此次保持原上层及补丁逻辑不变，回调的直接调用已单测，实板读回不能证明调用到了正确的 sensor 类型。
 - MMAP 的 alloc_buf 接受 0 或不超过 32 的 2 的幂。底层一律向 PSRAM 分配器请求 32 B 对齐。set_buf 和 USERPTR 的实际地址校验保持不变。
-
-## TODO(P0) · 杜金泽、许世浩对接清单
-
-| 接口或事项 | 交付与验收条件 |
-| --- | --- |
-| SOC_ADDR_OFFSET、BK7258_IRQ_YUVB | `reg_base.h:19–28,108` 给出 0x48020000 加偏移，SPE 为 0，另一分支为 0x10000000。实现 soc_offset、irq 或提供确定的宏。按 `icu_map.h:88` 将外部源 58 Group1 映射到实际 NuttX IRQ。核对 AP 中断路由、优先级和 NVIC pending 清除，禁止直接照搬 58 为向量号。 |
-| claim/release、mux、output、od_init、od_release、input | 独占并可回滚 GPIO27–39、42、43、49，拒绝与 I²S1、RGB LCD、QSPI 冲突。GPIO49 去 LCD_R1，高电平供电。GPIO28 去 I2S1_MCLK，低→高后 10 ms。GPIO29/30/31 对应 PCLK/HSYNC/VSYNC，32–39 对应 D0–D7。GPIO42/43 去 LCD_G2/B7，开漏释放为高，实测 100 kHz 和上拉。禁用 DVP_DIAG_DEBUG 的 2/3/4/5/44/45/46。QSPI0 四线会抢 27。 |
-| reset_delay、xclk_settle、cis_on/off | 实测 RESET 低脉宽、电源斜率和 XCLK 稳定时间。GPIO27 选 CLK_AUXS_CIS，`dvp_common.c:28–69` 的 cksel=3、ckdiv=19，示波器确认 24 MHz。无 PWDN 操作。各 on/claim 函数失败须自行回滚内部半完成状态，release 最终确保掉电、恢复复用。 |
-| yuv_on/off | VIDP YUVBUF、电源、YUVBUF/H264 共享时钟门控、CPU 480 MHz 投票、PSRAM 仲裁、IRQ 路由。参考 `yuv_buf_driver.c:49–82,112–120`，关闭时只撤销本模块投票。内部 YUV_MCLK_DIV_6 与 GPIO27 外送时钟分别配置。 |
-| yuv_idle、fence、clear_pending | **上板阻断项。** SDK 只有未解释位域的 dev_status，不能推断 busy 位。idle 必须确认引擎空闲及所有 PSRAM 写响应完成，包含所需的总线屏障。ISR 内最多轮询 128 次，超时复位后再轮询 128 次，按实测预算调校。仍忙时 fence 必须切断总线主设备并确认写入排空，做不到就停机，绝不能假成功。清 pending 需使用对应 NVIC 行。 |
-| addr_is_dma_valid、psram_alloc/free | 校验完整地址区间、PSRAM 归属、CPU/总线地址一致性、可达性与别名，拒绝 SRAM 和无权限内存。要求独占 32 B 整行、元数据与 payload 隔离，禁止在 REQBUFS 临界区睡眠。单帧 614400 B，2/4 帧为 1200/2400 KiB。USERPTR 的普通 memalign 不保证来自 PSRAM，联调前确认系统堆或改用专用分配器。 |
-| bk7258_camera_gettime | 默认 CLOCK_MONOTONIC 转 timeval，核实 ISR 可调用、分辨率及与应用 T2 同源。可用 BK7258_CAMERA_CUSTOM_TIME 接入同一时基的硬件打点。默认 T1 为软件观察到 YUV_ARV 的时间，有 IRQ 响应延迟。dvp_s.eof 与 published 分别保留 EOF 和发布前时刻。 |
-| 同步与性能 | 单 NuttX CPU、普通可屏蔽 IRQ、独占 AP 外设。核对 VSYNC 与 YUV_ARV 相位、PCLK 采样沿、异常后关接收是否仍有 VSYNC。SDK 在 VSYNC 处有 MPW2 重启处理，当前不以 VSYNC 伪造 EOF。测量 ISR 整帧 Cache 开销和丢帧，跨核使用须另做同步。 |
 
 ## 离线接口、表来源与限制
 
@@ -78,19 +82,4 @@
 
 ## 验证命令和边界
 
-```sh
-cd ~/bk7258_p2_camera_staging
-checks/check.sh
-checks/check.sh --matrix
-python3 checks/tables.py
-SIM_NUTTX=<SIM_NUTTX_DIR> checks/host.sh
-checks/patch.sh
-```
-
-ARM 检查使用课程树 prebuilts 的 GCC 13.4.0，核心参数为 `-std=gnu11 -mcpu=cortex-m33 -mthumb -ffreestanding -nostdinc -fsyntax-only -Wall -Wextra -Werror`。搜索顺序为 checks/mock、暂存传感器头、芯片头、原树 nuttx/include、GCC 内部头。原树 include/arch/chip 指向 R528，所以隔离 config.h、chip.h 和 chip/irq.h，不模拟 V4L2、I²C 或 Cache ABI。不要复制这些 mock 到 BSP。
-
-本次检查见 [checks/results.log](checks/results.log)。四个驱动及更新后的 bk_camtest 应用五个翻译单元严格检查均为 0 错误、0 警告。Kconfig 片段用 kconfig-conf 和最小依赖独立解析，默认 20 fps。主机测试依赖上一阶段已配置的 sim 头文件和 Linux GCC，将普通用户态内存段放到寄存器模型地址，不访问物理硬件。验证 UYVY 枚举和两层校验、拒绝 YUYV、0x84 原值、GLOBAL=3 及 CTRL 开关值 0x00080601/0x00080600，验证 get_frame_interval 的 VIDEO、STILL 和空输出，验证分配对齐 0/4/16/32 通过、3/64 拒绝，同时覆盖探测失败、模式、缓冲拒绝、回调重入、旧代次、超时隔离等逻辑。补丁已通过 `git apply --check` 和 `patch --dry-run -p1`，只在临时副本执行 `patch -p1`。原文件严格检查 14 条诊断，补丁后 10 条，均为既有的未完整初始化、符号比较和未使用形参问题，未新增诊断。另在临时副本启用 CONFIG_BK7258_DVP，直接调用补丁后的 is_bufsize_sufficient。YUYV、UYVY 均接受 32 B 对齐的 614400 B，拒绝 614399 B、偏移 1 B、空指针。尚未进行完整板级构建。
-
-隔离 sim:nsh 的 42 条基线命令符合预期，未触发 NSH 参数警告。UYVY 单帧 MMAP、USERPTR 均为 614400 B，奇数位 Y 最小 59、最大 75、均值 68.812。静默流 60/60，零错误、零超时。原树 neg 仍接受小缓冲和未对齐地址，两个 FAIL 作为已知缺陷保留。故障注入后已恢复源文件并重编。详见 [P2 说明](../P2/README.md)。
-
-真机验收依次进行 D1 双屏共存及引脚波形、D2 ID/NACK 与色条和帧率、D3 同 fd 与重新打开、断同步停流、EOF 附近停止和耗尽恢复、D4 地址边界与 Cache 开关对照。确认下层停写和保护、上层拒绝策略后再运行 `bk_camtest neg -f uyvy`。保留 IRQ、代次、序号、T1/T2、整帧校验和哨兵记录。
+[复现命令和日志](../README.md#32-本机回归) 包括 Apple clang 五驱动链接、错误注入、CMake 源列表、三种补丁顺序和 Cortex-M33 目标文件检查。主机模拟 MMIO、W1C、IRQ、Cache 调用、传感器总线和排空响应，不能据此确认硬件停写、真实 ACK 波形或帧率。历史 sim:nsh 记录保留原日期。
