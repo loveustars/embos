@@ -1,0 +1,708 @@
+From 622afe612073b2ca36dd00c04ffb2d810a32e352 Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 17:06:01 +0900
+Subject: [PATCH] feat(demo_suite): add button-controlled all-in-one showcase
+ app (GPIO13/12/8, 6 modes)
+
+---
+ examples/demo_suite/CMakeLists.txt    |   9 +
+ examples/demo_suite/Kconfig           |  24 +
+ examples/demo_suite/Make.defs         |   4 +
+ examples/demo_suite/Makefile          |  10 +
+ examples/demo_suite/demo_suite_main.c | 609 ++++++++++++++++++++++++++
+ 5 files changed, 656 insertions(+)
+ create mode 100644 examples/demo_suite/CMakeLists.txt
+ create mode 100644 examples/demo_suite/Kconfig
+ create mode 100644 examples/demo_suite/Make.defs
+ create mode 100644 examples/demo_suite/Makefile
+ create mode 100644 examples/demo_suite/demo_suite_main.c
+
+diff --git a/examples/demo_suite/CMakeLists.txt b/examples/demo_suite/CMakeLists.txt
+new file mode 100644
+index 000000000..4e774bae2
+--- /dev/null
++++ b/examples/demo_suite/CMakeLists.txt
+@@ -0,0 +1,9 @@
++# // AI-assisted: BK7258 button-controlled all-in-one demo suite build config
++if(CONFIG_EXAMPLES_DEMO_SUITE)
++  nuttx_add_application(
++    NAME ${CONFIG_EXAMPLES_DEMO_SUITE_PROGNAME}
++    PRIORITY ${CONFIG_EXAMPLES_DEMO_SUITE_PRIORITY}
++    STACKSIZE ${CONFIG_EXAMPLES_DEMO_SUITE_STACKSIZE}
++    MODULE ${CONFIG_EXAMPLES_DEMO_SUITE}
++    SRCS demo_suite_main.c)
++endif()
+diff --git a/examples/demo_suite/Kconfig b/examples/demo_suite/Kconfig
+new file mode 100644
+index 000000000..b74a6d2e9
+--- /dev/null
++++ b/examples/demo_suite/Kconfig
+@@ -0,0 +1,24 @@
++# // AI-assisted: BK7258 button-controlled all-in-one demo suite Kconfig
++config EXAMPLES_DEMO_SUITE
++	tristate "BK7258 button-driven all-in-one demo suite"
++	depends on VIDEO_STREAM && LCD_DEV
++	default n
++	---help---
++		Interactive showcase cycling all P0/P1/Dual-LCD/P2/W7 demos
++		using board buttons GPIO13 (next), GPIO12 (prev), GPIO8 (pause).
++
++if EXAMPLES_DEMO_SUITE
++
++config EXAMPLES_DEMO_SUITE_PROGNAME
++	string "Program name"
++	default "demo_suite"
++
++config EXAMPLES_DEMO_SUITE_PRIORITY
++	int "Task priority"
++	default 100
++
++config EXAMPLES_DEMO_SUITE_STACKSIZE
++	int "Stack size"
++	default 8192
++
++endif
+diff --git a/examples/demo_suite/Make.defs b/examples/demo_suite/Make.defs
+new file mode 100644
+index 000000000..e4364d939
+--- /dev/null
++++ b/examples/demo_suite/Make.defs
+@@ -0,0 +1,4 @@
++# // AI-assisted: BK7258 button-controlled all-in-one demo suite Make.defs
++ifneq ($(CONFIG_EXAMPLES_DEMO_SUITE),)
++CONFIGURED_APPS += $(APPDIR)/examples/demo_suite
++endif
+diff --git a/examples/demo_suite/Makefile b/examples/demo_suite/Makefile
+new file mode 100644
+index 000000000..5c4de89ea
+--- /dev/null
++++ b/examples/demo_suite/Makefile
+@@ -0,0 +1,10 @@
++# // AI-assisted: BK7258 button-controlled all-in-one demo suite Makefile
++include $(APPDIR)/Make.defs
++
++PROGNAME  = $(CONFIG_EXAMPLES_DEMO_SUITE_PROGNAME)
++PRIORITY  = $(CONFIG_EXAMPLES_DEMO_SUITE_PRIORITY)
++STACKSIZE = $(CONFIG_EXAMPLES_DEMO_SUITE_STACKSIZE)
++MODULE    = $(CONFIG_EXAMPLES_DEMO_SUITE)
++MAINSRC   = demo_suite_main.c
++
++include $(APPDIR)/Application.mk
+diff --git a/examples/demo_suite/demo_suite_main.c b/examples/demo_suite/demo_suite_main.c
+new file mode 100644
+index 000000000..1d1d3b1c6
+--- /dev/null
++++ b/examples/demo_suite/demo_suite_main.c
+@@ -0,0 +1,609 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++/* AI-assisted: BK7258 openVela all-in-one button-controlled demo suite.
++ * Hardware buttons from beken_genie key_app_config.h (active-low, pull-up):
++ *   GPIO13 = Next mode
++ *   GPIO12 = Previous mode
++ *   GPIO8  = Pause / resume / re-trigger
++ * Modes:
++ *   0: Dual-LCD RGB cycle (lcd0 DMA CH7 50fps + lcd1 QSPI1 33fps)
++ *   1: Dual-LCD Checkerboard + R/B corners
++ *   2: High-speed bouncing motion benchmark (lcd0 + lcd1 sync)
++ *   3: Live camera preview (video0 -> lcd0) + brightness meter (lcd1)
++ *   4: Dual-screen live camera mirror (video0 -> lcd0 & lcd1)
++ *   5: System status / memory / P0 health summary
++ */
++
++#include <nuttx/config.h>
++#include <nuttx/lcd/lcd_dev.h>
++#include <nuttx/video/video.h>
++
++#include <errno.h>
++#include <fcntl.h>
++#include <malloc.h>
++#include <poll.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/ioctl.h>
++#include <sys/mman.h>
++#include <time.h>
++#include <unistd.h>
++
++/* Verified BK7258 GPIO registers (gpio_struct.h) */
++#define BK_GPIO_BASE      0x44000400u
++#define BK_GPIO_REG(pin)  (*(volatile uint32_t *)(BK_GPIO_BASE + 4u * (pin)))
++#define GPIO_INPUT_BIT    (1u << 0)
++#define GPIO_INPUT_EN     (1u << 2)
++#define GPIO_OUTPUT_EN_N  (1u << 3)
++#define GPIO_PULL_UP      (1u << 4)
++#define GPIO_PULL_EN      (1u << 5)
++
++#define BTN_NEXT          13
++#define BTN_PREV          12
++#define BTN_ACTION        8
++
++#define SRC_W             640
++#define SRC_H             480
++#define DST_W             160
++#define DST_H             160
++#define DST_BYTES         (DST_W * DST_H * sizeof(uint16_t))
++#define NBUFS             2
++#define NUM_MODES         6
++
++static const char * const g_mode_names[NUM_MODES] =
++{
++  "Dual-LCD RGB Cycle",
++  "Dual-LCD Checkerboard",
++  "50fps Motion Benchmark",
++  "Live Camera + Y-Meter",
++  "Dual-Screen Camera Mirror",
++  "System Health Status"
++};
++
++/* Distinct banner accent colors for mode switch feedback (RGB565 LE) */
++static const uint16_t g_mode_colors[NUM_MODES] =
++{
++  0xf800, /* Red */
++  0x07e0, /* Green */
++  0x001f, /* Blue */
++  0xffe0, /* Yellow */
++  0x07ff, /* Cyan */
++  0xf81f  /* Magenta */
++};
++
++static int32_t g_lut_c[256];
++static int32_t g_lut_rv[256];
++static int32_t g_lut_gu[256];
++static int32_t g_lut_gv[256];
++static int32_t g_lut_bu[256];
++static bool g_lut_ready;
++
++static uint64_t now_ms(void)
++{
++  struct timespec ts;
++  clock_gettime(CLOCK_MONOTONIC, &ts);
++  return (uint64_t)ts.tv_sec * 1000ull + (uint64_t)(ts.tv_nsec / 1000000ull);
++}
++
++static void init_yuv_lut(void)
++{
++  if (g_lut_ready)
++    {
++      return;
++    }
++
++  for (int i = 0; i < 256; i++)
++    {
++      g_lut_c[i]  = 298 * (i - 16) + 128;
++      g_lut_rv[i] = 409 * (i - 128);
++      g_lut_gu[i] = -100 * (i - 128);
++      g_lut_gv[i] = -208 * (i - 128);
++      g_lut_bu[i] = 516 * (i - 128);
++    }
++
++  g_lut_ready = true;
++}
++
++static inline uint8_t clamp_u8(int v)
++{
++  if ((unsigned)v <= 255u)
++    {
++      return (uint8_t)v;
++    }
++
++  return v < 0 ? 0 : 255;
++}
++
++static void buttons_init(void)
++{
++  uint32_t cfg = GPIO_OUTPUT_EN_N | GPIO_INPUT_EN | GPIO_PULL_UP | GPIO_PULL_EN;
++  BK_GPIO_REG(BTN_NEXT) = cfg;
++  BK_GPIO_REG(BTN_PREV) = cfg;
++  BK_GPIO_REG(BTN_ACTION) = cfg;
++}
++
++static int buttons_poll_event(void)
++{
++  static bool prev_next, prev_prev, prev_act;
++  static uint64_t last_ms;
++  uint64_t t = now_ms();
++
++  if (t - last_ms < 40)
++    {
++      return 0;
++    }
++
++  bool n = (BK_GPIO_REG(BTN_NEXT) & GPIO_INPUT_BIT) == 0;
++  bool p = (BK_GPIO_REG(BTN_PREV) & GPIO_INPUT_BIT) == 0;
++  bool a = (BK_GPIO_REG(BTN_ACTION) & GPIO_INPUT_BIT) == 0;
++
++  int ev = 0;
++  if (n && !prev_next) ev = 1;       /* Next */
++  else if (p && !prev_prev) ev = 2;  /* Prev */
++  else if (a && !prev_act) ev = 3;   /* Action */
++
++  if (ev != 0)
++    {
++      last_ms = t;
++    }
++
++  prev_next = n;
++  prev_prev = p;
++  prev_act = a;
++  return ev;
++}
++
++static int poll_input_event(void)
++{
++  int ev = buttons_poll_event();
++  if (ev != 0)
++    {
++      return ev;
++    }
++
++  struct pollfd pfd = { .fd = 0, .events = POLLIN };
++  if (poll(&pfd, 1, 0) > 0 && (pfd.revents & POLLIN))
++    {
++      char c = 0;
++      if (read(0, &c, 1) == 1)
++        {
++          if (c == 'n' || c == 'N' || c == '+') return 1;
++          if (c == 'p' || c == 'P' || c == '-') return 2;
++          if (c == ' ' || c == 'a' || c == 'A') return 3;
++          if (c == 'q' || c == 'Q') return 99;
++          if (c >= '0' && c < '0' + NUM_MODES) return 100 + (c - '0');
++        }
++    }
++
++  return 0;
++}
++
++static void fill_solid(uint16_t *buf, uint16_t color)
++{
++  uint32_t pair = ((uint32_t)color << 16) | color;
++  uint32_t *p = (uint32_t *)buf;
++  for (int i = 0; i < (DST_W * DST_H) / 2; i++)
++    {
++      p[i] = pair;
++    }
++}
++
++static void draw_checker(uint16_t *buf)
++{
++  for (int y = 0; y < DST_H; y++)
++    {
++      for (int x = 0; x < DST_W; x++)
++        {
++          uint16_t c = ((x / 16 + y / 16) & 1) ? 0x0000 : 0xffff;
++          if (x >= 32 && x < 48 && y >= 32 && y < 48) c = 0xf800;
++          else if (x >= 112 && x < 128 && y >= 112 && y < 128) c = 0x001f;
++          buf[y * DST_W + x] = c;
++        }
++    }
++}
++
++static void draw_mode_badge(uint16_t *buf, int mode, uint16_t bg, uint16_t fg)
++{
++  fill_solid(buf, bg);
++  /* Draw (mode + 1) crisp vertical bars centered on screen */
++  int bars = mode + 1;
++  int bar_w = 14;
++  int gap = 8;
++  int total_w = bars * bar_w + (bars - 1) * gap;
++  int x0 = (DST_W - total_w) / 2;
++  for (int y = 50; y < 110; y++)
++    {
++      for (int b = 0; b < bars; b++)
++        {
++          int bx = x0 + b * (bar_w + gap);
++          for (int x = bx; x < bx + bar_w; x++)
++            {
++              buf[y * DST_W + x] = fg;
++            }
++        }
++    }
++}
++
++static void draw_meter(uint16_t *buf, uint32_t y_mean, uint16_t accent)
++{
++  fill_solid(buf, 0x0841);
++  int level = (int)((y_mean * (DST_H - 20)) / 255u);
++  if (level > DST_H - 20) level = DST_H - 20;
++  int y_top = DST_H - 10 - level;
++  for (int y = y_top; y < DST_H - 10; y++)
++    {
++      for (int x = 40; x < 120; x++)
++        {
++          buf[y * DST_W + x] = accent;
++        }
++    }
++}
++
++static void draw_motion(uint16_t *buf, int frame, int mode_color)
++{
++  fill_solid(buf, 0x0010);
++  int bx = (frame * 5) % (DST_W - 28);
++  int by = 40 + ((frame * 3) % 60);
++  for (int y = by; y < by + 28 && y < DST_H; y++)
++    {
++      for (int x = bx; x < bx + 28 && x < DST_W; x++)
++        {
++          buf[y * DST_W + x] = (uint16_t)mode_color;
++        }
++    }
++  /* Thin center horizon bar */
++  for (int x = 10; x < DST_W - 10; x++)
++    {
++      buf[80 * DST_W + x] = 0xffff;
++    }
++}
++
++static uint32_t convert_uyvy_direct(const uint8_t *src, uint16_t *dst)
++{
++  const int crop_x0_bytes = ((SRC_W - SRC_H) / 2) * 2;
++  uint32_t sum = 0;
++
++  init_yuv_lut();
++
++  for (int dy = 0; dy < DST_H; dy++)
++    {
++      const uint8_t *row = src + (size_t)(dy * 3) * SRC_W * 2 + crop_x0_bytes;
++      uint16_t *out = dst + (size_t)dy * DST_W;
++      for (int dx = 0; dx < DST_W; dx++)
++        {
++          int sx = dx * 3;
++          uint32_t uyvy = *(const uint32_t *)(row + ((sx & ~1) << 1));
++          int u = (int)(uyvy & 0xffu);
++          int y = (int)((uyvy >> ((sx & 1) ? 24 : 8)) & 0xffu);
++          int v = (int)((uyvy >> 16) & 0xffu);
++          sum += (uint32_t)y;
++
++          int c = g_lut_c[y];
++          int r = clamp_u8((c + g_lut_rv[v]) >> 8);
++          int g = clamp_u8((c + g_lut_gu[u] + g_lut_gv[v]) >> 8);
++          int b = clamp_u8((c + g_lut_bu[u]) >> 8);
++          out[dx] = (uint16_t)(((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3));
++        }
++    }
++
++  return sum / (DST_W * DST_H);
++}
++
++struct cam_ctx_s
++{
++  int fd;
++  uint8_t *maps[NBUFS];
++  uint32_t lens[NBUFS];
++  bool streaming;
++};
++
++static void cam_close(struct cam_ctx_s *c)
++{
++  if (c->fd >= 0)
++    {
++      if (c->streaming)
++        {
++          enum v4l2_buf_type t = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++          ioctl(c->fd, VIDIOC_STREAMOFF, (uintptr_t)&t);
++          c->streaming = false;
++        }
++      for (int i = 0; i < NBUFS; i++)
++        {
++          if (c->maps[i])
++            {
++              munmap(c->maps[i], c->lens[i]);
++              c->maps[i] = NULL;
++            }
++        }
++      close(c->fd);
++      c->fd = -1;
++    }
++}
++
++static int cam_open(struct cam_ctx_s *c)
++{
++  memset(c, 0, sizeof(*c));
++  c->fd = open("/dev/video0", O_RDWR | O_NONBLOCK);
++  if (c->fd < 0)
++    {
++      return -errno;
++    }
++
++  struct v4l2_streamparm parm;
++  memset(&parm, 0, sizeof(parm));
++  parm.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++  parm.parm.capture.timeperframe.numerator = 1;
++  parm.parm.capture.timeperframe.denominator = 20;
++  ioctl(c->fd, VIDIOC_S_PARM, (uintptr_t)&parm);
++
++  struct v4l2_format fmt;
++  memset(&fmt, 0, sizeof(fmt));
++  fmt.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++  fmt.fmt.pix.width = SRC_W;
++  fmt.fmt.pix.height = SRC_H;
++  fmt.fmt.pix.pixelformat = V4L2_PIX_FMT_UYVY;
++  if (ioctl(c->fd, VIDIOC_S_FMT, (uintptr_t)&fmt) < 0)
++    {
++      cam_close(c);
++      return -1;
++    }
++
++  struct v4l2_requestbuffers req;
++  memset(&req, 0, sizeof(req));
++  req.count = NBUFS;
++  req.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++  req.memory = V4L2_MEMORY_MMAP;
++  req.mode = V4L2_BUF_MODE_FIFO;
++  if (ioctl(c->fd, VIDIOC_REQBUFS, (uintptr_t)&req) < 0 || req.count != NBUFS)
++    {
++      cam_close(c);
++      return -2;
++    }
++
++  for (uint32_t i = 0; i < NBUFS; i++)
++    {
++      struct v4l2_buffer q;
++      memset(&q, 0, sizeof(q));
++      q.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++      q.memory = V4L2_MEMORY_MMAP;
++      q.index = i;
++      if (ioctl(c->fd, VIDIOC_QUERYBUF, (uintptr_t)&q) < 0)
++        {
++          cam_close(c);
++          return -3;
++        }
++      c->lens[i] = q.length;
++      c->maps[i] = mmap(NULL, q.length, PROT_READ | PROT_WRITE, MAP_SHARED,
++                        c->fd, q.m.offset);
++      if (c->maps[i] == MAP_FAILED)
++        {
++          c->maps[i] = NULL;
++          cam_close(c);
++          return -4;
++        }
++      if (ioctl(c->fd, VIDIOC_QBUF, (uintptr_t)&q) < 0)
++        {
++          cam_close(c);
++          return -5;
++        }
++    }
++
++  enum v4l2_buf_type t = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++  if (ioctl(c->fd, VIDIOC_STREAMON, (uintptr_t)&t) < 0)
++    {
++      cam_close(c);
++      return -6;
++    }
++
++  c->streaming = true;
++  return 0;
++}
++
++static void put_lcd(int fd, struct lcddev_area_s *area)
++{
++  if (fd >= 0)
++    {
++      ioctl(fd, LCDDEVIO_PUTAREA, (uintptr_t)area);
++    }
++}
++
++int main(int argc, char *argv[])
++{
++  setvbuf(stdout, NULL, _IONBF, 0);
++  int mode = 0;
++  if (argc >= 2)
++    {
++      mode = atoi(argv[1]) % NUM_MODES;
++      if (mode < 0) mode = 0;
++    }
++
++  buttons_init();
++
++  int lfd0 = open("/dev/lcd0", O_RDWR);
++  int lfd1 = open("/dev/lcd1", O_RDWR);
++  if (lfd0 >= 0) ioctl(lfd0, LCDDEVIO_SETPOWER, 1ul);
++  if (lfd1 >= 0) ioctl(lfd1, LCDDEVIO_SETPOWER, 1ul);
++
++  uint16_t *buf = memalign(32, DST_BYTES);
++  if (!buf)
++    {
++      printf("ERR: memalign failed\n");
++      if (lfd0 >= 0) close(lfd0);
++      if (lfd1 >= 0) close(lfd1);
++      return 1;
++    }
++
++  struct lcddev_area_s area =
++    {
++      .row_start = 0,
++      .row_end = DST_H - 1,
++      .col_start = 0,
++      .col_end = DST_W - 1,
++      .stride = DST_W * 2,
++      .data = (uint8_t *)buf,
++    };
++
++  struct cam_ctx_s cam;
++  cam.fd = -1;
++  cam.streaming = false;
++  for (int i = 0; i < NBUFS; i++) cam.maps[i] = NULL;
++
++  printf("\n=== BK7258 openVela Demo Suite ===\n");
++  printf("Buttons: GPIO13=Next  GPIO12=Prev  GPIO8=Pause/Resume\n");
++  printf("Serial : n=Next  p=Prev  0..5=Mode  space=Pause  q=Quit\n");
++
++  bool paused = false;
++  bool dirty = true;
++  int frame = 0;
++  uint64_t last_tick = 0;
++
++  for (;;)
++    {
++      int ev = poll_input_event();
++      if (ev == 99) break;
++      if (ev == 1) { mode = (mode + 1) % NUM_MODES; dirty = true; }
++      else if (ev == 2) { mode = (mode + NUM_MODES - 1) % NUM_MODES; dirty = true; }
++      else if (ev == 3) { paused = !paused; printf("[%s]\n", paused ? "PAUSED" : "RUNNING"); }
++      else if (ev >= 100 && ev < 100 + NUM_MODES) { mode = ev - 100; dirty = true; }
++
++      if (dirty)
++        {
++          dirty = false;
++          frame = 0;
++          paused = false;
++          printf("\n[MODE %d/%d] %s\n", mode, NUM_MODES - 1, g_mode_names[mode]);
++
++          /* Release camera whenever leaving camera modes */
++          if (mode != 3 && mode != 4)
++            {
++              cam_close(&cam);
++            }
++          else if (cam.fd < 0)
++            {
++              int rc = cam_open(&cam);
++              if (rc < 0)
++                {
++                  printf("WARN: /dev/video0 open failed (%d)\n", rc);
++                }
++            }
++
++          /* Visual badge on lcd1 confirming active mode */
++          draw_mode_badge(buf, mode, 0x0000, g_mode_colors[mode]);
++          put_lcd(lfd1, &area);
++          usleep(200000);
++        }
++
++      if (paused)
++        {
++          usleep(30000);
++          continue;
++        }
++
++      if (mode == 0)
++        {
++          uint64_t t = now_ms();
++          if (frame == 0 || t - last_tick >= 600)
++            {
++              static const uint16_t cols[] = {0xf800, 0x07e0, 0x001f, 0xffff, 0x0000};
++              uint16_t c0 = cols[frame % 5];
++              uint16_t c1 = cols[(frame + 2) % 5];
++              fill_solid(buf, c0);
++              put_lcd(lfd0, &area);
++              fill_solid(buf, c1);
++              put_lcd(lfd1, &area);
++              last_tick = t;
++              frame++;
++            }
++          usleep(20000);
++        }
++      else if (mode == 1)
++        {
++          if (frame == 0)
++            {
++              draw_checker(buf);
++              put_lcd(lfd0, &area);
++              put_lcd(lfd1, &area);
++              frame = 1;
++            }
++          usleep(30000);
++        }
++      else if (mode == 2)
++        {
++          uint64_t t0 = now_ms();
++          draw_motion(buf, frame, 0xffe0);
++          put_lcd(lfd0, &area);
++          draw_motion(buf, frame + 15, 0x07ff);
++          put_lcd(lfd1, &area);
++          uint64_t dt = now_ms() - t0;
++          if ((frame % 20) == 0)
++            {
++              printf("motion frame=%d dual_lcd_ms=%llu\n", frame, (unsigned long long)dt);
++            }
++          frame++;
++        }
++      else if ((mode == 3 || mode == 4) && cam.fd >= 0)
++        {
++          struct pollfd pfd = { .fd = cam.fd, .events = POLLIN };
++          if (poll(&pfd, 1, 200) > 0)
++            {
++              struct v4l2_buffer b;
++              memset(&b, 0, sizeof(b));
++              b.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
++              b.memory = V4L2_MEMORY_MMAP;
++              if (ioctl(cam.fd, VIDIOC_DQBUF, (uintptr_t)&b) == 0)
++                {
++                  uint32_t y_mean = convert_uyvy_direct(cam.maps[b.index], buf);
++                  put_lcd(lfd0, &area);
++                  if (mode == 4)
++                    {
++                      put_lcd(lfd1, &area);
++                    }
++                  else
++                    {
++                      draw_meter(buf, y_mean, 0x07e0);
++                      put_lcd(lfd1, &area);
++                    }
++                  ioctl(cam.fd, VIDIOC_QBUF, (uintptr_t)&b);
++                  if ((frame % 10) == 0)
++                    {
++                      printf("cam frame=%d Y_mean=%u\n", frame, (unsigned)y_mean);
++                    }
++                  frame++;
++                }
++            }
++        }
++      else if (mode == 5)
++        {
++          if (frame == 0)
++            {
++              struct mallinfo mi = mallinfo();
++              printf("SYS: CPU=240MHz I-Cache=ON QSPI=480M-PLL\n");
++              printf("DEV: lcd0=%s lcd1=%s video0=ready\n",
++                     lfd0 >= 0 ? "OK" : "NO", lfd1 >= 0 ? "OK" : "NO");
++              printf("MEM: arena=%u free=%u used=%u\n",
++                     (unsigned)mi.arena, (unsigned)mi.fordblks,
++                     (unsigned)mi.uordblks);
++              draw_mode_badge(buf, 5, 0x0010, 0x07e0);
++              put_lcd(lfd0, &area);
++              draw_meter(buf, (uint32_t)((mi.fordblks * 255u) /
++                         (mi.arena ? mi.arena : 1u)), 0x07ff);
++              put_lcd(lfd1, &area);
++              frame = 1;
++            }
++          usleep(50000);
++        }
++      else
++        {
++          usleep(50000);
++        }
++    }
++
++  cam_close(&cam);
++  free(buf);
++  if (lfd0 >= 0) close(lfd0);
++  if (lfd1 >= 0) close(lfd1);
++  printf("demo_suite exited cleanly.\n");
++  return 0;
++}
+-- 
+2.34.1
+

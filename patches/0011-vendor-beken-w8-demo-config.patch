@@ -1,0 +1,22 @@
+From d8c4ed74c3d69152bfef7837fb53d6cc5ed661cf Mon Sep 17 00:00:00 2001
+From: elec <dunick349@gmail.com>
+Date: Thu, 24 Dec 2026 17:06:01 +0900
+Subject: [PATCH] feat(bk7258): add w8-demo defconfig enabling demo_suite
+
+---
+ boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig | 3 +++
+ 1 file changed, 3 insertions(+)
+ create mode 100644 boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig
+
+diff --git a/boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig b/boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig
+new file mode 100644
+index 0000000..e1af401
+--- /dev/null
++++ b/boards/bk7258/bk7258-devkit/configs/w8-demo/defconfig
+@@ -0,0 +1,3 @@
++#include "../w7-e2e/defconfig"
++
++CONFIG_EXAMPLES_DEMO_SUITE=y
+-- 
+2.34.1
+
